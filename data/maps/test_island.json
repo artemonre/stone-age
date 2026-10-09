@@ -1,0 +1,41 @@
+{
+	"legend": {
+		"g": "grass",
+		"h": "grass_dark",
+		"s": "sand",
+		"w": "water",
+		"d": "dirt",
+		"r": "stone"
+	},
+	"terrain": [
+		"wwwwwwwwwww",
+		"wwwwsssswww",
+		"wwwsgghgsww",
+		"wwsgghhggsw",
+		"wwsghhgdgsw",
+		"wsgghggddsw",
+		"wsgggwggrsw",
+		"wsghwwggrrw",
+		"wsggwgggrsw",
+		"wsgggggdgsw",
+		"wwsghgggdsw",
+		"wwsgghggssw",
+		"wwssgggswww",
+		"wwwsggsswww",
+		"wwwssswwwww",
+		"wwwwwwwwwww"
+	],
+	"objects": [
+		{ "type": "tree", "cell": [5, 3] },
+		{ "type": "tree", "cell": [6, 3] },
+		{ "type": "tree", "cell": [6, 2] },
+		{ "type": "tree", "cell": [4, 4] },
+		{ "type": "tree", "cell": [4, 10] },
+		{ "type": "tree", "cell": [5, 11] },
+		{ "type": "hut", "cell": [6, 5] },
+		{ "type": "fire", "cell": [6, 6] },
+		{ "type": "rock", "cell": [8, 7] },
+		{ "type": "rock", "cell": [9, 7] },
+		{ "type": "caveman", "cell": [7, 6] }
+	]
+}

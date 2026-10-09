@@ -5,4 +5,41 @@ A survival game for Android: isometric pixel art on hex tiles, action-time pacin
 - [Game concept](docs/game-concept.md): decisions made so far
 - [Roadmap](ROADMAP.md): milestones toward the island MVP
 
-Status: **planning**. No code yet.
+Status: **M0 (foundation)**.
+
+## Project layout
+
+| Folder | What's in it |
+|---|---|
+| `scenes/` | Godot scenes, each with its script next to it (`main`, `world`, `hud`) |
+| `data/` | Game content as data files (maps now; items and discoveries later) |
+| `art/placeholder/` | Generated placeholder pixel art and the hex tileset |
+| `tools/` | Editor-side scripts, not exported into the game |
+| `docs/` | Design documents |
+
+## Setup
+
+- Godot **4.7.2** (standard, not .NET) with its export templates installed
+- Android SDK and a JDK (the ones bundled with Android Studio work; Godot detects them)
+
+## Common commands
+
+Run these from the project folder. `godot` means the Godot console executable.
+
+Regenerate the placeholder art:
+
+```bash
+godot --headless --path . --script res://tools/generate_placeholders.gd
+```
+
+Build a debug APK into `build/`:
+
+```bash
+godot --headless --path . --export-debug Android build/stone-age-debug.apk
+```
+
+Install it on a connected phone:
+
+```bash
+adb install -r build/stone-age-debug.apk
+```

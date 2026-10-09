@@ -17,11 +17,11 @@ The roadmap is milestone-based and has no dates. Each milestone ends with a play
 ---
 
 ## M0: Foundation
-- [ ] Git repository and GitHub remote
-- [ ] Godot 4 project with a portrait, pixel-perfect viewport setup
-- [ ] Android export working: an empty project runs on a real phone
-- [ ] Folder structure for scenes, scripts, data and art
-- [ ] A first placeholder tile and character (taken from the concept mockups)
+- [x] Git repository and GitHub remote
+- [x] Godot 4 project with a portrait, pixel-perfect viewport setup
+- [x] Android export working: an empty project runs on a real phone
+- [x] Folder structure for scenes, scripts, data and art
+- [x] A first placeholder tile and character (taken from the concept mockups)
 
 **Done when:** a blank Godot app built from the repo runs on the phone.
 
