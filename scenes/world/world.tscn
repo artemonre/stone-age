@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scenes/world/world.gd" id="1_world"]
 [ext_resource type="TileSet" path="res://art/placeholder/hex_tileset.tres" id="2_tiles"]
+[ext_resource type="Texture2D" path="res://art/placeholder/hex_marker.png" id="3_marker"]
 
 [node name="World" type="Node2D"]
 script = ExtResource("1_world")
@@ -10,5 +11,11 @@ script = ExtResource("1_world")
 y_sort_enabled = true
 tile_set = ExtResource("2_tiles")
 
+[node name="Marker" type="Sprite2D" parent="."]
+visible = false
+texture = ExtResource("3_marker")
+
 [node name="Objects" type="Node2D" parent="."]
 y_sort_enabled = true
+
+[node name="Daylight" type="CanvasModulate" parent="."]

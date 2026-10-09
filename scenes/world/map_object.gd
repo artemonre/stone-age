@@ -4,6 +4,8 @@ extends Sprite2D
 
 const FRAME_TIME := 0.35
 
+var type := ""
+
 var _elapsed := 0.0
 
 

@@ -5,13 +5,14 @@ A survival game for Android: isometric pixel art on hex tiles, action-time pacin
 - [Game concept](docs/game-concept.md): decisions made so far
 - [Roadmap](ROADMAP.md): Castaway (MVP), then Stone Age life
 
-Status: **M0 (foundation)**.
+Status: **M1 (hex prototype and time model)**.
 
 ## Project layout
 
 | Folder | What's in it |
 |---|---|
-| `scenes/` | Godot scenes, each with its script next to it (`main`, `world`, `hud`) |
+| `core/` | Global systems (autoloads), such as the game clock |
+| `scenes/` | Godot scenes, each with its script next to it (`main`, `world`, `characters`, `hud`) |
 | `data/` | Game content as data files (maps now; items and discoveries later) |
 | `art/placeholder/` | Generated placeholder pixel art and the hex tileset |
 | `tools/` | Editor-side scripts, not exported into the game |

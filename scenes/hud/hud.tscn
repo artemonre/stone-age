@@ -12,26 +12,75 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 16
-theme_override_constants/margin_right = 8
-theme_override_constants/margin_bottom = 8
 
-[node name="Box" type="VBoxContainer" parent="Margin"]
+[node name="Layout" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Title" type="Label" parent="Margin/Box"]
+[node name="Top" type="HBoxContainer" parent="Margin/Layout"]
 layout_mode = 2
-theme_override_colors/font_outline_color = Color(0.1, 0.06, 0.03, 1)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 16
-text = "Stone Age"
+mouse_filter = 2
 
-[node name="Info" type="Label" parent="Margin/Box"]
+[node name="Info" type="VBoxContainer" parent="Margin/Layout/Top"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Clock" type="Label" parent="Margin/Layout/Top/Info"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_outline_color = Color(0.1, 0.06, 0.03, 1)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 9
-text = "v0.0.1"
+text = "Day 1  ·  08:00"
+
+[node name="Status" type="Label" parent="Margin/Layout/Top/Info"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Task" type="Label" parent="Margin/Layout/Top/Info"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Debug" type="Label" parent="Margin/Layout/Top/Info"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.7)
+layout_mode = 2
+
+[node name="Zoom" type="VBoxContainer" parent="Margin/Layout/Top"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ZoomIn" type="Button" parent="Margin/Layout/Top/Zoom"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "+"
+
+[node name="ZoomOut" type="Button" parent="Margin/Layout/Top/Zoom"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "−"
+
+[node name="Spacer" type="Control" parent="Margin/Layout"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Bottom" type="HBoxContainer" parent="Margin/Layout"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Wait" type="Button" parent="Margin/Layout/Bottom"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Wait 1 h"
+
+[node name="Model" type="Button" parent="Margin/Layout/Bottom"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Action-time"
+
+[node name="Pause" type="Button" parent="Margin/Layout/Bottom"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Pause"

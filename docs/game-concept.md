@@ -34,6 +34,7 @@ The game has two **separate** modes. They are not connected by a story. They sha
 | Time model | **Action-time hybrid**: the world runs while the main character is busy and waits while they are idle. Actions cost game time (walk one hex ≈ 10 min, chop a tree ≈ 1 h). A "wait/rest" action lets time pass on purpose. Used for the first prototype |
 | World | One long persistent world per playthrough |
 | Day/night and seasons | Yes (seasons differ per mode, see above) |
+| Survival needs | **Warmth, water, food, rest**, plus **health**. Empty needs, sickness and injuries damage health. Sickness and injuries are *conditions* (status effects with a cause and a cure), not extra bars |
 | Main character | Drives most of the progression: discovers and unlocks things |
 | Tribe (Stone Age life) | Half-autonomous: automates common actions the main character has already discovered |
 | MVP | **Castaway mode only** |
@@ -56,7 +57,7 @@ The game has two **separate** modes. They are not connected by a story. They sha
 
 ## Open questions (decided at roadmap decision points)
 
-- Survival needs. Candidates: warmth/shelter, water, food, rest (in Castaway mode heat and the sun may matter more than cold)
+- The list of conditions and how harsh they are (in Castaway mode heat and the sun may matter more than cold)
 - Castaway: which crash supplies and how they wear out; tuning the bold rescue; what happens when the raft sets off badly prepared
 - Tech/discovery trees for each mode
 - Handmade or procedurally generated maps, and map size

@@ -1,0 +1,5 @@
+{
+	"gather_wood": { "name": "Gathering wood", "minutes": 60, "object": "tree", "gives": { "wood": 1 } },
+	"drink": { "name": "Drinking", "minutes": 5, "terrain": "fresh_water", "restores": { "water": 25 } },
+	"wait": { "name": "Waiting", "minutes": 60 }
+}

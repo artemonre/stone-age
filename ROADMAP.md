@@ -37,20 +37,23 @@ The roadmap is milestone-based and has no dates. Each milestone ends with a play
 **Done when:** a blank Godot app built from the repo runs on the phone.
 
 ## M1: Hex prototype and time model
-- [ ] Squashed flat-top hex map rendered from data
-- [ ] Camera: drag to pan, zoom in integer steps
-- [ ] Tap a hex to walk there, with pathfinding around blocked hexes
-- [ ] Game clock plus the action-time model: walking costs time, and the world advances only during actions
-- [ ] Two test actions: gather wood, drink water
-- [ ] Simple day/night tint driven by the clock
-- [ ] Debug overlay: clock, hex coordinates, FPS
-- [ ] 🔶 **Time model experiment**: try hybrid vs real-time with pause for a few days on the phone, then confirm
-- [ ] 🔶 **Survival needs**: choose the set (candidates: warmth, water, food, rest)
+- [x] Squashed flat-top hex map rendered from data
+- [x] Camera: drag to pan, zoom buttons in integer steps (the zoom is the pixel scale; the default shows about 8 hexes across)
+- [x] Tap a hex to walk there, with pathfinding around blocked hexes
+- [x] Game clock plus the action-time model: walking costs time, and the world advances only during actions
+- [x] Two test actions: gather wood, drink water (fresh water only, not the sea)
+- [x] Simple day/night tint driven by the clock
+- [x] Debug overlay: clock, hex coordinates, FPS
+- [ ] 🔶 **Time model experiment**: switch between action-time and real-time (with pause) in the HUD, try both on the phone for a few days, then confirm
+- [ ] 🔶 **Zoom by buttons or by pinch**: try the buttons first
+- [x] 🔶 **Survival needs**: warmth, water, food and rest, plus **health**, which sickness and injuries attack (see M2)
 
 **Done when:** you can walk around a hex island, act, and watch day turn into night.
 
 ## M2: Survival core
-- [ ] The chosen survival needs, with UI
+- [ ] Needs: warmth, water, food, rest. Each drains over time; an empty need damages health
+- [ ] **Health** and **conditions** (sickness and injuries) as status effects with causes, symptoms and cures. Castaway examples: an upset stomach from unboiled water, food poisoning from bad or raw food, an infected cut, sunstroke, exhaustion. Conditions drain health or make needs drain faster, and heal with rest, clean water or treatment
+- [ ] Needs and health UI
 - [ ] Inventory and resources
 - [ ] Actions with time costs and requirements (tools, nearby fire, terrain)
 - [ ] Interruptible actions (an event stops a long action)

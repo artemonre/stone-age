@@ -17,6 +17,7 @@ const TILES := [
 	["water", "3b7dd8", "6aa6f0", "3270c4", "2a5aa0"],
 	["dirt", "a8844f", "8c6c3c", "957443", "6b4a2a"],
 	["stone", "8f8f8f", "a8a8a8", "7a7a7a", "5e5e5e"],
+	["fresh_water", "4aa8c0", "8fd0e0", "3f95ad", "2a6f85"],
 ]
 
 const MAN := [
@@ -48,6 +49,8 @@ func _init() -> void:
 	_save(_fire(), "fire.png")
 	_save(_rock(), "rock.png")
 	_save(_caveman(), "caveman.png")
+	_save(_crate(), "crate.png")
+	_save(_marker(), "hex_marker.png")
 	_save(_icon(), "../../icon.png")
 	print("Placeholders written to ", OUT)
 	quit()
@@ -98,7 +101,7 @@ func _tiles() -> Image:
 		_hex(img, ox, 6, Color(t[4]))
 		_hex(img, ox, 3, Color(t[1]), Color(t[3]))
 		for k in 6:
-			var water: bool = t[0] == "water"
+			var water: bool = t[0].ends_with("water")
 			_px(img, ox + 8 + int(_rnd() * 16), 3 + 3 + int(_rnd() * 10), Color(t[2]), 2 if water else 1)
 	return img
 
@@ -178,6 +181,25 @@ func _caveman() -> Image:
 		for i in row.length():
 			if MAN_COLORS.has(row[i]):
 				_px(img, 1 + i, j, Color(MAN_COLORS[row[i]]))
+	return img
+
+
+func _crate() -> Image:
+	var img := Image.create(12, 11, false, Image.FORMAT_RGBA8)
+	_shadow(img, 6, 9, 6)
+	_px(img, 1, 1, Color("a0703c"), 10, 8)
+	_px(img, 1, 1, Color("c08a4c"), 10, 2)
+	_px(img, 1, 5, Color("7a5028"), 10, 1)
+	_px(img, 1, 1, Color("5e3c1e"), 1, 8)
+	_px(img, 10, 1, Color("5e3c1e"), 1, 8)
+	_px(img, 1, 8, Color("5e3c1e"), 10, 1)
+	return img
+
+
+## Outline of the tapped hex, same canvas as a tile so it lines up.
+func _marker() -> Image:
+	var img := Image.create(TILE_W, TILE_H, false, Image.FORMAT_RGBA8)
+	_hex(img, 0, 3, Color(0, 0, 0, 0), Color(1, 0.95, 0.66, 0.9))
 	return img
 
 

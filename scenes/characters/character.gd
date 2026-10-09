@@ -1,0 +1,101 @@
+class_name Character
+extends MapObject
+## A person in the world. Works through a queue of tasks that each cost game time.
+## The main character is just a Character driven by taps; others will be driven by AI.
+
+signal task_changed(text: String)
+signal stats_changed
+
+const WALK_MINUTES := 10.0
+## Water goes from full to empty in about 3 days (the "rule of threes").
+const WATER_PER_MINUTE := 100.0 / (3 * 1440.0)
+
+var cell: Vector2i
+var needs := {water = 100.0}
+var inventory := {}
+
+var _world: World
+var _queue: Array[Dictionary] = []
+var _task := {}
+var _progress := 0.0
+var _from := Vector2.ZERO
+
+
+func setup(world: World, start: Vector2i) -> void:
+	_world = world
+	cell = start
+	position = world.cell_to_position(cell)
+
+
+func _ready() -> void:
+	super()
+	GameClock.ticked.connect(_on_ticked)
+
+
+func is_busy() -> bool:
+	return not _task.is_empty() or not _queue.is_empty()
+
+
+## The hex the character stands on once the current step is done.
+func next_cell() -> Vector2i:
+	return _task.to if _task.get("kind") == "walk" else cell
+
+
+## Replaces planned tasks: walk along the path, then do the action (if any).
+## A step already under way is finished; an action under way is abandoned.
+func command(path: Array, action := {}) -> void:
+	if _task.get("kind") == "act":
+		_task = {}
+	_queue.clear()
+	for step in path:
+		_queue.append({kind = "walk", to = step, minutes = WALK_MINUTES})
+	if not action.is_empty():
+		_queue.append(action)
+	_update_busy()
+
+
+func _on_ticked(minutes: float) -> void:
+	needs.water = maxf(0.0, needs.water - WATER_PER_MINUTE * minutes)
+	stats_changed.emit()
+	var left := minutes
+	while left > 0.0 and is_busy():
+		if _task.is_empty():
+			_start(_queue.pop_front())
+		var used := minf(left, _task.minutes - _progress)
+		_progress += used
+		left -= used
+		if _task.kind == "walk":
+			position = _from.lerp(_world.cell_to_position(_task.to), _progress / _task.minutes)
+		if _progress >= _task.minutes:
+			_finish()
+	_update_busy()
+
+
+func _start(task: Dictionary) -> void:
+	_task = task
+	_progress = 0.0
+	_from = position
+	var target: Vector2i = task.to if task.kind == "walk" else task.get("target", cell)
+	var dx := _world.cell_to_position(target).x - position.x
+	if absf(dx) > 0.5:
+		flip_h = dx < 0
+	task_changed.emit("Walking" if task.kind == "walk" else task.name)
+
+
+func _finish() -> void:
+	if _task.kind == "walk":
+		cell = _task.to
+		position = _world.cell_to_position(cell)
+	else:
+		for item: String in _task.get("gives", {}):
+			inventory[item] = inventory.get(item, 0) + int(_task.gives[item])
+		for need: String in _task.get("restores", {}):
+			needs[need] = minf(100.0, needs[need] + _task.restores[need])
+		stats_changed.emit()
+	_task = {}
+	if _queue.is_empty():
+		task_changed.emit("")
+
+
+func _update_busy() -> void:
+	GameClock.set_busy(self, is_busy())
