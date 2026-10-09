@@ -1,8 +1,8 @@
 # Roadmap
 
-The game has two chapters:
-- **Chapter 1: The island (MVP).** Solo survival from the Paleolithic to about copper, ending with leaving the island. Released first.
-- **Chapter 2: The big land.** Tribes, generations, farming, neighbours and metals, up to the Iron Age. Released as an update to the same game.
+The game has two separate modes that share one engine:
+- **Part 1: Castaway (MVP).** A modern person stranded alone on a tropical island, with a few crash supplies. Survive with what you have and what the island gives, until rescue or escape. The easier option of real survival. Released first.
+- **Part 2: Stone Age life.** A person born into the Stone Age on a large continent: tribe, generations, farming, neighbours and metals, up to the Iron Age. The real deal. Released as an update to the same game.
 
 See [docs/game-concept.md](docs/game-concept.md) for the decisions behind it.
 
@@ -17,8 +17,13 @@ The roadmap is milestone-based and has no dates. Each milestone ends with a play
 - **Placeholder art first.** Gameplay never waits for final art.
 - **Pixel-perfect rendering.** Nearest-neighbour filtering and integer scaling and zoom.
 - **Save compatibility.** Save files carry a version number from the first save onward.
-- **Characters, not "the player".** Every action is performed by a character. The main character is just the one controlled by taps. Chapter 2's tribe members then reuse the same actions through AI instead of new code.
-- **Simulation that scales.** Chapter 1 has one character and a small map, but systems should not assume that. Many actors, a bigger map and parts of the world simulated off screen come in Chapter 2.
+- **Characters, not "the player".** Every action is performed by a character. The main character is just the one controlled by taps. Tribe members in Part 2 then reuse the same actions through AI instead of new code.
+- **Simulation that scales.** Castaway has one character and a small map, but systems should not assume that. Many actors, a bigger map and parts of the world simulated off screen come in Part 2.
+- **Mode-specific content is data.** Setting, starting items, discoveries, dangers and goal are defined per mode in data files, so a mode is mostly content, not code.
+
+---
+
+# Part 1: Castaway (MVP)
 
 ---
 
@@ -51,16 +56,18 @@ The roadmap is milestone-based and has no dates. Each milestone ends with a play
 - [ ] Interruptible actions (an event stops a long action)
 - [ ] Fire: make it, feed it, it burns out
 - [ ] Shelter v1 (lean-to)
-- [ ] Weather and seasons v1 (temperature affects warmth)
-- [ ] Death means the trial is failed, with a restart flow
+- [ ] Crash supplies: a few modern items at the start that run out or wear out (lighter fuel, a knife that dulls, plane food)
+- [ ] 🔶 **Which supplies**: helpful but not game-breaking
+- [ ] Weather and seasons v1: wet and dry season, storms, heat
+- [ ] Death means game over, with a restart flow
 - [ ] Save/load: autosave, versioned format
 
 **Done when:** you can survive (or fail) several in-game days on the island.
 
 ## M3: Discovery system and codex
-- [ ] 🔶 **Tech/discovery tree for the island** (Paleolithic → about copper), drafted together in a document first
-- [ ] Data-driven discovery tree: prerequisites, unlocks
-- [ ] How discoveries happen (experimenting, observation, combining items)
+- [ ] 🔶 **Castaway discovery tree** (primitive technology, no metals), drafted together in a document first
+- [ ] Data-driven discovery tree: prerequisites, unlocks (the system is shared with Part 2, the content is per mode)
+- [ ] How discoveries happen. In Castaway: "working out how", since a modern person knows *what* a bow is but not how to make one
 - [ ] Codex screen with real-world entries
 - [ ] Crafting and building UI
 
@@ -68,22 +75,24 @@ The roadmap is milestone-based and has no dates. Each milestone ends with a play
 
 ## M4: World and dangers
 - [ ] 🔶 **Handmade or procedural island, and its size**
-- [ ] Biomes and terrain on hexes (forest, beach, rocks, river, clay)
+- [ ] Tropical biomes and terrain on hexes (jungle, beach, reef and lagoon, rocks, stream, clay)
 - [ ] Resource regrowth and depletion
-- [ ] 🔶 **Hunting and danger on hexes**
-- [ ] Animals: prey and predators with simple AI that runs on the game clock
-- [ ] Predators come closer at night, and seasonal effects (frozen water in winter)
+- [ ] Tides (the reef is reachable only at low tide)
+- [ ] 🔶 **Hunting, fishing and danger on hexes**
+- [ ] Animals: crabs, birds, fish, wild pigs; sharks and snakes as dangers. Simple AI that runs on the game clock
+- [ ] Injuries and infection, sun and dehydration, storms that damage the shelter
 - [ ] Fog of war and exploration
+- [ ] Washed-up items: occasional finds on the beach (crash debris, driftwood)
 
 **Done when:** the island feels alive and dangerous, and exploring it is worth the risk.
 
 ## M5: Island content and ending
-- [ ] Full island discovery tree (about 15–20 milestones)
-- [ ] Dog companion (optional, but historically fitting before farming)
-- [ ] Shelter progression (lean-to → hut)
-- [ ] Pottery, and copper as the island ceiling
-- [ ] Ending: build a raft and leave the island ("the trial is passed")
-- [ ] 🔶 **Story or lore vs pure sandbox**
+- [ ] Full Castaway discovery tree (about 15–20 discoveries)
+- [ ] Shelter progression (lean-to → raised hut)
+- [ ] Water: collecting rain, coconuts, boiling (once a container exists), perhaps pottery
+- [ ] 🔶 **The goal**: rescue (a signal fire seen by a passing ship), escape (build a raft and survive the sea), or both as alternative endings
+- [ ] 🔶 **How much story**: who the castaway is, the crash, notes or memories, a companion object like Wilson
+- [ ] Days survived counter and an end screen
 - [ ] Balancing pass for a full playthrough
 
 **Done when:** the island can be played from start to finish.
@@ -98,7 +107,7 @@ The roadmap is milestone-based and has no dates. Each milestone ends with a play
 **Done when:** no placeholder art or sound is left.
 
 ## M7: Onboarding and polish
-- [ ] 🔶 **Tutorial approach** (the island start itself as a guided tutorial?)
+- [ ] 🔶 **Tutorial approach** (the first day after the crash as a guided tutorial?)
 - [ ] UX pass for one-handed portrait play
 - [ ] Performance on low-end devices
 - [ ] Settings (sound, language)
@@ -116,22 +125,27 @@ The roadmap is milestone-based and has no dates. Each milestone ends with a play
 - [ ] Testing track. The closed-test requirement (a group of testers for 14 days) applies to personal accounts created after Nov 2023. Check whether Play Console asks for it for this app. Run an internal test either way
 - [ ] Production release
 
-**Done when:** the island MVP is on Google Play.
+**Done when:** Castaway is on Google Play.
 
 ---
 
-# Chapter 2: The big land
+# Part 2: Stone Age life
 
-The raft lands on a large continent. The main character is no longer alone: there are other people, and over generations a tribe grows from a few survivors into an Iron Age settlement.
+A new game mode, not a continuation of Castaway. The main character is a person born into the Stone Age on a large continent. There are other people, and over generations a tribe grows from a small band into an Iron Age settlement.
 
-This chapter is planned only roughly. Each milestone gets detailed when we reach it. Chapter 2 builds on Chapter 1's systems (actions, discoveries, needs, clock, codex), so it mostly **adds** to them rather than replacing them.
+This part is planned only roughly. Each milestone gets detailed when we reach it. It builds on Part 1's systems (actions, discoveries, needs, clock, codex), so it mostly **adds** to them rather than replacing them.
 
 **Historical spine:** small band (Paleolithic) → settled village with farming (Neolithic) → specialists and trade (Copper/Bronze) → iron working (Iron Age). Each step needs the one before it: farming creates a food surplus, the surplus feeds specialists, specialists make metal.
 
-## M9: Arrival on the big land
-- [ ] 🔶 **How Chapter 1 carries over**: the same save continuing, or a new start? What is kept (discoveries, the dog, items on the raft)?
+## M9: The big land
+- [ ] Mode selection: Castaway or Stone Age life
+- [ ] 🔶 **How the modes are presented**: both open from the start, or Castaway unlocks Stone Age life?
+- [ ] 🔶 **Setting**: which region and period (Ice Age Europe? a river valley?). It decides the climate, animals and plants
 - [ ] 🔶 **Map generation and size**: the big land almost certainly needs procedural generation
-- [ ] New biomes: steppe, river valley, hills, marsh, mountains; plus big game (aurochs, deer, mammoth or bison depending on the setting)
+- [ ] New biomes: steppe, river valley, forest, hills, marsh, mountains; plus big game (aurochs, deer, mammoth or bison depending on the setting)
+- [ ] Four seasons with real winters: cold becomes a main danger
+- [ ] Predators (wolves, bears, big cats depending on the setting) that come closer at night
+- [ ] Stone Age discovery tree, Paleolithic part: fire, knapping, hafted spear, cordage, hide clothing, cooking, traps, bone needle, bow, the dog
 - [ ] Map split into chunks: only nearby chunks are simulated in detail, distant ones roughly
 - [ ] Performance check on the phone with the larger map
 
@@ -197,14 +211,14 @@ This chapter is planned only roughly. Each milestone gets detailed when we reach
 
 **Done when:** the tribe can make iron tools, and the game has an ending.
 
-## M16: Chapter 2 release
+## M16: Stone Age life release
 - [ ] Balancing a long game (dozens of hours, several generations)
 - [ ] Performance and save size with many characters
 - [ ] Tutorial for tribe management
-- [ ] Older saves load correctly after the update
+- [ ] Castaway saves still load correctly after the update
 - [ ] Release as an update
 
-**Done when:** Chapter 2 is on Google Play.
+**Done when:** Stone Age life is on Google Play.
 
 ---
 
