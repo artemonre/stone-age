@@ -20,7 +20,7 @@ The game has two **separate** modes. They are not connected by a story. They sha
 | Dangers | Sun, dehydration, storms, injuries and infection, sharks, the occasional snake | Cold, predators, hunger in winter, other tribes |
 | Technology | Primitive technology: fire, tools, fishing, shelter, perhaps pottery, a raft. No metals | Paleolithic → Neolithic → copper → bronze → iron |
 | Death | Game over (restart) | **Heir mechanic**: a tribe member becomes the new main character |
-| Goal | Rescue or escape (signal fire, raft) | Reach the Iron Age |
+| Goal | Two endings: a hidden **bold rescue** (first days only, luck, costs everything, no hints) and a guided **long raft escape** (quest line with hints) | Reach the Iron Age |
 | Difficulty | The easier option of real survival | The real deal |
 
 ## Decided
@@ -45,7 +45,7 @@ The game has two **separate** modes. They are not connected by a story. They sha
 > Realistic enough to learn real milestones of humanity, without becoming "too much".
 
 - **Real recipes, simplified execution.** *What* something needs and unlocks is grounded in reality. *How* it is done is a single action with a short animation, with no mini-games.
-- **Codex.** Every discovery unlocks a short real-world encyclopedia entry, like the Civilopedia in *Civilization*. In Castaway mode it links survival skills to history: "What you just did, humans first did about 70,000 years ago."
+- **Codex.** Every discovery unlocks a short real-world encyclopedia entry, like the Civilopedia in *Civilization*. In Castaway mode it links survival skills to history ("What you just did, humans first did about 70,000 years ago") and tells real castaway and survival-at-sea stories (Selkirk, Pikelot, Kon-Tiki, Poon Lim, Callahan, Alvarenga).
 - **Grounded facts to build on:**
   - The "rule of threes" gives survival priorities: about 3 hours without shelter in harsh weather, 3 days without water, 3 weeks without food.
   - People mostly did not live in caves. They lived in open-air huts made of branches, hides and grass, and on the Ice Age steppe even in mammoth-bone huts.
@@ -57,7 +57,7 @@ The game has two **separate** modes. They are not connected by a story. They sha
 ## Open questions (decided at roadmap decision points)
 
 - Survival needs. Candidates: warmth/shelter, water, food, rest (in Castaway mode heat and the sun may matter more than cold)
-- Castaway: which crash supplies, how they wear out, rescue vs raft
+- Castaway: which crash supplies and how they wear out; tuning the bold rescue; how the sea phase plays
 - Tech/discovery trees for each mode
 - Handmade or procedurally generated maps, and map size
 - Hunting and danger on hexes

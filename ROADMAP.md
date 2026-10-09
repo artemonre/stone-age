@@ -90,9 +90,28 @@ The roadmap is milestone-based and has no dates. Each milestone ends with a play
 - [ ] Full Castaway discovery tree (about 15–20 discoveries)
 - [ ] Shelter progression (lean-to → raised hut)
 - [ ] Water: collecting rain, coconuts, boiling (once a container exists), perhaps pottery
-- [ ] 🔶 **The goal**: rescue (a signal fire seen by a passing ship), escape (build a raft and survive the sea), or both as alternative endings
+- [ ] Two endings (details below): the hidden **bold rescue** and the guided **long raft escape**
+- [ ] Quest system (data-driven): objectives, steps, hints, quest log
+- [ ] Real stories in the codex, unlocked by related actions: Alexander Selkirk (4+ years, rescued by a passing ship in 1709), the Pikelot SOS rescues (2020 and 2024), Kon-Tiki (1947), Poon Lim (133 days adrift), Steven Callahan (76 days), José Salvador Alvarenga (about 14 months adrift)
 - [ ] 🔶 **How much story**: who the castaway is, the crash, notes or memories, a companion object like Wilson
-- [ ] Days survived counter and an end screen
+- [ ] Days survived counter and an end screen per ending
+
+### Ending 1: the bold rescue (hidden, quick, luck)
+Inspired by real rescues: chances are highest in the first days, while people are still searching.
+- Possible only during a **search window** of the first few in-game days
+- Needs a huge signal that costs **most or all** of the player's resources (for example a large signal fire on high ground, an SOS on the beach)
+- **Chance-based**: a big enough signal makes rescue likely but never certain. If it fails, the player has burned everything they had, and the hard part begins
+- **No hints at all**: not in quests, tips or the codex until the player finds it. The reward for those who think of it is finishing in a few game days
+- 🔶 **Tuning**: window length, signal size, odds
+
+### Ending 2: the long raft escape (guided, quest-driven)
+Inspired by *Cast Away* and Kon-Tiki: the raft takes you to where ships pass.
+- A **quest line with hints**: what to build, which supplies are needed, when to leave
+- Preparation: a raft from logs and cordage, a sail, water storage, preserved food (dried fish, coconuts)
+- Waiting for the **right wind and tide** to get past the reef (failing to wait can wreck the raft in the surf)
+- A short **sea phase** (a few in-game days): manage water and food, survive a storm, catch fish
+- Reaching a shipping lane, where a passing ship picks you up
+- 🔶 **Sea phase design**: how much control the player has at sea
 - [ ] Balancing pass for a full playthrough
 
 **Done when:** the island can be played from start to finish.
