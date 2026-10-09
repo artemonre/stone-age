@@ -57,7 +57,7 @@ The game has two **separate** modes. They are not connected by a story. They sha
 ## Open questions (decided at roadmap decision points)
 
 - Survival needs. Candidates: warmth/shelter, water, food, rest (in Castaway mode heat and the sun may matter more than cold)
-- Castaway: which crash supplies and how they wear out; tuning the bold rescue; how the sea phase plays
+- Castaway: which crash supplies and how they wear out; tuning the bold rescue; what happens when the raft sets off badly prepared
 - Tech/discovery trees for each mode
 - Handmade or procedurally generated maps, and map size
 - Hunting and danger on hexes

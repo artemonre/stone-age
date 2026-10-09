@@ -102,6 +102,7 @@ Inspired by real rescues: chances are highest in the first days, while people ar
 - Needs a huge signal that costs **most or all** of the player's resources (for example a large signal fire on high ground, an SOS on the beach)
 - **Chance-based**: a big enough signal makes rescue likely but never certain. If it fails, the player has burned everything they had, and the hard part begins
 - **No hints at all**: not in quests, tips or the codex until the player finds it. The reward for those who think of it is finishing in a few game days
+- **Only the world itself hints at it**: during the search window the player sometimes hears or sees a **search plane** far away. Nothing explains it; an attentive player may connect the dots
 - 🔶 **Tuning**: window length, signal size, odds
 
 ### Ending 2: the long raft escape (guided, quest-driven)
@@ -109,9 +110,9 @@ Inspired by *Cast Away* and Kon-Tiki: the raft takes you to where ships pass.
 - A **quest line with hints**: what to build, which supplies are needed, when to leave
 - Preparation: a raft from logs and cordage, a sail, water storage, preserved food (dried fish, coconuts)
 - Waiting for the **right wind and tide** to get past the reef (failing to wait can wreck the raft in the surf)
-- A short **sea phase** (a few in-game days): manage water and food, survive a storm, catch fish
-- Reaching a shipping lane, where a passing ship picks you up
-- 🔶 **Sea phase design**: how much control the player has at sea
+- **No playable sea phase.** Success is decided by what the player prepared before setting sail: the raft, supplies and timing
+- The voyage is told as a **short ending story** (illustrated text screens): days adrift and rescue by a passing ship. The story varies with how well the player prepared
+- 🔶 **Failure**: what happens when the player sets sail badly prepared (the raft is wrecked in the surf and the player washes back ashore, or game over)
 - [ ] Balancing pass for a full playthrough
 
 **Done when:** the island can be played from start to finish.
