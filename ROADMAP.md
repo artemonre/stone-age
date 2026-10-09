@@ -1,6 +1,10 @@
 # Roadmap
 
-The target is the **island MVP**: solo survival from the Paleolithic to about copper, ending with leaving the island. See [docs/game-concept.md](docs/game-concept.md) for the decisions behind it.
+The game has two chapters:
+- **Chapter 1: The island (MVP).** Solo survival from the Paleolithic to about copper, ending with leaving the island. Released first.
+- **Chapter 2: The big land.** Tribes, generations, farming, neighbours and metals, up to the Iron Age. Released as an update to the same game.
+
+See [docs/game-concept.md](docs/game-concept.md) for the decisions behind it.
 
 The roadmap is milestone-based and has no dates. Each milestone ends with a playable build on a real phone. 🔶 marks a **decision point**: something we discuss and decide before or during that milestone.
 
@@ -13,6 +17,8 @@ The roadmap is milestone-based and has no dates. Each milestone ends with a play
 - **Placeholder art first.** Gameplay never waits for final art.
 - **Pixel-perfect rendering.** Nearest-neighbour filtering and integer scaling and zoom.
 - **Save compatibility.** Save files carry a version number from the first save onward.
+- **Characters, not "the player".** Every action is performed by a character. The main character is just the one controlled by taps. Chapter 2's tribe members then reuse the same actions through AI instead of new code.
+- **Simulation that scales.** Chapter 1 has one character and a small map, but systems should not assume that. Many actors, a bigger map and parts of the world simulated off screen come in Chapter 2.
 
 ---
 
@@ -107,18 +113,105 @@ The roadmap is milestone-based and has no dates. Each milestone ends with a play
 - [ ] UMP consent (GDPR) and a privacy policy page
 - [ ] Target audience 13+ (to avoid Families policy restrictions)
 - [ ] Play Console: store listing, screenshots, content rating
-- [ ] Closed testing (new personal Play accounts need a closed test with testers before production; check the current requirement)
+- [ ] Testing track. The closed-test requirement (a group of testers for 14 days) applies to personal accounts created after Nov 2023. Check whether Play Console asks for it for this app. Run an internal test either way
 - [ ] Production release
 
 **Done when:** the island MVP is on Google Play.
 
 ---
 
-## After the MVP (rough order)
-1. The big land: a larger map and new biomes
-2. Tribe: half-autonomous members, a job and priority system
-3. Heir mechanic
-4. Neolithic: farming, herding, permanent houses, weaving
-5. Copper → bronze (tin and trade) → iron (bloomery, bellows, forging)
-6. Other tribes and trade
-7. Ideas parking lot: steampunk era, events, achievements
+# Chapter 2: The big land
+
+The raft lands on a large continent. The main character is no longer alone: there are other people, and over generations a tribe grows from a few survivors into an Iron Age settlement.
+
+This chapter is planned only roughly. Each milestone gets detailed when we reach it. Chapter 2 builds on Chapter 1's systems (actions, discoveries, needs, clock, codex), so it mostly **adds** to them rather than replacing them.
+
+**Historical spine:** small band (Paleolithic) → settled village with farming (Neolithic) → specialists and trade (Copper/Bronze) → iron working (Iron Age). Each step needs the one before it: farming creates a food surplus, the surplus feeds specialists, specialists make metal.
+
+## M9: Arrival on the big land
+- [ ] 🔶 **How Chapter 1 carries over**: the same save continuing, or a new start? What is kept (discoveries, the dog, items on the raft)?
+- [ ] 🔶 **Map generation and size**: the big land almost certainly needs procedural generation
+- [ ] New biomes: steppe, river valley, hills, marsh, mountains; plus big game (aurochs, deer, mammoth or bison depending on the setting)
+- [ ] Map split into chunks: only nearby chunks are simulated in detail, distant ones roughly
+- [ ] Performance check on the phone with the larger map
+
+**Done when:** the solo main character can explore and survive on the big land.
+
+## M10: Meeting people
+- [ ] Other humans in the world: wandering families and small bands
+- [ ] 🔶 **How the tribe grows**: rescuing people, persuading them to join, families and children, merging with another band
+- [ ] Tribe members as characters: name, age, skills, traits, needs (simpler than the main character's)
+- [ ] Trust and relationships (simple: a person joins when trust is high enough)
+- [ ] Shared camp and shared stockpile
+
+**Done when:** the main character has a small group of 3–5 people following them.
+
+## M11: The half-autonomous tribe
+- [ ] Jobs and priorities: gatherer, hunter, builder, fire keeper, and more as discoveries unlock them
+- [ ] A task board: members pick tasks from a shared list
+- [ ] Orders on hexes: "gather here", "build here", "this is the camp area"
+- [ ] Members can only do what the tribe has **discovered**: the main character discovers, the tribe repeats
+- [ ] Group hunting of big game (impossible alone, possible together)
+- [ ] Tribe screen designed for portrait: members, jobs, stockpile
+- [ ] 🔶 **Time model with many actors**: does the action-time hybrid still feel right when the whole tribe is working? Add a "let time pass" control?
+
+**Done when:** a tribe of about 10 keeps the camp running while the main character explores.
+
+## M12: Generations and the heir
+- [ ] Ageing, births, deaths
+- [ ] **Heir mechanic**: when the main character dies, the player picks a successor from the tribe
+- [ ] Skills passed on by teaching: a member learns faster next to someone skilled
+- [ ] Soft knowledge loss: if nobody practises a skill for a long time, the tribe can forget it (the "Tasmania effect")
+- [ ] 🔶 **How harsh should knowledge loss be?** Possibly only a slowdown, never a full loss
+- [ ] Tribe chronicle: a short history of past leaders and their discoveries
+
+**Done when:** the game survives its first leader's death and continues with the heir.
+
+## M13: Neolithic, the settled village
+- [ ] Farming: wild grain → sowing → harvesting, tied to the seasons
+- [ ] Herding: goats or sheep, later cattle
+- [ ] Permanent houses (wattle and daub), granaries, pottery for storage
+- [ ] Weaving and textiles
+- [ ] Food surplus as a visible number: it decides how many specialists the tribe can feed
+- [ ] 🔶 **Nomadic or settled**: can the tribe move its camp, and does settling down cost anything?
+
+**Done when:** the tribe lives in a village and food is no longer the daily worry.
+
+## M14: Neighbours and trade
+- [ ] Other tribes with their own territory and settlements
+- [ ] Relations: friendly, neutral, hostile
+- [ ] Trade: swapping goods, and later rare materials (obsidian, amber, copper, **tin**)
+- [ ] Expeditions: send members on a journey to a distant hex
+- [ ] 🔶 **How much conflict**: none, raids only, or fighting? This sets the tone of the game
+- [ ] Possibly learning discoveries from neighbours (culture spreads)
+
+**Done when:** the tribe has neighbours it trades with or fears.
+
+## M15: Metals
+- [ ] Copper: native copper, charcoal kiln, smelting, casting in moulds
+- [ ] Specialists: the smith role, fed by the surplus
+- [ ] Bronze: copper plus tin, and tin only comes from trade or a far expedition
+- [ ] Iron: charcoal on a large scale, bloomery furnace, bellows, forging the bloom
+- [ ] Codex entries for all metal steps
+- [ ] 🔶 **The ending**: what reaching the Iron Age means. An epilogue? Sandbox mode afterwards? A score from the chronicle?
+
+**Done when:** the tribe can make iron tools, and the game has an ending.
+
+## M16: Chapter 2 release
+- [ ] Balancing a long game (dozens of hours, several generations)
+- [ ] Performance and save size with many characters
+- [ ] Tutorial for tribe management
+- [ ] Older saves load correctly after the update
+- [ ] Release as an update
+
+**Done when:** Chapter 2 is on Google Play.
+
+---
+
+## Ideas parking lot
+Not planned, just kept so they don't get lost.
+- Steampunk era as a far-future expansion
+- Random events: storms, migrations, disease, visitors
+- Achievements
+- Cave paintings as a way to record the tribe's chronicle
+- Seasonal festivals and rituals
