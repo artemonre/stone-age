@@ -59,9 +59,10 @@ Things that can get wet have three levels: **dry → damp → soaked**.
 | Where | What happens |
 |---|---|
 | In the rain (on the ground, in hands, worn outside a shelter) | Damp after 30 min, soaked 2 h later |
-| In the sun (daytime, no rain) | One level drier every 1.5 h |
 | Next to a burning fire | One level drier every 30 min |
-| Inside a lean-to | One level drier every 4 h, even in rain |
+| In the sun (daytime, no rain) | One level drier every 1.5 h |
+| Open air without sun (night, or shade in a lean-to), no rain | One level drier every 3 h |
+| Inside a lean-to while it rains | One level drier every 4 h |
 | Crate, suitcase, pockets | Nothing changes |
 
 - The item name shows the progress: *Blanket (soaked · dry in ~3 h)*, *Branches (damp · getting wet)*. Wet items are tinted blue in the window, stronger when soaked.

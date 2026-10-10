@@ -67,10 +67,11 @@ const BEDDING := {
 }
 ## Wetness (docs/design/inventory.md): in the rain dry things get damp after RAIN_TO_DAMP
 ## game minutes and soaked after RAIN_TO_SOAKED more. Drying goes back one level at a time:
-## minutes per level in the sun, next to a fire, and inside a lean-to (slowly, even in rain).
+## minutes per level next to a fire, in the sun, in the open air without sun (night, shade),
+## and inside a lean-to while it rains.
 const RAIN_TO_DAMP := 30.0
 const RAIN_TO_SOAKED := 120.0
-const DRY_PER_LEVEL := {sun = 90.0, fire = 30.0, shelter = 240.0}
+const DRY_PER_LEVEL := {fire = 30.0, sun = 90.0, air = 180.0, shelter = 240.0}
 
 const SEA_COLOR := Color(0.165, 0.353, 0.627)
 const RAIN_TINT := Color(0.72, 0.78, 0.88)
@@ -515,14 +516,14 @@ func _weather_on_character(character: Character, minutes: float) -> void:
 		character.inventory.changed.emit()
 
 
-## Things kept in a lean-to dry slowly (or by a fire next to it); the crate and suitcase keep
-## things as they are.
+## Things kept in a lean-to dry like in the open air, slowly even in rain (faster by a fire
+## next to it); the crate and suitcase keep things as they are.
 func _weather_in_shelters(minutes: float) -> void:
 	for cell: Vector2i in _objects:
 		var obj: MapObject = _objects[cell]
 		if obj.type != "lean_to":
 			continue
-		var where := "fire" if lit_fire_near(cell) else "shelter"
+		var where := _weather_at(cell, true)
 		var changed := false
 		for s in obj.storage.stacks:
 			changed = _wet_or_dry(s, minutes, where) or changed
@@ -530,16 +531,15 @@ func _weather_in_shelters(minutes: float) -> void:
 			obj.storage.changed.emit()
 
 
-## What the weather does on a hex right now: "rain", "fire", "sun", "shelter" or "" (nothing).
+## What the weather does on a hex right now: "fire", "rain", "shelter" (rain, but under a
+## roof), "sun" or "air" (dry weather without sun: night, or shade under a roof).
 func _weather_at(cell: Vector2i, sheltered: bool) -> String:
-	var sunny := not Weather.raining and GameClock.hour() > 7.0 and GameClock.hour() < 18.0
 	if lit_fire_near(cell):
 		return "fire"
-	if sheltered:
-		return "shelter"
 	if Weather.raining:
-		return "rain"
-	return "sun" if sunny else ""
+		return "shelter" if sheltered else "rain"
+	var sunny := GameClock.hour() > 7.0 and GameClock.hour() < 18.0
+	return "sun" if sunny and not sheltered else "air"
 
 
 ## Makes a stack wetter or drier; keeps the progress (and the time left to dry) in data keys
