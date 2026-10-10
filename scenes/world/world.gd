@@ -95,6 +95,7 @@ var _terrain := {}
 var _objects := {}
 var _piles := {}
 var _washups := []
+var _map_signature := ""
 ## Trees, for turning them see-through.
 var _tall: Array[Node2D] = []
 ## Height of each hex in half-levels (only hexes above the ground are stored).
@@ -576,6 +577,7 @@ func save_state() -> Dictionary:
 	for cell: Vector2i in _piles:
 		piles.append({cell = [cell.x, cell.y], items = _piles[cell].storage.stacks})
 	return {
+		map = _map_signature,
 		clock = GameClock.to_save(),
 		weather = Weather.to_save(),
 		objects = objects,
@@ -588,7 +590,12 @@ func save_state() -> Dictionary:
 ## Builds the world from the map file, or, when there is a saved game, its terrain from the
 ## map file and everything else from the save.
 func _load_map(path: String, saved: Dictionary) -> void:
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var text := FileAccess.get_file_as_string(path)
+	var data: Dictionary = JSON.parse_string(text)
+	# A save belongs to one version of the map; after the map changes, a new game starts.
+	_map_signature = str(text.hash())
+	if saved.get("map", "") != _map_signature:
+		saved = {}
 	water_risk = float(data.get("water_risk", water_risk))
 	var heights: Array = data.get("heights", [])
 	for y in heights.size():
