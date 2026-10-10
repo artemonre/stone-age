@@ -12,8 +12,6 @@ const HEX_STEP_X := 24 # horizontal distance between hex columns, in art pixels
 const TAP_SLOP := 24.0
 ## How much the finger distance must change for a pinch to zoom one step.
 const PINCH_STEP := 1.25
-## Actions at least this long (game minutes) fast-forward the real-time clock.
-const LONG_ACTION_MINUTES := 30.0
 
 var _zoom := 4
 var _pressed := false
@@ -56,6 +54,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and _pressed and not _multi_touch:
 		if not _dragging and event.position.distance_to(_press_position) > TAP_SLOP:
 			_dragging = true
+			_close_action_menu()
 		if _dragging:
 			_camera.position -= event.relative / _camera.zoom
 			_clamp_camera()
@@ -114,7 +113,7 @@ func _finger_distance() -> float:
 
 func _tap(screen_position: Vector2) -> void:
 	if _hud.is_menu_open():
-		_hud.hide_actions()
+		_close_action_menu()
 		return
 	var world_position := get_viewport().get_canvas_transform().affine_inverse() * screen_position
 	var cell := _world.position_to_cell(world_position)
@@ -138,12 +137,18 @@ func _show_action_menu(cell: Vector2i, actions: Array[String]) -> void:
 		options.append({
 			id = id,
 			label = _world.action_label(id),
+			tool = _world.action_tool(id),
 			enabled = missing.is_empty(),
 			reason = "needs " + ", ".join(missing.keys().map(_hud.item_name)).to_lower() if not missing.is_empty() else "",
 		})
 	_world.show_marker(cell)
 	GameClock.hold("menu")
-	_hud.show_actions(_world.describe(cell), options, cell)
+	# Screen points just above the object on the hex and just below the hex.
+	var canvas := get_viewport().get_canvas_transform()
+	var center := _world.cell_to_position(cell)
+	var above := canvas * (center - Vector2(0, _world.object_height(cell)))
+	var below := canvas * (center + Vector2(0, 11))
+	_hud.show_actions(_world.describe(cell), options, cell, above, below)
 
 
 func _on_action_chosen(id: String, cell: Vector2i) -> void:
@@ -163,12 +168,19 @@ func _on_wait_pressed() -> void:
 
 
 func _on_player_task_changed(text: String) -> void:
-	GameClock.fast_forward = _world.player.current_task_minutes() >= LONG_ACTION_MINUTES
+	GameClock.fast_forward = _world.player.current_task_minutes() >= Character.LONG_ACTION_MINUTES
 	if text.is_empty() and not _hud.is_menu_open():
 		_world.hide_marker()
 
 
+## The menu sits next to its hex on screen, so it closes when the view moves.
+func _close_action_menu() -> void:
+	if _hud.is_action_menu_open():
+		_hud.hide_actions()
+
+
 func _set_zoom(zoom: int) -> void:
+	_close_action_menu()
 	_zoom = clampi(zoom, MIN_ZOOM, MAX_ZOOM)
 	_camera.zoom = Vector2(_zoom, _zoom)
 	_clamp_camera()

@@ -7,6 +7,10 @@ signal task_changed(text: String)
 signal stats_changed
 
 const WALK_MINUTES := 10.0
+## Actions at least this long (game minutes) show a thought bubble and fast-forward real-time.
+const LONG_ACTION_MINUTES := 30.0
+## Where the thought bubble sits, relative to the hex the character stands on.
+const BUBBLE_OFFSET := Vector2(4, -13)
 ## Water goes from full to empty in about 3 days (the "rule of threes").
 const WATER_PER_MINUTE := 100.0 / (3 * 1440.0)
 
@@ -19,6 +23,7 @@ var _queue: Array[Dictionary] = []
 var _task := {}
 var _progress := 0.0
 var _from := Vector2.ZERO
+var _bubble := ActionBubble.new()
 
 
 func setup(world: World, start: Vector2i) -> void:
@@ -29,6 +34,10 @@ func setup(world: World, start: Vector2i) -> void:
 
 func _ready() -> void:
 	super()
+	_bubble.position = BUBBLE_OFFSET
+	_bubble.z_index = 10
+	_bubble.hide()
+	add_child(_bubble)
 	GameClock.ticked.connect(_on_ticked)
 
 
@@ -51,6 +60,7 @@ func next_cell() -> Vector2i:
 func command(path: Array, action := {}) -> void:
 	if _task.get("kind") == "act":
 		_task = {}
+		_bubble.hide()
 	_queue.clear()
 	for step in path:
 		_queue.append({kind = "walk", to = step, minutes = WALK_MINUTES})
@@ -71,6 +81,8 @@ func _on_ticked(minutes: float) -> void:
 		left -= used
 		if _task.kind == "walk":
 			position = _from.lerp(_world.cell_to_position(_task.to), _progress / _task.minutes)
+		elif _bubble.visible:
+			_bubble.progress = _progress / _task.minutes
 		if _progress >= _task.minutes:
 			_finish()
 	_update_busy()
@@ -84,10 +96,15 @@ func _start(task: Dictionary) -> void:
 	var dx := _world.cell_to_position(target).x - position.x
 	if absf(dx) > 0.5:
 		flip_h = dx < 0
+	if task.kind == "act" and task.minutes >= LONG_ACTION_MINUTES and task.has("icon"):
+		_bubble.icon = load("res://art/placeholder/icons/%s.png" % task.icon)
+		_bubble.progress = 0.0
+		_bubble.show()
 	task_changed.emit("Walking" if task.kind == "walk" else task.doing)
 
 
 func _finish() -> void:
+	_bubble.hide()
 	if _task.kind == "walk":
 		cell = _task.to
 		position = _world.cell_to_position(cell)

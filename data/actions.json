@@ -1,7 +1,7 @@
 {
-	"gather_branches": { "label": "Gather branches", "doing": "Gathering branches", "minutes": 30, "object": "tree", "gives": { "branches": 3 } },
-	"chop_tree": { "label": "Chop down the tree", "doing": "Chopping", "minutes": 240, "object": "tree", "gives": { "logs": 2 }, "removes_object": true },
-	"drink": { "label": "Drink", "doing": "Drinking", "minutes": 5, "terrain": "fresh_water", "restores": { "water": 25 } },
-	"fill_bottle": { "label": "Fill a bottle", "doing": "Filling a bottle", "minutes": 5, "terrain": "fresh_water", "consumes": { "empty_bottle": 1 }, "gives": { "water_bottle": 1 } },
-	"wait": { "label": "Wait", "doing": "Waiting", "minutes": 60 }
+	"gather_branches": { "label": "Gather branches", "doing": "Gathering branches", "tool": "hand", "icon": "branches", "minutes": 30, "object": "tree", "gives": { "branches": 3 } },
+	"chop_tree": { "label": "Chop down", "doing": "Chopping", "tool": "axe", "icon": "chop", "minutes": 240, "object": "tree", "gives": { "logs": 2 }, "removes_object": true },
+	"drink": { "label": "Drink", "doing": "Drinking", "tool": "hand", "icon": "drink", "minutes": 5, "terrain": "fresh_water", "restores": { "water": 25 } },
+	"fill_bottle": { "label": "Fill a bottle", "doing": "Filling a bottle", "tool": "bottle", "icon": "bottle", "minutes": 5, "terrain": "fresh_water", "consumes": { "empty_bottle": 1 }, "gives": { "water_bottle": 1 } },
+	"wait": { "label": "Wait", "doing": "Waiting", "icon": "wait", "minutes": 60 }
 }

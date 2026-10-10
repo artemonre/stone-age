@@ -38,6 +38,99 @@ const MAN_COLORS := {h = "3a2414", s = "e0a878", f = "8a5a2c", d = "2a1a10", w =
 
 const SHADOW := Color(0, 0, 0, 0.22)
 
+## 10x10 icons. Tools are shown on action buttons; the rest show in the thought bubble.
+const ICONS := {
+	hand = [
+		"..o.o.o...",
+		".osososo..",
+		".osososo..",
+		".ossssso.o",
+		".osssssoso",
+		".osssssso.",
+		"..osssso..",
+		"..osssso..",
+		"...oooo...",
+		"..........",
+	],
+	axe = [
+		"..........",
+		"......MM..",
+		".....MmmM.",
+		"....wMmmmM",
+		"...w.MmmM.",
+		"..w...MM..",
+		".w........",
+		"w.........",
+		"..........",
+		"..........",
+	],
+	bottle = [
+		"....oo....",
+		"...oggo...",
+		"....gg....",
+		"...gggg...",
+		"..gggggg..",
+		"..gbbbbg..",
+		"..gblbbg..",
+		"..gbbbbg..",
+		"...gggg...",
+		"..........",
+	],
+	chop = [
+		".....MM...",
+		"....MmmM..",
+		"...wMmmM..",
+		"..w..MM...",
+		".w........",
+		"..tttttt..",
+		".tTTTTTTt.",
+		".tTTtTTTt.",
+		".tttttttt.",
+		"..........",
+	],
+	branches = [
+		"........w.",
+		".......wG.",
+		"..w...w...",
+		"..Gw.w....",
+		"....w..G..",
+		"...w.w.w..",
+		"..w...w...",
+		".w........",
+		"w.........",
+		"..........",
+	],
+	drink = [
+		"....b.....",
+		"....b.....",
+		"...bbb....",
+		"...bbb....",
+		"..bbbbb...",
+		"..blbbb...",
+		"..lbbbb...",
+		"...bbb....",
+		"..........",
+		"..........",
+	],
+	wait = [
+		"..yyyyyy..",
+		"...g..g...",
+		"...gddg...",
+		"....dd....",
+		"....gg....",
+		"...g..g...",
+		"...gddg...",
+		"..yyyyyy..",
+		"..........",
+		"..........",
+	],
+}
+const ICON_COLORS := {
+	o = "2a1a10", s = "e0a878", w = "8a5a2c", m = "c8c8c8", M = "5e5e5e",
+	g = "7fb3c4", b = "3b7dd8", l = "a8d4f5", t = "5b3a1e", T = "d9b67a",
+	y = "9c7430", d = "d9c58a", G = "468f37",
+}
+
 var _seed := 7
 
 
@@ -51,6 +144,10 @@ func _init() -> void:
 	_save(_caveman(), "caveman.png")
 	_save(_crate(), "crate.png")
 	_save(_marker(), "hex_marker.png")
+	_save(_bubble(), "bubble.png")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT + "icons"))
+	for icon: String in ICONS:
+		_save(_icon_image(ICONS[icon]), "icons/%s.png" % icon)
 	_save(_icon(), "../../icon.png")
 	print("Placeholders written to ", OUT)
 	quit()
@@ -200,6 +297,36 @@ func _crate() -> Image:
 func _marker() -> Image:
 	var img := Image.create(TILE_W, TILE_H, false, Image.FORMAT_RGBA8)
 	_hex(img, 0, 3, Color(0, 0, 0, 0), Color(1, 0.95, 0.66, 0.9))
+	return img
+
+
+func _icon_image(rows: Array) -> Image:
+	var img := Image.create(10, 10, false, Image.FORMAT_RGBA8)
+	for y in rows.size():
+		var row: String = rows[y]
+		for x in row.length():
+			if ICON_COLORS.has(row[x]):
+				img.set_pixel(x, y, Color(ICON_COLORS[row[x]]))
+	return img
+
+
+## Thought bubble, 16x17: a 16x14 rounded body with a two-dot tail below it.
+func _bubble() -> Image:
+	var img := Image.create(16, 17, false, Image.FORMAT_RGBA8)
+	var fill := Color("f4f1e8")
+	var line := Color("3a3a3a")
+	_px(img, 2, 0, line, 12)
+	_px(img, 2, 13, line, 12)
+	_px(img, 0, 2, line, 1, 10)
+	_px(img, 15, 2, line, 1, 10)
+	_px(img, 1, 1, line)
+	_px(img, 14, 1, line)
+	_px(img, 1, 12, line)
+	_px(img, 14, 12, line)
+	_px(img, 2, 1, fill, 12, 12)
+	_px(img, 1, 2, fill, 14, 10)
+	_px(img, 5, 14, line, 2, 2)
+	_px(img, 3, 16, line)
 	return img
 
 

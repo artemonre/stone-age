@@ -16,6 +16,7 @@ var _scale := 1
 var _hex := Vector2i.ZERO
 var _menu_cell := Vector2i.ZERO
 var _message_left := 0.0
+var _icon_cache := {}
 
 @onready var _margin: MarginContainer = $Margin
 @onready var _clock: Label = %Clock
@@ -25,7 +26,7 @@ var _message_left := 0.0
 @onready var _debug: Label = %Debug
 @onready var _menu: PanelContainer = %ActionMenu
 @onready var _menu_title: Label = %MenuTitle
-@onready var _menu_list: VBoxContainer = %MenuList
+@onready var _menu_list: HBoxContainer = %MenuList
 @onready var _event: PanelContainer = %EventPanel
 @onready var _event_title: Label = %EventTitle
 @onready var _event_text: Label = %EventText
@@ -37,7 +38,6 @@ func _ready() -> void:
 	_items = JSON.parse_string(FileAccess.get_file_as_string("res://data/items.json"))
 	_apply_scale(maxi(1, int(get_viewport().get_visible_rect().size.x / DESIGN_WIDTH)))
 	%Wait.pressed.connect(wait_pressed.emit)
-	%Cancel.pressed.connect(hide_actions)
 	_model.pressed.connect(_on_model_pressed)
 	_pause.pressed.connect(_on_pause_pressed)
 	%EventOk.pressed.connect(_on_event_ok_pressed)
@@ -71,15 +71,21 @@ func show_message(text: String) -> void:
 	_message_left = MESSAGE_SECONDS
 
 
-## options: [{id, label, enabled, reason}]
-func show_actions(title: String, options: Array, cell: Vector2i) -> void:
+## Shows the actions for a hex as a row of buttons (tool icon, then text) next to the hex:
+## above it if there is room on screen, otherwise below it.
+## options: [{id, label, tool, enabled, reason}]; above/below are screen points.
+func show_actions(title: String, options: Array, cell: Vector2i, above: Vector2, below: Vector2) -> void:
 	_menu_cell = cell
 	_menu_title.text = title
 	for child in _menu_list.get_children():
+		_menu_list.remove_child(child)
 		child.queue_free()
 	for option: Dictionary in options:
 		var button := Button.new()
-		button.text = option.label if option.enabled else "%s  (%s)" % [option.label, option.reason]
+		button.text = option.label if option.enabled else "%s\n%s" % [option.label, option.reason]
+		button.icon = _scaled_icon(option.tool)
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		button.disabled = not option.enabled
 		_style_button(button)
 		var id: String = option.id
@@ -88,6 +94,17 @@ func show_actions(title: String, options: Array, cell: Vector2i) -> void:
 			action_chosen.emit(id, _menu_cell))
 		_menu_list.add_child(button)
 	_menu.show()
+	_menu.reset_size()
+	var size := _menu.get_combined_minimum_size()
+	var gap := 4.0 * _scale
+	var top_limit: float = $Margin/Layout/Info.get_global_rect().position.y
+	var bottom_limit: float = $Margin/Layout/Bottom.get_global_rect().position.y - gap
+	var y := above.y - gap - size.y
+	if y < top_limit:
+		y = minf(below.y + gap, bottom_limit - size.y)
+	var screen_width := get_viewport().get_visible_rect().size.x
+	var x := clampf(above.x - size.x / 2.0, gap, screen_width - gap - size.x)
+	_menu.position = Vector2(x, y).round()
 
 
 func hide_actions() -> void:
@@ -95,8 +112,26 @@ func hide_actions() -> void:
 	menu_closed.emit()
 
 
+func is_action_menu_open() -> bool:
+	return _menu.visible
+
+
+## True while the action menu or an event covers part of the screen.
 func is_menu_open() -> bool:
 	return _menu.visible or _event.visible
+
+
+## Pixel-art icons are tiny, so they are scaled up by a whole number (sharp pixels).
+func _scaled_icon(name: String) -> Texture2D:
+	if not _icon_cache.has(name):
+		var image: Image = load("res://art/placeholder/icons/%s.png" % name).get_image()
+		image.resize(image.get_width() * _icon_scale(), image.get_height() * _icon_scale(), Image.INTERPOLATE_NEAREST)
+		_icon_cache[name] = ImageTexture.create_from_image(image)
+	return _icon_cache[name]
+
+
+func _icon_scale() -> int:
+	return maxi(2, int(_scale * 1.5))
 
 
 ## Shows an event (a predator attack, a storm...) and holds the clock until it is dismissed.
@@ -134,7 +169,8 @@ func _apply_scale(s: int) -> void:
 	_menu_title.add_theme_font_size_override("font_size", 11 * s)
 	_event_title.add_theme_font_size_override("font_size", 11 * s)
 	_menu_list.add_theme_constant_override("separation", 4 * s)
-	for button: Button in [%Wait, %Cancel, %EventOk, _model, _pause]:
+	_menu.theme = theme
+	for button: Button in [%Wait, %EventOk, _model, _pause]:
 		_style_button(button)
 
 

@@ -123,6 +123,18 @@ func action_label(id: String) -> String:
 	return _actions[id].label
 
 
+## The tool icon an action shows on its button ("hand" for bare hands).
+func action_tool(id: String) -> String:
+	return _actions[id].get("tool", "hand")
+
+
+## How far above the hex centre the thing on it reaches, in art pixels.
+func object_height(cell: Vector2i) -> float:
+	if _objects.has(cell):
+		return OBJECTS[_objects[cell].type].anchor.y
+	return 8.0
+
+
 ## Display name of what is on a hex: its object, or else its terrain.
 func describe(cell: Vector2i) -> String:
 	var key: String = _objects[cell].type if _objects.has(cell) else _terrain.get(cell, "")
