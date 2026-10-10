@@ -4,7 +4,7 @@ The game has two separate modes that share one engine:
 - **Part 1: Castaway (MVP).** A modern person stranded alone on a tropical island, with a few crash supplies. Survive with what you have and what the island gives, until rescue or escape. The easier option of real survival. Released first.
 - **Part 2: Stone Age life.** A person born into the Stone Age on a large continent: tribe, generations, farming, neighbours and metals, up to the Iron Age. The real deal. Released as an update to the same game.
 
-See [docs/game-concept.md](docs/game-concept.md) for the decisions behind it.
+See [docs/game-concept.md](docs/game-concept.md) for the big picture and [docs/design/](docs/design/) for how each system works.
 
 The roadmap is milestone-based and has no dates. Each milestone ends with a playable build on a real phone. 🔶 marks a **decision point**: something we discuss and decide before or during that milestone.
 
@@ -62,7 +62,7 @@ Completed. The open decision points below are revisited after testing on the pho
 - [ ] Needs: warmth, water, food, rest. Each drains over time; an empty need damages health
 - [ ] **Health** and **conditions** (sickness and injuries) as status effects with causes, symptoms and cures. Castaway examples: an upset stomach from unboiled water, food poisoning from bad or raw food, an infected cut, sunstroke, exhaustion. Conditions drain health or make needs drain faster, and heal with rest, clean water or treatment
 - [ ] Needs and health UI
-- [ ] Inventory and resources
+- [ ] Inventory and resources: slots by size, carriers, storage on hexes ([design](docs/design/inventory.md))
 - [ ] Actions with time costs and requirements (tools, nearby fire, terrain). For example chopping a tree needs a cutting tool
 - [ ] Interruptible actions (an event stops a long action and holds the clock; the event popup already exists)
 - [ ] Fire: make it, feed it, it burns out

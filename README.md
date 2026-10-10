@@ -2,7 +2,8 @@
 
 A survival game for Android: isometric pixel art on hex tiles, action-time pacing, built with Godot 4.
 
-- [Game concept](docs/game-concept.md): decisions made so far
+- [Game concept](docs/game-concept.md): the big picture
+- [Design docs](docs/design/): how each system works, one file per system
 - [Roadmap](ROADMAP.md): Castaway (MVP), then Stone Age life
 
 Status: **M2 (survival core)**, design discussion.
