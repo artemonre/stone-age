@@ -59,9 +59,9 @@ Completed. The open decision points below are revisited after testing on the pho
 **Done when:** you can walk around a hex island, act, and watch day turn into night.
 
 ## M2: Survival core
-- [ ] Needs: warmth, water, food, rest. Each drains over time; an empty need damages health
-- [ ] **Health** and **conditions** (sickness and injuries) as status effects with causes, symptoms and cures. Castaway examples: an upset stomach from unboiled water, food poisoning from bad or raw food, an infected cut, sunstroke, exhaustion. Conditions drain health or make needs drain faster, and heal with rest, clean water or treatment
-- [ ] Needs and health UI
+- [ ] Needs: body temperature (too hot or too cold), water, food, rest. Each drains over time; a need at its limit damages health ([design](docs/design/health.md))
+- [ ] **Health** and **conditions** with one shared mechanic (severity, worsens untreated, improves with treatment and rest). Start set: wound, infection, fracture, stomach illness, poisoned
+- [ ] Needs and health always on screen, condition icons next to health; character window with details
 - [ ] Inventory and resources: slots by size, carriers, storage on hexes ([design](docs/design/inventory.md))
 - [ ] Actions with time costs and requirements (tools, nearby fire, terrain). For example chopping a tree needs a cutting tool
 - [ ] Interruptible actions (an event stops a long action and holds the clock; the event popup already exists)
