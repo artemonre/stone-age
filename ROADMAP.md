@@ -61,7 +61,8 @@ Completed. The open decision points below are revisited after testing on the pho
 ## M2: Survival core
 - [ ] Needs: body temperature (too hot or too cold), water, food, rest. Each drains over time; a need at its limit damages health ([design](docs/design/health.md))
 - [ ] **Health** and **conditions** with one shared mechanic (severity, worsens untreated, improves with treatment and rest). Start set: wound, infection, fracture, stomach illness, poisoned
-- [ ] Needs and health always on screen, condition icons next to health; character window with details
+- [ ] Needs and health always on screen, condition icons next to health
+- [ ] Character window: **Body** tab (body figure with worn items and injuries; slots head, body, body second layer, legs, feet, wrist) and **Inventory** tab ([design](docs/design/inventory.md))
 - [ ] Inventory and resources: slots by size, carriers, storage on hexes ([design](docs/design/inventory.md))
 - [ ] Water: containers with known or unknown contents; boiling from day one (containers differ in heat resistance); solar disinfection ([design](docs/design/water.md))
 - [ ] Actions with time costs and requirements (tools, nearby fire, terrain). For example chopping a tree needs a cutting tool

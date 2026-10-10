@@ -20,7 +20,7 @@ Before sewing, Stone Age people carried little and owned little: everything had 
 - **Weight only for big loads.** Without a pack frame or a sledge, a person can't move something too heavy. Weight matters for those carriers, not for everyday slots.
 - **Liquids always need a container.**
 - **Things stay where they are made.** A chopped tree becomes a **pile of logs on its hex**; the character carries them from there.
-- **Storage in the world.** Items can be dropped on the ground or stored in a cache or shelter. **Tapping the character** opens the action menu too (drop, store, eat, drink).
+- **Storage in the world.** Items can be dropped on the ground or stored in a cache or shelter. **Tapping the character** opens the action menu too (drop, store, eat, drink) and the character window.
 - **Crafting uses everything at hand**: all of the character's slots (hands, pockets, bags) plus everything lying on the same hex.
 - **Stacking**: small things stack within a slot. Numbers are decided while balancing.
 - **Tools equip themselves.** A tool doesn't need to be held to *start* an action. When the action starts, the tool moves into a hand. Whatever was in that hand goes to the bag, or is dropped on the hex if there is no room. The tool stays in hand afterwards.
@@ -40,9 +40,33 @@ Keeping piles is cheap: a pile is a small data entry, and only visible piles are
 - **Calculated lazily**: a pile stores when it was dropped and how fast it decays. Nothing is simulated between visits; the remaining amount is calculated when the hex is seen or reached.
 - **One pile per hex** (holding several stacks) keeps the map and the UI tidy.
 
-### Inventory screen
+### Character window
 
-Opened by tapping the character. One row per kind of slot:
+Opened by tapping the character. Two tabs: **Body** and **Inventory**.
+
+#### Body tab
+
+A **body figure** showing worn items **and injuries in the same place**: a broken arm shows on the arm, a cut on the leg. Below it, the conditions in detail (severity, cause, what helps) and health ([health](health.md)).
+
+Worn slots:
+
+| Slot | Examples |
+|---|---|
+| **Head** | Glasses *or* a hat, later a helmet |
+| **Body** | Shirt |
+| **Body, second layer** | Life vest; later a jacket, a blanket worn as a cloak |
+| **Legs** | Jeans |
+| **Feet** | Sneakers |
+| **Wrist** | Watch (one wrist slot for now) |
+
+- Tap a worn item: *Take off*, see its **wear** and whether it is **wet**. Tap an item in the inventory: *Put on*.
+- **Clothes give slots**: the jeans provide the pockets. Taking them off removes the pocket row; its contents go to the hands or onto the ground.
+- **Wet clothes** cool the body: welcome at noon, dangerous at night. They dry in the sun or by a fire.
+- **The watch**: while worn and working, the HUD shows the exact time. Without it, only *morning / noon / evening / night*, from the sun.
+
+#### Inventory tab
+
+One row per kind of slot:
 
 | Row | Slots |
 |---|---|
