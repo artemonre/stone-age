@@ -71,15 +71,15 @@ Things that can get wet have three levels: **dry → damp → soaked**.
 
 ### How much storage holds
 
-Space depends on item size: **big things** (large and very large) are strictly limited, **small and medium** items less so (counted per item), **tiny** items are never limited. A pile on the ground takes anything.
+Space is counted in **cells**, like the inventory: one cell holds one **stack**, up to the item's stack size (stacked things take less room, as in real life). **Big things** (large and very large) get few cells, **small and medium** things more, **tiny** things are never limited. A pile on the ground takes anything.
 
-| Storage | Big | Small + medium | Tiny |
+| Storage | Big cells | Small + medium cells | Tiny |
 |---|---|---|---|
 | Crate | 1 | 12 | any |
 | Suitcase | none | 10 | any |
 | Lean-to | 4 | 20 | any |
 
-The inventory window shows storage as cells, like the inventory: a row of big cells, a grid of small and medium cells (one item per cell, free cells empty), and an endless row for tiny things (one cell per stack, always one empty cell at the end). The window takes the lower two thirds of the screen.
+The inventory window shows storage as cells, like the inventory: a row of big cells, a grid of small and medium cells (one stack per cell, free cells empty), and an endless row for tiny things (one cell per stack, always one empty cell at the end). The window takes the lower two thirds of the screen.
 
 ### Character window
 

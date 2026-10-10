@@ -2,13 +2,14 @@ class_name Storage
 extends RefCounted
 ## Items kept in a place: a pile on the ground, the crate, the suitcase, the lean-to.
 ## Stacks: {id, count, data, age}; age (game minutes) is kept out of data so stacks still merge.
-## Space depends on item size (docs/design/inventory.md): big things (large and very large)
-## are strictly limited, small and medium items less so, tiny items are never limited.
-## A storage without limits (a pile on the ground) takes anything.
+## Space is counted in cells, like the inventory: one cell holds one stack, up to the item's
+## stack size. Big things (large and very large) get few cells, small and medium items more,
+## tiny items are never limited (docs/design/inventory.md). A storage without limits (a pile
+## on the ground) takes anything, in stacks of any size.
 
 signal changed
 
-## {big: max big items, items: max small and medium items}; empty means no limits.
+## {big: cells for big things, items: cells for small and medium things}; empty means no limits.
 var limits := {}
 var stacks: Array[Dictionary] = []
 
@@ -24,31 +25,26 @@ func is_empty() -> bool:
 ## Adds as much as fits; returns what is left over.
 func add(item: Dictionary) -> Dictionary:
 	var left := item.duplicate(true)
-	var fits := mini(int(left.count), _room_for(left.id))
-	if fits <= 0:
-		return left
-	left.count -= fits
+	var limit := _stack_limit(left.id)
+	var added := false
+	# First fill matching stacks, then start new ones while there are free cells.
 	for s in stacks:
-		if Data.stackable(s, item):
-			s.count += fits
+		if left.count > 0 and Data.stackable(s, left) and s.count < limit:
+			var n := mini(limit - int(s.count), int(left.count))
+			s.count += n
 			s.age = 0.0
-			changed.emit()
-			return left
-	var s := Data.stack(item.id, fits, item.data)
-	s.age = 0.0
-	stacks.append(s)
-	changed.emit()
+			left.count -= n
+			added = true
+	while left.count > 0 and _free_cells(Storage.size_class(left.id)) > 0:
+		var n := mini(limit, int(left.count))
+		var s := Data.stack(left.id, n, left.data)
+		s.age = 0.0
+		stacks.append(s)
+		left.count -= n
+		added = true
+	if added:
+		changed.emit()
 	return left
-
-
-## "9/12" for small and medium items, plus big things if this storage takes any.
-func space_text() -> String:
-	if limits.is_empty():
-		return ""
-	var text := "%d/%d" % [_used("items"), int(limits.get("items", 0))]
-	if int(limits.get("big", 0)) > 0:
-		text += ", big %d/%d" % [_used("big"), int(limits.big)]
-	return text
 
 
 func count(id: String, filter := Callable()) -> int:
@@ -97,19 +93,27 @@ static func size_class(id: String) -> String:
 	return "items"
 
 
-func _room_for(id: String) -> int:
-	var kind := size_class(id)
-	if limits.is_empty() or kind.is_empty():
-		return 1 << 30
-	return maxi(0, int(limits.get(kind, 0)) - _used(kind))
-
-
-func _used(kind: String) -> int:
+## How many cells of a size class are taken.
+func used_cells(kind: String) -> int:
 	var total := 0
 	for s in stacks:
 		if size_class(s.id) == kind:
-			total += int(s.count)
+			total += 1
 	return total
+
+
+func _free_cells(kind: String) -> int:
+	if limits.is_empty() or kind.is_empty():
+		return 1 << 30
+	return maxi(0, int(limits.get(kind, 0)) - used_cells(kind))
+
+
+## Stacks in a limited storage hold up to the item's stack size; on the ground (and for tiny
+## things) any amount.
+func _stack_limit(id: String) -> int:
+	if limits.is_empty() or size_class(id).is_empty():
+		return 1 << 30
+	return Data.max_stack(id)
 
 
 func _remove_empty() -> void:

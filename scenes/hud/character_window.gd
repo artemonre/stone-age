@@ -295,7 +295,7 @@ func _build_inventory() -> void:
 		_storage_cells("Tiny", storage, place, "", -1)
 
 
-## One row of storage cells for a size class: one cell per item, empty cells for the free
+## One row of storage cells for a size class: one cell per stack, empty cells for the free
 ## space. Tiny things (capacity -1) have no limit: one cell per stack plus an empty one.
 func _storage_cells(label: String, storage: Storage, place: Vector2i, kind: String, capacity: int) -> void:
 	_content.add_child(_label(label, 12))
@@ -303,11 +303,8 @@ func _storage_cells(label: String, storage: Storage, place: Vector2i, kind: Stri
 	var filled := 0
 	for i in storage.stacks.size():
 		var s := storage.stacks[i]
-		if Storage.size_class(s.id) != kind:
-			continue
-		var cells := 1 if capacity < 0 else int(s.count)
-		for k in cells:
-			grid.add_child(_slot_button(s, _storage_sel(storage, i, place), capacity < 0))
+		if Storage.size_class(s.id) == kind:
+			grid.add_child(_slot_button(s, _storage_sel(storage, i, place)))
 			filled += 1
 	var free := 1 if capacity < 0 else capacity - filled
 	for k in free:
