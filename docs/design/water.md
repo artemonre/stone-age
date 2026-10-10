@@ -11,6 +11,7 @@ Water is the most urgent need (about 3 days without it) and the main real cause 
 - **Liquids always need a container** ([inventory](inventory.md)).
 - **Containers have contents, known or unknown**: *fresh water*, *seawater*, *boiled water*... Water from a source the player hasn't tested is **unknown** and may cause stomach illness ([health](health.md)).
 - **Boiled or sun-treated water is safe.**
+- **On the island there is one source**: a spring on the mountain plateau, near the top of the slope. Spring water is cleaner than a stream (a smaller chance of getting sick untreated), but still not safe for sure.
 
 ## Containers and heat
 

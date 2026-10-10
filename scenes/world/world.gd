@@ -240,11 +240,12 @@ func cliff_sides() -> Array:
 	return result
 
 
-## The hexes on top of a mountain that are not cliffs (drawn as rock too).
+## The rocky hexes on top of a mountain (drawn as rock like the cliffs; a spring or other
+## terrain up there keeps its own tile).
 func plateau_cells() -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	for cell: Vector2i in _heights:
-		if is_mountain(cell) and terrain_at(cell) != "cliff":
+		if is_mountain(cell) and terrain_at(cell) == "stone":
 			result.append(cell)
 	return result
 

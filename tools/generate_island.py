@@ -3,8 +3,9 @@
 Run from the project folder:  python tools/generate_island.py
 The same seed always gives the same island. The layout:
 - the crash site on the south-west beach (crate, suitcase, debris, the castaway);
-- a mountain in the north-east: a stone plateau ringed by cliffs, with one slope up;
-- the island's only fresh water, a spring at the foot of the mountain on its far side.
+- the north-east part of the island is a mountain: a plateau whose edge is cliffs all round,
+  dropping straight into the sea along the coast, with one slope up;
+- the island's only fresh water, a spring on the plateau near the top of the slope.
 """
 import json
 import math
@@ -107,31 +108,40 @@ for cell in cells:
     elif patches(x + 500, y) > 0.78:
         terrain[cell] = "dirt"
 
-# The mountain in the north-east: a plateau (distance <= 2), a ring of cliffs (distance 3).
-peak = (14, 11)
-for cell in cells:
-    d = distance(cell, peak)
-    if d <= 2:
-        terrain[cell] = "stone"
-        heights[cell] = 2
-    elif d == 3:
+# The mountain is the north-east part of the island: all land near the north-east centre.
+# Its edge is cliffs all round, also along the coast (no beach there); the rest is the plateau.
+peak = (16, 9)
+MOUNTAIN_RADIUS = 6
+mountain = {cell for cell in cells if terrain[cell] != "water" and distance(cell, peak) <= MOUNTAIN_RADIUS}
+for cell in mountain:
+    heights[cell] = 2
+    edge = any(n not in mountain for n in neighbors(*cell))
+    if edge:
         terrain[cell] = "cliff"
-        heights[cell] = 2
-    elif d in (4, 5) and terrain[cell] in ("grass", "grass_dark", "dirt") and rng.random() < 0.35:
+    else:
+        terrain[cell] = "stone"
+# Rocky ground at the foot of the mountain.
+for cell in cells:
+    if cell not in mountain and distance(cell, peak) <= MOUNTAIN_RADIUS + 2 \
+            and terrain[cell] in ("grass", "grass_dark", "dirt") and rng.random() < 0.3:
         terrain[cell] = "stone"
 
 # The way up: the cliff facing the middle of the island becomes a slope.
 middle = (COLS // 2, ROWS // 2)
-ring = [cell for cell in cells if terrain[cell] == "cliff"]
+ring = [cell for cell in cells if terrain[cell] == "cliff"
+        and any(n in mountain and terrain[n] != "cliff" for n in neighbors(*cell))
+        and any(n not in mountain and terrain[n] != "water" for n in neighbors(*cell))]
 slope = min(ring, key=lambda cell: distance(cell, middle))
 terrain[slope] = "grass"
 heights[slope] = 1
 
-# The spring: at the foot of the cliffs, on the far side from the crash site.
-crash_corner = (2, ROWS - 6)
-foot = [cell for cell in cells if distance(cell, peak) == 4 and terrain[cell] not in ("water", "sand")]
-spring = max(foot, key=lambda cell: distance(cell, crash_corner))
+# The only fresh water: a spring on the plateau, two hexes from the top of the slope.
+plateau = [cell for cell in mountain if terrain[cell] != "cliff"]
+near_slope = [cell for cell in plateau if distance(cell, slope) == 2
+              and all(terrain[n] != "cliff" for n in neighbors(*cell))]
+spring = min(near_slope, key=lambda cell: distance(cell, peak))
 terrain[spring] = "fresh_water"
+crash_corner = (2, ROWS - 6)
 
 # --- Objects.
 objects = []
@@ -161,7 +171,7 @@ for cell in cells:
         place("tree", cell)
     elif terrain[cell] in ("grass", "dirt") and rng.random() < 0.06:
         place("tree", cell)
-    elif terrain[cell] == "stone" and heights.get(cell, 0) == 2 and rng.random() < 0.12:
+    elif terrain[cell] == "stone" and heights.get(cell, 0) == 2 and rng.random() < 0.15:
         place("tree", cell)
 
 place("crate", crate_cell, storage=[
@@ -218,7 +228,8 @@ while queue:
         if n not in reached and walkable(n) and abs(heights.get(n, 0) - heights.get(cell, 0)) <= 1:
             reached.add(n)
             queue.append(n)
-assert peak in reached, "the plateau can't be reached"
+lost = [cell for cell in plateau if cell != spring and cell not in reached and cell not in {tuple(o["cell"]) for o in objects}]
+assert len(lost) <= 2, "parts of the plateau can't be reached: %s" % lost
 assert any(n in reached for n in neighbors(*spring)), "the spring can't be reached"
 assert any(n in reached for n in neighbors(*crate_cell)), "the crate can't be reached"
 unreached = [cell for cell in cells if walkable(cell) and cell not in reached]
@@ -245,3 +256,4 @@ print("\n".join(data["terrain"]))
 print("start %s, crash %s, slope %s, spring %s, peak %s" % (start, crash, slope, spring, peak))
 print("trees %d, rocks %d, unreachable walkable hexes %d" % (
     sum(o["type"] == "tree" for o in objects), sum(o["type"] == "rock" for o in objects), len(unreached)))
+print("mountain %d hexes: %d plateau, %d cliffs" % (len(mountain), len(plateau), len(mountain) - len(plateau)))
