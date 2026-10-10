@@ -1,0 +1,354 @@
+class_name CharacterWindow
+extends PanelContainer
+## The character window: a Body tab (worn items, injuries, conditions) and an Inventory tab
+## (hands, pockets, bag, dragged, plus what is kept where the character is).
+## Built in code; rebuilt when something changes. See docs/design/inventory.md.
+
+signal closed
+## A timed item action (eating, drinking...) for the character to perform.
+signal task_requested(task: Dictionary)
+
+const WEAR_LEFT := ["head", "body", "layer"]
+const WEAR_RIGHT := ["wrist", "legs", "feet"]
+const WEAR_NAMES := {head = "Head", body = "Body", layer = "Over body", legs = "Legs", feet = "Feet", wrist = "Wrist"}
+const ROW_NAMES := {hands = "Hands", pockets = "Pockets", bag = "Bag", dragged = "Dragged"}
+const REBUILD_EVERY := 0.25
+const DEBUG_CONDITIONS := ["wound", "deep_wound", "infection", "fracture_arm", "fracture_leg", "stomach", "poisoned"]
+
+var _hud: Hud
+var _character: Character
+var _world: World
+var _tab := "body"
+## The hex whose stored items are shown (the crate, a pile).
+var _cell := Vector2i.ZERO
+var _selected := {}
+var _dirty := true
+var _since_rebuild := 0.0
+var _content: VBoxContainer
+var _tab_buttons := {}
+
+
+func setup(hud: Hud, character: Character, world: World) -> void:
+	_hud = hud
+	_character = character
+	_world = world
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	offset_left = hud.px(8)
+	offset_right = -hud.px(8)
+	offset_top = hud.px(28)
+	offset_bottom = -hud.px(8)
+	add_theme_stylebox_override("panel", hud.panel_style())
+
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", hud.px(8))
+	add_child(root)
+	var header := HBoxContainer.new()
+	root.add_child(header)
+	for tab in ["body", "inventory"]:
+		var button := _button(tab.capitalize(), "")
+		button.autowrap_mode = TextServer.AUTOWRAP_OFF
+		button.toggle_mode = true
+		button.pressed.connect(func() -> void: _show_tab(tab))
+		header.add_child(button)
+		_tab_buttons[tab] = button
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(spacer)
+	var close_button := _button("Close", "")
+	close_button.autowrap_mode = TextServer.AUTOWRAP_OFF
+	close_button.pressed.connect(close)
+	header.add_child(close_button)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root.add_child(scroll)
+	_content = VBoxContainer.new()
+	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_content.add_theme_constant_override("separation", hud.px(8))
+	scroll.add_child(_content)
+
+	character.stats_changed.connect(func() -> void: _dirty = true)
+	world.storage_changed.connect(func() -> void: _dirty = true)
+	hide()
+
+
+func open(tab: String, cell: Vector2i) -> void:
+	_cell = cell
+	_selected = {}
+	show()
+	GameClock.hold("window")
+	_show_tab(tab)
+
+
+func close() -> void:
+	hide()
+	GameClock.release("window")
+	closed.emit()
+
+
+func _process(delta: float) -> void:
+	_since_rebuild += delta
+	if visible and _dirty and _since_rebuild >= REBUILD_EVERY:
+		_rebuild()
+
+
+func _show_tab(tab: String) -> void:
+	_tab = tab
+	_selected = {}
+	for t: String in _tab_buttons:
+		_tab_buttons[t].button_pressed = t == tab
+	_rebuild()
+
+
+func _rebuild() -> void:
+	_dirty = false
+	_since_rebuild = 0.0
+	if not _selected.is_empty() and not _selection_valid():
+		_selected = {}
+	for child in _content.get_children():
+		_content.remove_child(child)
+		child.queue_free()
+	if _tab == "body":
+		_build_body()
+	else:
+		_build_inventory()
+	_build_selection()
+
+
+# --- Body tab -----------------------------------------------------------------
+
+func _build_body() -> void:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", _hud.px(12))
+	_content.add_child(row)
+	row.add_child(_wear_column(WEAR_LEFT))
+	var figure := BodyFigure.new()
+	figure.pixel_scale = maxi(2, roundi(_hud.px(150) / 40.0))
+	figure.conditions = _character.body.conditions
+	row.add_child(figure)
+	row.add_child(_wear_column(WEAR_RIGHT))
+
+	var body := _character.body
+	_content.add_child(_label("Health %d   ·   Feeling %s" % [roundi(body.health), body.temperature_name()]))
+	_content.add_child(_title("Conditions"))
+	if body.conditions.is_empty():
+		_content.add_child(_label("No injuries or illness."))
+	for c in body.conditions:
+		_content.add_child(_condition_row(c))
+
+	_content.add_child(_title("Debug"))
+	var grid := GridContainer.new()
+	grid.columns = 3
+	_content.add_child(grid)
+	for type: String in DEBUG_CONDITIONS:
+		var button := _button("+ " + Data.conditions[type].name, "")
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(func() -> void: body.add_condition(type))
+		grid.add_child(button)
+	var extras := {
+		"Raw fish": func() -> void: _give("raw_fish"),
+		"4 stones": func() -> void: _give("stones", 4),
+		"Rain on/off": func() -> void: Weather.set_raining(not Weather.raining),
+	}
+	for text: String in extras:
+		var button := _button(text, "")
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.pressed.connect(extras[text])
+		grid.add_child(button)
+
+
+func _wear_column(slots: Array) -> VBoxContainer:
+	var column := VBoxContainer.new()
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	for slot: String in slots:
+		var s = _character.inventory.worn.get(slot)
+		var sel := {where = "worn", slot = slot, stack = s}
+		var button := _slot_button(s, sel)
+		var box := VBoxContainer.new()
+		box.add_child(button)
+		var caption := _label(WEAR_NAMES[slot], 11)
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(caption)
+		column.add_child(box)
+	return column
+
+
+func _condition_row(c: Dictionary) -> Control:
+	var def: Dictionary = Data.conditions[c.type]
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", _hud.px(8))
+	var icon := TextureRect.new()
+	icon.texture = _hud.icon(def.icon, 24.0, 0.0)
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	row.add_child(icon)
+	var text := VBoxContainer.new()
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var title := "%s   ·   %s" % [def.name, Body.severity_name(c.severity)]
+	if not c.location.is_empty():
+		title = "%s   ·   %s   ·   %s" % [def.name, c.location, Body.severity_name(c.severity)]
+	text.add_child(_label(title))
+	var status := []
+	if c.type in ["wound", "deep_wound"]:
+		status.append("cleaned" if c.cleaned else "not cleaned")
+		status.append("bandaged" if c.bandaged else "not bandaged")
+	var hint: String = def.hint
+	if not status.is_empty():
+		hint = ", ".join(status).capitalize().left(1) + ", ".join(status).substr(1) + ". " + hint
+	var hint_label := _label(hint, 12)
+	hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.add_child(hint_label)
+	row.add_child(text)
+	return row
+
+
+# --- Inventory tab --------------------------------------------------------------
+
+func _build_inventory() -> void:
+	var inv := _character.inventory
+	for row: String in Inventory.ROWS:
+		var list: Array = inv.slots[row]
+		if list.is_empty():
+			continue
+		_content.add_child(_title(ROW_NAMES[row]))
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", _hud.px(8))
+		_content.add_child(line)
+		for i in list.size():
+			var s = list[i]
+			if row == "hands" and i >= inv.usable_hands():
+				var blocked := _slot_button(null, {})
+				blocked.disabled = true
+				blocked.text = "broken"
+				line.add_child(blocked)
+			elif s is String:
+				var both := _slot_button(list[0], {})
+				both.disabled = true
+				line.add_child(both)
+			else:
+				line.add_child(_slot_button(s, {where = "carried", row = row, index = i, stack = s, cell = _cell}))
+
+	var places: Array[Vector2i] = [_cell]
+	if _character.cell != _cell:
+		places.append(_character.cell)
+	for place in places:
+		var storage := _world.storage_at(place)
+		if storage == null:
+			continue
+		var obj := _world.object_at(place)
+		var name := _world.describe(place) if obj and obj.storage == storage else "On the ground"
+		_content.add_child(_title(name if not storage.is_empty() else name + "  (empty)"))
+		var grid := GridContainer.new()
+		grid.columns = 5
+		grid.add_theme_constant_override("h_separation", _hud.px(8))
+		grid.add_theme_constant_override("v_separation", _hud.px(8))
+		_content.add_child(grid)
+		for i in storage.stacks.size():
+			var s := storage.stacks[i]
+			grid.add_child(_slot_button(s, {where = "storage", index = i, stack = s, cell = place}))
+
+
+# --- Selected item ---------------------------------------------------------------
+
+func _build_selection() -> void:
+	if _selected.is_empty():
+		return
+	_content.add_child(HSeparator.new())
+	_content.add_child(_title(Data.stack_name(_selected.stack)))
+	var options := _world.rules.item_actions(_character, _selected)
+	var grid := GridContainer.new()
+	grid.columns = mini(4, maxi(1, options.size()))
+	grid.add_theme_constant_override("h_separation", _hud.px(8))
+	_content.add_child(grid)
+	for option: Dictionary in options:
+		var button := _button(option.label if option.enabled else "%s\n%s" % [option.label, option.reason], option.tool)
+		button.disabled = not option.enabled
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var id: String = option.id
+		var sel := _selected
+		button.pressed.connect(func() -> void: _on_item_action(id, sel))
+		grid.add_child(button)
+
+
+func _on_item_action(id: String, sel: Dictionary) -> void:
+	var task := _world.rules.item_action(_character, id, sel)
+	_selected = {}
+	if not task.is_empty():
+		close()
+		task_requested.emit(task)
+	else:
+		_rebuild()
+
+
+## The selection still points at the same item in the same place.
+func _selection_valid() -> bool:
+	var s: Dictionary = _selected
+	match s.where:
+		"carried":
+			var list: Array = _character.inventory.slots[s.row]
+			return s.index < list.size() and is_same(list[s.index], s.stack)
+		"worn":
+			return is_same(_character.inventory.worn.get(s.slot), s.stack)
+		"storage":
+			var storage := _world.storage_at(s.cell)
+			return storage != null and s.index < storage.stacks.size() and is_same(storage.stacks[s.index], s.stack)
+	return false
+
+
+# --- Building blocks ---------------------------------------------------------------
+
+func _slot_button(s: Variant, sel: Dictionary) -> Button:
+	var button := Button.new()
+	var side := _hud.px(56)
+	button.custom_minimum_size = Vector2(side, side)
+	button.add_theme_font_size_override("font_size", _hud.px(12))
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+	if s is Dictionary:
+		button.icon = _hud.icon(Data.item(s.id).icon, 28.0, 0.0)
+		if int(s.count) > 1:
+			button.text = str(s.count)
+			button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		if s.data.get("wet", false):
+			button.modulate = Color(0.75, 0.85, 1.0)
+		if not sel.is_empty() and not _selected.is_empty() and is_same(_selected.stack, s):
+			button.modulate = Color(1.0, 0.95, 0.6)
+	else:
+		button.disabled = sel.is_empty() or sel.get("stack") == null
+	if not sel.is_empty() and s is Dictionary:
+		button.pressed.connect(func() -> void:
+			_selected = sel
+			_rebuild())
+	return button
+
+
+func _button(text: String, icon_name: String) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(_hud.px(48), _hud.px(44))
+	button.add_theme_font_size_override("font_size", _hud.px(13))
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if not icon_name.is_empty():
+		button.icon = _hud.icon(icon_name, 20.0, 4.0)
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	return button
+
+
+func _label(text: String, size_dp := 14) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", _hud.px(size_dp))
+	return label
+
+
+func _title(text: String) -> Label:
+	var label := _label(text, 15)
+	label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.6))
+	return label
+
+
+func _give(id: String, count := 1) -> void:
+	var left := _character.inventory.add(Data.stack(id, count))
+	_world.drop(_character.cell, left)

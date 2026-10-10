@@ -59,20 +59,27 @@ Completed. The open decision points below are revisited after testing on the pho
 **Done when:** you can walk around a hex island, act, and watch day turn into night.
 
 ## M2: Survival core
-- [ ] Needs: body temperature (too hot or too cold), water, food, rest. Each drains over time; a need at its limit damages health ([design](docs/design/health.md))
-- [ ] **Health** and **conditions** with one shared mechanic (severity, worsens untreated, improves with treatment and rest). Start set: wound, infection, fracture, stomach illness, poisoned
-- [ ] Needs and health always on screen, condition icons next to health
-- [ ] Character window: **Body** tab (body figure with worn items and injuries; slots head, body, body second layer, legs, feet, wrist) and **Inventory** tab ([design](docs/design/inventory.md))
-- [ ] Inventory and resources: slots by size, carriers, storage on hexes ([design](docs/design/inventory.md))
-- [ ] Water: containers with known or unknown contents; boiling from day one (containers differ in heat resistance); solar disinfection ([design](docs/design/water.md))
-- [ ] Actions with time costs and requirements (tools, nearby fire, terrain). For example chopping a tree needs a cutting tool
-- [ ] Fire: make it, feed it, it burns out
+Built except shelter, death and save/load, which were left out on purpose and are still open.
+
+- [x] Needs: body temperature (too hot or too cold), water, food, rest. Each drains over time; a need at its limit damages health ([design](docs/design/health.md))
+- [x] **Health** and **conditions** with one shared mechanic (severity, worsens untreated, improves with treatment and rest). Start set: wound, infection, fracture, stomach illness, poisoned
+- [x] Needs and health always on screen, condition icons next to health
+- [x] Character window: **Body** tab (body figure with worn items and injuries; slots head, body, body second layer, legs, feet, wrist) and **Inventory** tab ([design](docs/design/inventory.md))
+- [x] Inventory: slots by size (hands, pockets from the jeans, dragged), stacking, storage on hexes (piles, the crate, the suitcase), tools moving into a hand, decay of materials ([design](docs/design/inventory.md))
+- [ ] Carriers (bags, baskets): come with discoveries in M3
+- [x] Water: containers with known or unknown contents; boiling in metal containers from day one ([design](docs/design/water.md))
+- [ ] Other containers on the fire and solar disinfection: later
+- [x] Actions with time costs and requirements: gather stones and tinder, build a fireplace, friction fire (chance-based, practice helps), feed the fire, boil, cook, warm up, rest, sleep, clean and bandage wounds, eat, drink, drag ([design](docs/design/actions.md))
+- [ ] Chopping a tree needs a cutting tool: comes with tools in M3 (for now chopping needs nothing)
+- [x] Fire: make it, feed it, it burns out (faster in rain)
+- [x] The hidden sunlight fire with the glasses
 - [ ] Shelter v1 (lean-to)
-- [ ] Crash supplies: clothes with pockets, a crate (water bottles, drink cans, snacks, wet clothes, blankets, a spare life vest), the suitcase cache and debris on the shore. No knife, lighter or bag ([design](docs/design/crash-supplies.md))
+- [x] Crash supplies: clothes with pockets, phone, watch, glasses, the crate, the pile of wet clothes and blankets, the suitcase cache, debris on the shore, the first-aid kit washing up on day 2 ([design](docs/design/crash-supplies.md))
 - [x] 🔶 **Which supplies**: decided
-- [ ] Weather v1: only **dry** or **wet** (rain). Rain soaks things in the open and wets clothes
-- [ ] Death means game over, with a restart flow
+- [x] Weather v1: only **dry** or **wet** (rain). Rain soaks things in the open and wets clothes; the sun and fire dry them
+- [ ] Death means game over, with a restart flow (for now health stops at 1)
 - [ ] Save/load: autosave, versioned format
+- [ ] Debug tools in the Body tab (add conditions, give items, toggle rain): remove before release
 
 **Done when:** you can survive (or fail) several in-game days on the island.
 

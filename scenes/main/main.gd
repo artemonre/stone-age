@@ -14,6 +14,8 @@ const TAP_SLOP := 24.0
 const PINCH_STEP := 1.25
 ## Zoom levels changed by one pinch (or one mouse-wheel notch).
 const ZOOM_STEP := 2
+## Menu option for walking onto a hex that also offers actions (a pile, a fireplace).
+const WALK_HERE := "walk_here"
 
 var _zoom := 4
 var _pressed := false
@@ -36,7 +38,9 @@ func _ready() -> void:
 	_set_zoom(int(width / (DEFAULT_HEXES_ACROSS * HEX_STEP_X + 8)))
 	_camera.position = _world.player.position
 	_clamp_camera()
-	_hud.setup(_world.player)
+	_hud.setup(_world.player, _world)
+	_hud.task_requested.connect(func(task: Dictionary) -> void: _world.player.command([], task))
+	_world.window_requested.connect(func(cell: Vector2i) -> void: _hud.open_window("inventory", cell))
 	_hud.wait_pressed.connect(_on_wait_pressed)
 	_hud.action_chosen.connect(_on_action_chosen)
 	_hud.menu_closed.connect(func() -> void:
@@ -120,9 +124,17 @@ func _tap(screen_position: Vector2) -> void:
 	var world_position := get_viewport().get_canvas_transform().affine_inverse() * screen_position
 	var cell := _world.position_to_cell(world_position)
 	_hud.show_hex(cell)
-	var actions := _world.actions_at(cell)
+	var player := _world.player
+	if cell == player.next_cell():
+		var own := _world.rules.self_actions(player)
+		own.append_array(_world.rules.cell_actions(cell))
+		_show_action_menu(cell, own, "You")
+		return
+	var actions := _world.rules.cell_actions(cell)
 	if not actions.is_empty():
-		_show_action_menu(cell, actions)
+		if _world.is_passable(cell):
+			actions.push_front(WALK_HERE)
+		_show_action_menu(cell, actions, _world.describe(cell))
 		return
 	var plan := _world.plan_walk(_world.player, cell)
 	if plan.is_empty():
@@ -132,17 +144,15 @@ func _tap(screen_position: Vector2) -> void:
 	_world.player.command(plan.path)
 
 
-func _show_action_menu(cell: Vector2i, actions: Array[String]) -> void:
+func _show_action_menu(cell: Vector2i, actions: Array[String], title: String) -> void:
 	var options := []
 	for id in actions:
-		var missing := _world.missing_items(_world.player, id)
-		options.append({
-			id = id,
-			label = _world.action_label(id),
-			tool = _world.action_tool(id),
-			enabled = missing.is_empty(),
-			reason = "needs " + ", ".join(missing.keys().map(_hud.item_name)).to_lower() if not missing.is_empty() else "",
-		})
+		if id == WALK_HERE:
+			options.append({id = id, label = "Go here", tool = "sneakers", enabled = true, reason = ""})
+			continue
+		var def := Data.action(id)
+		var reason := _world.rules.missing(_world.player, id, cell)
+		options.append({id = id, label = def.label, tool = def.get("icon", "hand"), enabled = reason.is_empty(), reason = reason})
 	_world.show_marker(cell)
 	GameClock.hold("menu")
 	# Screen points just above the object on the hex and just below the hex.
@@ -150,23 +160,27 @@ func _show_action_menu(cell: Vector2i, actions: Array[String]) -> void:
 	var center := _world.cell_to_position(cell)
 	var above := canvas * (center - Vector2(0, _world.object_height(cell)))
 	var below := canvas * (center + Vector2(0, 11))
-	_hud.show_actions(_world.describe(cell), options, cell, above, below)
+	_hud.show_actions(title, options, cell, above, below)
 
 
 func _on_action_chosen(id: String, cell: Vector2i) -> void:
 	GameClock.release("menu")
-	var plan := _world.plan_action(_world.player, cell, id)
+	if id == "inventory":
+		_world.hide_marker()
+		_hud.open_window("inventory", _world.player.cell)
+		return
+	var plan := _world.plan_walk(_world.player, cell) if id == WALK_HERE else _world.plan_action(_world.player, cell, id)
 	if plan.is_empty():
 		_world.hide_marker()
 		_hud.show_message("Can't get there")
 		return
 	_world.show_marker(cell)
-	_world.player.command(plan.path, plan.action)
+	_world.player.command(plan.path, plan.get("action", {}))
 
 
 func _on_wait_pressed() -> void:
 	var player := _world.player
-	player.command([], _world.make_action("wait", player.next_cell()))
+	player.command([], _world.rules.make_task("wait", player.next_cell()))
 
 
 func _on_player_task_changed(text: String) -> void:

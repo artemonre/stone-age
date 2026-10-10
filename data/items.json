@@ -1,6 +1,30 @@
 {
-	"branches": { "name": "Branches" },
-	"logs": { "name": "Logs" },
-	"empty_bottle": { "name": "Empty bottle" },
-	"water_bottle": { "name": "Bottle of water" }
+	"branches": { "name": "Branches", "icon": "branches", "size": "medium", "stack": 5, "wets": true, "decay_days": 30, "fuel_minutes": 90 },
+	"logs": { "name": "Log", "icon": "log", "size": "drag", "fuel_minutes": 360 },
+	"tinder": { "name": "Tinder", "icon": "tinder", "size": "small", "stack": 5, "wets": true, "decay_days": 3 },
+	"stones": { "name": "Stones", "icon": "stones", "size": "medium", "stack": 4 },
+
+	"water_bottle": { "name": "Water bottle", "icon": "bottle", "size": "medium", "capacity": 50 },
+	"drink_can": { "name": "Drink can", "icon": "can_full", "size": "medium", "stack": 2, "drink": { "water": 20, "food": 3 }, "becomes": "can" },
+	"can": { "name": "Can", "icon": "can", "size": "medium", "capacity": 20, "metal": true },
+
+	"snack": { "name": "Snack", "icon": "snack", "size": "small", "stack": 4, "eat": { "food": 15 } },
+	"raw_fish": { "name": "Raw fish", "icon": "fish", "size": "medium", "stack": 2, "eat": { "food": 20 }, "raw": true, "cooks_to": "cooked_fish", "decay_days": 1 },
+	"cooked_fish": { "name": "Cooked fish", "icon": "fish_cooked", "size": "medium", "stack": 2, "eat": { "food": 30 }, "decay_days": 2 },
+
+	"clothes": { "name": "Clothes", "icon": "clothes", "size": "medium", "stack": 3, "wets": true, "bandage": true },
+	"blanket": { "name": "Blanket", "icon": "blanket", "size": "medium", "wets": true, "warmth": 15 },
+	"life_vest": { "name": "Life vest", "icon": "vest", "size": "medium", "wear": "layer" },
+	"shirt": { "name": "Shirt", "icon": "shirt", "size": "medium", "wear": "body", "wets": true },
+	"jeans": { "name": "Jeans", "icon": "jeans", "size": "medium", "wear": "legs", "pockets": 3, "wets": true },
+	"sneakers": { "name": "Sneakers", "icon": "sneakers", "size": "medium", "wear": "feet" },
+	"watch": { "name": "Watch", "icon": "watch", "size": "small", "wear": "wrist" },
+	"glasses": { "name": "Glasses", "icon": "glasses", "size": "small", "wear": "head" },
+	"phone": { "name": "Phone", "icon": "phone", "size": "small", "battery_per_day": 50 },
+
+	"aluminium_sheet": { "name": "Aluminium sheet", "icon": "sheet", "size": "large", "debris": true },
+	"cable": { "name": "Cable", "icon": "cable", "size": "medium", "stack": 3, "debris": true },
+	"seat_belt": { "name": "Seat belt", "icon": "belt", "size": "medium", "stack": 3, "debris": true },
+	"first_aid_kit": { "name": "First-aid kit", "icon": "kit", "size": "medium", "bandage": true },
+	"suitcase": { "name": "Suitcase", "icon": "suitcase", "size": "drag", "storage": 12 }
 }

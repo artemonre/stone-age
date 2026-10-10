@@ -5,18 +5,21 @@ extends MapObject
 
 signal task_changed(text: String)
 signal stats_changed
+signal message(text: String)
 
 const WALK_MINUTES := 10.0
+## Dragging something heavy makes every step slower.
+const DRAG_WALK_MULTIPLIER := 1.5
 ## Actions at least this long (game minutes) show a thought bubble and fast-forward real-time.
 const LONG_ACTION_MINUTES := 30.0
 ## How high the thought bubble floats above the line between the character and its target.
 const BUBBLE_LIFT := 12.0
-## Water goes from full to empty in about 3 days (the "rule of threes").
-const WATER_PER_MINUTE := 100.0 / (3 * 1440.0)
 
 var cell: Vector2i
-var needs := {water = 100.0}
-var inventory := {}
+var body := Body.new()
+var inventory := Inventory.new()
+## Failed fire attempts make the next one more likely.
+var fire_practice := 0
 
 var _world: World
 var _queue: Array[Dictionary] = []
@@ -37,7 +40,14 @@ func _ready() -> void:
 	_bubble.z_index = 10
 	_bubble.hide()
 	add_child(_bubble)
+	body.message.connect(message.emit)
+	body.conditions_changed.connect(stats_changed.emit)
+	inventory.changed.connect(stats_changed.emit)
 	GameClock.ticked.connect(_on_ticked)
+
+
+func current_task() -> Dictionary:
+	return _task
 
 
 ## Game minutes the current task takes in total; 0 when idle.
@@ -68,13 +78,65 @@ func command(path: Array, action := {}) -> void:
 	_update_busy()
 
 
+## True if this exact stack is still carried.
+func owns(stack: Dictionary) -> bool:
+	for entry: Dictionary in inventory.entries():
+		if is_same(entry.stack, stack):
+			return true
+	return false
+
+
+## Uses up one item from a carried stack.
+func use_one(stack: Dictionary) -> void:
+	for entry: Dictionary in inventory.entries():
+		if is_same(entry.stack, stack):
+			stack.count -= 1
+			if stack.count <= 0:
+				inventory.remove_at(entry.row, entry.index)
+			inventory.changed.emit()
+			return
+
+
+func worn_stacks() -> Array:
+	return inventory.worn.values().filter(func(s: Variant) -> bool: return s != null)
+
+
+## What rain can reach: worn clothes and things held in the hands (pockets stay dry).
+func worn_and_hand_stacks() -> Array:
+	var result := worn_stacks()
+	for s in inventory.slots.hands:
+		if s is Dictionary:
+			result.append(s)
+	return result
+
+
+func wears_wet_clothes() -> bool:
+	for slot in ["body", "legs"]:
+		var s = inventory.worn.get(slot)
+		if s != null and s.data.get("wet", false):
+			return true
+	return false
+
+
+## The watch shows the exact time while worn.
+func knows_time() -> bool:
+	return inventory.is_worn("watch")
+
+
 func _on_ticked(minutes: float) -> void:
-	needs.water = maxf(0.0, needs.water - WATER_PER_MINUTE * minutes)
+	body.tick(minutes, _world.body_context(self))
+	_drain_phone(minutes)
+	if body.blocked_hands() != inventory.blocked_hands:
+		var displaced := inventory.set_blocked_hands(body.blocked_hands())
+		_world.drop_all(cell, displaced)
+		if not displaced.is_empty():
+			message.emit("You can't hold that with a broken arm.")
 	stats_changed.emit()
 	var left := minutes
 	while left > 0.0 and is_busy():
 		if _task.is_empty():
-			_start(_queue.pop_front())
+			if not _start(_queue.pop_front()):
+				continue
 		var used := minf(left, _task.minutes - _progress)
 		_progress += used
 		left -= used
@@ -87,51 +149,55 @@ func _on_ticked(minutes: float) -> void:
 	_update_busy()
 
 
-func _start(task: Dictionary) -> void:
+## Returns false if the task can't start (and the plan is dropped).
+func _start(task: Dictionary) -> bool:
+	if task.kind == "walk" and inventory.is_dragging() and not inventory.free_hands():
+		_queue.clear()
+		message.emit("Your hands are full: you can't drag something and carry at the same time.")
+		task_changed.emit("")
+		return false
 	_task = task
 	_progress = 0.0
 	_from = position
+	if task.kind == "walk":
+		task.minutes = WALK_MINUTES * body.walk_multiplier() \
+			* (DRAG_WALK_MULTIPLIER if inventory.is_dragging() else 1.0)
+	else:
+		_world.rules.start(self, task)
 	var target: Vector2i = task.to if task.kind == "walk" else task.get("target", cell)
 	var dx := _world.cell_to_position(target).x - position.x
 	if absf(dx) > 0.5:
 		flip_h = dx < 0
-	if task.kind == "act" and task.minutes >= LONG_ACTION_MINUTES and task.has("icon"):
-		_bubble.icon = load("res://art/placeholder/icons/%s.png" % task.icon)
+	if task.kind == "act" and task.minutes >= LONG_ACTION_MINUTES and task.has("bubble"):
+		_bubble.icon = load("res://art/placeholder/icons/%s.png" % task.bubble)
 		# Halfway between the character and the hex being worked on.
 		var to_target := _world.cell_to_position(target) - position
 		_bubble.position = (to_target / 2.0 - Vector2(0, BUBBLE_LIFT)).round()
 		_bubble.progress = 0.0
 		_bubble.show()
-	task_changed.emit("Walking" if task.kind == "walk" else task.doing)
+	task_changed.emit("Walking" if task.kind == "walk" else task.get("doing", ""))
+	return true
 
 
 func _finish() -> void:
 	_bubble.hide()
-	if _task.kind == "walk":
-		cell = _task.to
-		position = _world.cell_to_position(cell)
-	elif _has_items(_task.get("consumes", {})):
-		for item: String in _task.get("consumes", {}):
-			inventory[item] -= int(_task.consumes[item])
-			if inventory[item] <= 0:
-				inventory.erase(item)
-		for item: String in _task.get("gives", {}):
-			inventory[item] = inventory.get(item, 0) + int(_task.gives[item])
-		for need: String in _task.get("restores", {}):
-			needs[need] = minf(100.0, needs[need] + _task.restores[need])
-		if _task.get("removes_object", false):
-			_world.remove_object(_task.target)
-		stats_changed.emit()
+	var task := _task
 	_task = {}
+	if task.kind == "walk":
+		cell = task.to
+		position = _world.cell_to_position(cell)
+	else:
+		_world.rules.finish(self, task)
 	if _queue.is_empty():
 		task_changed.emit("")
 
 
-func _has_items(items: Dictionary) -> bool:
-	for item: String in items:
-		if inventory.get(item, 0) < int(items[item]):
-			return false
-	return true
+func _drain_phone(minutes: float) -> void:
+	for entry: Dictionary in inventory.entries():
+		var s: Dictionary = entry.stack
+		if s.data.has("battery") and s.data.battery > 0:
+			var per_day := float(Data.item(s.id).get("battery_per_day", 0.0))
+			s.data.battery = maxf(0.0, s.data.battery - per_day * minutes / GameClock.MINUTES_PER_DAY)
 
 
 func _update_busy() -> void:

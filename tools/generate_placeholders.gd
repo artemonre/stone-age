@@ -36,6 +36,23 @@ const MAN := [
 ]
 const MAN_COLORS := {h = "3a2414", s = "e0a878", f = "8a5a2c", d = "2a1a10", w = "6b4423"}
 
+## The castaway: a modern person in a shirt, life vest, jeans and sneakers.
+const CASTAWAY := [
+	"..hhhh...",
+	".hhhhhh..",
+	".hssss...",
+	".hsdsd...",
+	"..ssss...",
+	".vbbbbv..",
+	"svbbbbvs.",
+	"s.bbbb.s.",
+	"..jjjj...",
+	"..j..j...",
+	"..j..j...",
+	".WW..WW..",
+]
+const CASTAWAY_COLORS := {h = "4a2c18", s = "e0a878", d = "2a1a10", b = "8fc0e8", v = "e8892c", j = "2f4f8a", W = "f2f2f2"}
+
 const SHADOW := Color(0, 0, 0, 0.22)
 
 ## 10x10 icons. Tools are shown on action buttons; the rest show in the thought bubble.
@@ -125,10 +142,54 @@ const ICONS := {
 		"..........",
 	],
 }
+## More 10x10 icons: items, needs, conditions and character actions.
+const MORE_ICONS := {
+	log = ["..........", "..........", ".wwwwwwTT.", "wwwwwwwTtT", "wwwwwwwTTT", ".wwwwwwTT.", "..........", "..........", "..........", ".........."],
+	tinder = ["..........", "..........", "...h.h....", "..hhuhh...", ".hhuhhuh..", ".huhhhhh..", "..hhhhh...", "...hhh....", "..........", ".........."],
+	stones = ["..........", "..........", "...ee.....", "..eEee....", "..eeEe.ee.", "...ee.eEee", "......eeee", "..........", "..........", ".........."],
+	can = ["..........", "...MMMM...", "..mmmmmm..", "..mMMMMm..", "..mmmmmm..", "..mmmmmm..", "..mmmmmm..", "..mmmmmm..", "...mmmm...", ".........."],
+	can_full = ["..........", "...mmmm...", "..rrrrrr..", "..rWWrrr..", "..rrWWrr..", "..rrrrrr..", "..rrrrrr..", "..rrrrrr..", "...mmmm...", ".........."],
+	snack = ["..........", "..........", ".a.......a", "aauuuuuuaa", ".uuruuruu.", "aauuuuuuaa", ".a.......a", "..........", "..........", ".........."],
+	fish = ["..........", "..........", "......ll..", "..lllllll.", "llllllkll.", "..lllllll.", "......ll..", "..........", "..........", ".........."],
+	fish_cooked = ["..........", "..........", "......ww..", "..wwwwwww.", "wwwwwwkww.", "..wwwwwww.", "......ww..", "..........", "..........", ".........."],
+	clothes = ["..........", "..cc..cc..", ".cccccccc.", ".cccccccc.", "..cccccc..", "..cccccc..", "..cccccc..", "..cccccc..", "..........", ".........."],
+	blanket = ["..........", "..........", ".PPPPPPPP.", ".PcPcPcPP.", ".PPPPPPPP.", ".PcPcPcPP.", ".PPPPPPPP.", "..........", "..........", ".........."],
+	vest = ["..........", ".aa....aa.", ".aaa..aaa.", ".aaaWWaaa.", ".aaaaaaaa.", ".aaaWWaaa.", ".aaaaaaaa.", ".aaaaaaaa.", "..........", ".........."],
+	shirt = ["..........", "..ll..ll..", ".llllllll.", ".llllllll.", "..llllll..", "..llllll..", "..llllll..", "..llllll..", "..........", ".........."],
+	jeans = ["..........", "..nnnnnn..", "..nnnnnn..", "..nnn.nn..", "..nn..nn..", "..nn..nn..", "..nn..nn..", "..nn..nn..", "..........", ".........."],
+	sneakers = ["..........", "..........", "..........", "..W.......", "..WWW.....", "..WWWWW...", ".kkkkkkkk.", "..........", "..........", ".........."],
+	watch = ["...kk.....", "...kk.....", "..mmmm....", ".mWWWWm...", ".mWkWWm...", ".mWWkWm...", "..mmmm....", "...kk.....", "...kk.....", ".........."],
+	glasses = ["..........", "..........", "..........", "kk......kk", ".kkk..kkk.", "kgggkkgggk", "kgggk.gggk", ".kkk..kkk.", "..........", ".........."],
+	phone = ["..........", "...kkkk...", "...kllk...", "...kllk...", "...kllk...", "...kllk...", "...kkkk...", "...kWkk...", "..........", ".........."],
+	sheet = ["..........", "..........", ".mmmmmmm..", ".mMmmmmmm.", "..mmmmMmm.", "..mmmmmmm.", "...mmmmm..", "..........", "..........", ".........."],
+	cable = ["..........", "..k.......", "..k..kkk..", "..kkk...k.", ".......k..", "..kkkkk...", ".k........", ".k........", "..........", ".........."],
+	belt = ["..........", "..........", "..........", "EEEEEEEEEE", "EeEEmmEEeE", "EEEEmmEEEE", "..........", "..........", "..........", ".........."],
+	kit = ["..........", "...WWWW...", "..WWWWWW..", ".WWWrrWWW.", ".WWrrrrWW.", ".WWWrrWWW.", ".WWWWWWWW.", "..........", "..........", ".........."],
+	suitcase = ["...kkk....", "...k.k....", ".nnnnnnn..", ".nnnnnnn..", ".nkkkkkn..", ".nnnnnnn..", ".nnnnnnn..", ".k.....k..", "..........", ".........."],
+	fire = ["....r.....", "...rar....", "...rar....", "..raura...", "..rauuar..", "..rauuar..", "...raar...", "..wwwwww..", "..........", ".........."],
+	fireplace = ["..........", "..........", "...eee....", "..e...e...", ".e.....e..", ".e.....e..", "..e...e...", "...eee....", "..........", ".........."],
+	boil = [".l..l.....", "..l..l....", ".l..l.....", "..mmmm....", "..mmmm....", "..mmmm....", "..mmmm....", ".rauar....", "..........", ".........."],
+	rest = ["..........", "....kkkk..", ".......k..", "......k...", ".....kkkk.", "kkk.......", "..k.......", ".k........", "kkk.......", ".........."],
+	sleep = ["..........", "....uuu...", "...uu.....", "..uu......", "..uu......", "..uu......", "...uu.....", "....uuu...", "..........", ".........."],
+	look = ["..........", "..........", "...kkkk...", "..k....k..", ".k..kk..k.", ".k..kk..k.", "..k....k..", "...kkkk...", "..........", ".........."],
+	bag = ["..........", "...w..w...", "...w..w...", "..wwwwww..", ".wTTTTTTw.", ".wTTTTTTw.", ".wTTTTTTw.", ".wwwwwwww.", "..........", ".........."],
+	heart = ["..........", ".rr...rr..", "rrrr.rrrr.", "rrrrrrrrr.", "rrrrrrrrr.", ".rrrrrrr..", "..rrrrr...", "...rrr....", "....r.....", ".........."],
+	temperature = ["....kk....", "...kWWk...", "...kWWk...", "...kWWk...", "...krrk...", "...krrk...", "..krrrrk..", "..krrrrk..", "...kkkk...", ".........."],
+	food = ["..........", "......ww..", ".....wwww.", "....wwwww.", "...wwwww..", "..Wwww....", ".WW.......", "W.........", "..........", ".........."],
+	wound = ["..........", "....r.....", "...rr.....", "...rrr....", "..rrrrr...", "..rrRrr...", "..rrRRr...", "...rrr....", "..........", ".........."],
+	deep_wound = ["....r.....", "...rrr....", "..rrrrr...", "..rrrrr...", ".rrRrrrr..", ".rrRRrrr..", ".rrrRRrr..", "..rrrrr...", "...rrr....", ".........."],
+	infection = ["..........", "..v...v...", "...vvv....", "..vvvvv.v.", "vvvkvvkvv.", "..vvvvv...", "...vvv....", "..v...v...", "..........", ".........."],
+	fracture = ["..........", ".WW.......", ".WWW......", "..WWW.....", "...WkW....", "....WWW...", ".....WWW..", "......WW..", "..........", ".........."],
+	stomach = ["..........", "..........", "...ppp....", "..pppppp..", ".ppp..pp..", ".pp...pp..", ".ppp.ppp..", "..ppppp...", "..........", ".........."],
+	poison = ["..........", "..WWWWW...", ".WWWWWWW..", ".WkkWkkW..", ".WkkWkkW..", ".WWWkWWW..", "..WWWWW...", "..W.W.W...", "..........", ".........."],
+}
 const ICON_COLORS := {
 	o = "2a1a10", s = "e0a878", w = "8a5a2c", m = "c8c8c8", M = "5e5e5e",
 	g = "7fb3c4", b = "3b7dd8", l = "a8d4f5", t = "5b3a1e", T = "d9b67a",
-	y = "9c7430", d = "d9c58a", G = "468f37",
+	y = "9c7430", d = "d9c58a", G = "468f37", r = "d23c2c", R = "8a1c1c",
+	k = "1e1e1e", W = "f2f2f2", n = "2f4f8a", c = "d8d0bc", P = "7a4fa0",
+	e = "9a9a9a", E = "555555", u = "e8c440", a = "e8892c", v = "6cc04a",
+	h = "d8c070", p = "e8a0b0",
 }
 
 var _seed := 7
@@ -146,8 +207,16 @@ func _init() -> void:
 	_save(_marker(), "hex_marker.png")
 	_save(_bubble(), "bubble.png")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT + "icons"))
-	for icon: String in ICONS:
-		_save(_icon_image(ICONS[icon]), "icons/%s.png" % icon)
+	for icons: Dictionary in [ICONS, MORE_ICONS]:
+		for icon: String in icons:
+			_save(_icon_image(icons[icon]), "icons/%s.png" % icon)
+	_save(_castaway(), "castaway.png")
+	_save(_fireplace(), "fireplace.png")
+	_save(_pile(), "pile.png")
+	_save(_logs(), "logs.png")
+	_save(_debris(), "debris.png")
+	_save(_suitcase(), "suitcase.png")
+	_save(_figure(), "figure.png")
 	_save(_icon(), "../../icon.png")
 	print("Placeholders written to ", OUT)
 	quit()
@@ -300,6 +369,10 @@ func _marker() -> Image:
 	return img
 
 
+## Icons get a light one-pixel outline so dark shapes stay visible on dark buttons.
+const ICON_OUTLINE := Color("e8e2d0")
+
+
 func _icon_image(rows: Array) -> Image:
 	var img := Image.create(10, 10, false, Image.FORMAT_RGBA8)
 	for y in rows.size():
@@ -307,7 +380,17 @@ func _icon_image(rows: Array) -> Image:
 		for x in row.length():
 			if ICON_COLORS.has(row[x]):
 				img.set_pixel(x, y, Color(ICON_COLORS[row[x]]))
-	return img
+	var outlined := img.duplicate()
+	for y in 10:
+		for x in 10:
+			if img.get_pixel(x, y).a > 0.0:
+				continue
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var n := Vector2i(x, y) + d
+				if n.x >= 0 and n.y >= 0 and n.x < 10 and n.y < 10 and img.get_pixel(n.x, n.y).a > 0.0:
+					outlined.set_pixel(x, y, ICON_OUTLINE)
+					break
+	return outlined
 
 
 ## Thought bubble, 20x20: a 20x17 rounded body (icon, then progress bar) with a two-dot tail.
@@ -326,6 +409,92 @@ func _bubble() -> Image:
 	_px(img, 1, 3, fill, 18, 11)
 	_px(img, 8, 17, line, 2, 2)
 	_px(img, 7, 19, line)
+	return img
+
+
+func _castaway() -> Image:
+	var img := Image.create(12, 14, false, Image.FORMAT_RGBA8)
+	_shadow(img, 6, 12, 5)
+	for j in CASTAWAY.size():
+		var row: String = CASTAWAY[j]
+		for i in row.length():
+			if CASTAWAY_COLORS.has(row[i]):
+				_px(img, 1 + i, j, Color(CASTAWAY_COLORS[row[i]]))
+	return img
+
+
+## A ring of stones without a fire, 16x14 like one fire frame.
+func _fireplace() -> Image:
+	var img := Image.create(16, 14, false, Image.FORMAT_RGBA8)
+	for s in [[-5, 0], [-3, 2], [0, 3], [3, 2], [5, 0], [3, -2], [-3, -2], [0, -3]]:
+		_px(img, 8 + s[0] - 1, 10 + s[1] - 1, Color("7d7d7d") if s[1] < 0 else Color("9a9a9a"), 3, 2)
+	_px(img, 6, 9, Color("3a2a1a"), 4, 2)
+	return img
+
+
+## A heap of mixed things, 14x10.
+func _pile() -> Image:
+	var img := Image.create(14, 10, false, Image.FORMAT_RGBA8)
+	_shadow(img, 7, 8, 7)
+	_px(img, 2, 4, Color("c9a04a"), 9, 4)
+	_px(img, 4, 2, Color("8fc0e8"), 6, 3)
+	_px(img, 7, 3, Color("d8d0bc"), 5, 4)
+	_px(img, 2, 7, Color("6b4a2a"), 10, 1)
+	return img
+
+
+## Logs lying in a stack, 18x10.
+func _logs() -> Image:
+	var img := Image.create(18, 10, false, Image.FORMAT_RGBA8)
+	_shadow(img, 9, 8, 8)
+	for l in [[1, 5], [9, 5], [5, 2]]:
+		_px(img, l[0], l[1], Color("8a5a2c"), 8, 3)
+		_px(img, l[0] + 6, l[1], Color("d9b67a"), 2, 3)
+		_px(img, l[0], l[1] + 2, Color("5b3a1e"), 6, 1)
+	return img
+
+
+## Plane debris: aluminium bits, 16x10.
+func _debris() -> Image:
+	var img := Image.create(16, 10, false, Image.FORMAT_RGBA8)
+	_shadow(img, 8, 8, 7)
+	_px(img, 2, 5, Color("c8c8c8"), 7, 3)
+	_px(img, 3, 4, Color("e0e0e0"), 4, 1)
+	_px(img, 9, 3, Color("a8a8a8"), 5, 4)
+	_px(img, 10, 6, Color("5e5e5e"), 4, 1)
+	_px(img, 6, 2, Color("1e1e1e"), 1, 3)
+	return img
+
+
+func _suitcase() -> Image:
+	var img := Image.create(14, 13, false, Image.FORMAT_RGBA8)
+	_shadow(img, 7, 11, 6)
+	_px(img, 5, 0, Color("1e1e1e"), 4, 1)
+	_px(img, 5, 1, Color("1e1e1e"), 1, 2)
+	_px(img, 8, 1, Color("1e1e1e"), 1, 2)
+	_px(img, 2, 3, Color("2f4f8a"), 10, 8)
+	_px(img, 2, 3, Color("4a6aa8"), 10, 1)
+	_px(img, 2, 7, Color("1e2e5a"), 10, 1)
+	_px(img, 3, 11, Color("1e1e1e"))
+	return img
+
+
+## The body figure for the character window, 20x40.
+func _figure() -> Image:
+	var img := Image.create(20, 40, false, Image.FORMAT_RGBA8)
+	var parts: Array[Rect2i] = [
+		Rect2i(7, 1, 6, 6), # head
+		Rect2i(9, 7, 2, 1), # neck
+		Rect2i(5, 8, 10, 13), # body
+		Rect2i(2, 8, 3, 12), # left arm
+		Rect2i(15, 8, 3, 12), # right arm
+		Rect2i(5, 21, 4, 16), # left leg
+		Rect2i(11, 21, 4, 16), # right leg
+	]
+	for r in parts:
+		_px(img, r.position.x - 1, r.position.y - 1, Color("6a6a6a"), r.size.x + 2, r.size.y + 2)
+	for r in parts:
+		_px(img, r.position.x, r.position.y, Color("d0d0d0"), r.size.x, r.size.y)
 	return img
 
 

@@ -1,0 +1,509 @@
+class_name ActionRules
+extends RefCounted
+## What each action needs and what it does. Time, icons and simple costs and gains are
+## data (data/actions.json); rules that need code live here. See docs/design/actions.md.
+
+const FIRE_BASE_CHANCE := 0.25
+const FIRE_PRACTICE_BONUS := 0.1
+const FIRE_MAX_CHANCE := 0.6
+## A fresh fire burns this long before it needs feeding.
+const FIRST_FIRE_MINUTES := 60.0
+const SUN_FIRE_CHANCE := 0.7
+const RAW_FOOD_RISK := 0.5
+const FIREPLACE_STONES := 4
+
+var world: World
+
+var _rng := RandomNumberGenerator.new()
+
+
+func _init(w: World) -> void:
+	world = w
+	_rng.randomize()
+
+
+static func is_dry(s: Dictionary) -> bool:
+	return not s.data.get("wet", false)
+
+
+static func is_container(s: Dictionary) -> bool:
+	return Data.item(s.id).has("capacity")
+
+
+static func has_water(s: Dictionary) -> bool:
+	return is_container(s) and s.data.get("water", "") != ""
+
+
+static func is_empty_container(s: Dictionary) -> bool:
+	return is_container(s) and s.data.get("water", "") == ""
+
+
+## Only metal containers go on the fire for now (docs/design/water.md).
+static func is_boilable(s: Dictionary) -> bool:
+	return Data.item(s.id).get("metal", false) and s.data.get("water", "") in ["stream", "sea"]
+
+
+# --- What can be done -------------------------------------------------------
+
+## Actions a hex offers when tapped (its object, its terrain, a pile on it).
+func cell_actions(cell: Vector2i) -> Array[String]:
+	var result: Array[String] = []
+	var obj := world.object_at(cell)
+	for id: String in Data.actions:
+		var target: String = Data.actions[id].get("target", "")
+		var ok := false
+		if target.begins_with("object:"):
+			ok = obj != null and obj.type == target.substr(7)
+		elif target.begins_with("terrain:"):
+			ok = obj == null and world.terrain_at(cell) == target.substr(8)
+		elif target == "storage":
+			ok = obj != null and obj.storage != null
+		elif target == "pile":
+			ok = world.pile_at(cell) != null
+		elif target == "fire_lit":
+			ok = obj != null and obj.type == "fireplace" and obj.fuel > 0.0
+		elif target == "fire_unlit":
+			ok = obj != null and obj.type == "fireplace" and obj.fuel <= 0.0
+		if ok:
+			result.append(id)
+	return result
+
+
+## Actions on the character themselves (tapping the character).
+func self_actions(ch: Character) -> Array[String]:
+	var result: Array[String] = []
+	var terrain := world.terrain_at(ch.cell)
+	for id: String in Data.actions:
+		var def: Dictionary = Data.actions[id]
+		if def.get("target") != "self":
+			continue
+		if def.has("terrain") and terrain not in def.terrain:
+			continue
+		var offered := true
+		match id:
+			"clean_wound":
+				offered = not ch.body.wounds("cleaned").is_empty()
+			"bandage":
+				offered = not ch.body.wounds("bandaged").is_empty()
+			"build_fireplace":
+				offered = world.object_at(ch.cell) == null
+		if offered:
+			result.append(id)
+	return result
+
+
+## Why an action can't be done right now; empty if it can.
+func missing(ch: Character, id: String, cell: Vector2i) -> String:
+	match id:
+		"gather_tinder":
+			if Weather.raining:
+				return "everything is wet"
+		"fill_container", "fill_sea":
+			if ch.inventory.find(is_empty_container).is_empty():
+				return "needs an empty container"
+		"build_fireplace":
+			if _available(ch, cell, "stones") < FIREPLACE_STONES:
+				return "needs %d stones" % FIREPLACE_STONES
+		"light_fire":
+			if _available(ch, cell, "tinder", is_dry) < 1 or _available(ch, cell, "branches", is_dry) < 2:
+				return "needs tinder and 2 branches"
+		"add_branches":
+			if _available(ch, cell, "branches", is_dry) < 1:
+				return "needs dry branches"
+		"add_log":
+			if _available(ch, cell, "logs") < 1:
+				return "needs a log"
+		"boil_water":
+			if ch.inventory.find(is_boilable).is_empty():
+				return "needs a can with water"
+		"cook":
+			if _raw_food(ch, cell).is_empty():
+				return "needs raw food"
+		"clean_wound":
+			if ch.inventory.find(has_water).is_empty():
+				return "needs water"
+		"bandage":
+			if _available(ch, cell, "clothes") < 1 and _available(ch, cell, "first_aid_kit") < 1:
+				return "needs cloth"
+		"drag_suitcase":
+			if ch.inventory.is_dragging():
+				return "already dragging"
+	return ""
+
+
+func make_task(id: String, cell: Vector2i) -> Dictionary:
+	var task: Dictionary = Data.action(id).duplicate(true)
+	task.kind = "act"
+	task.id = id
+	task.target = cell
+	task.minutes = float(task.get("minutes", 0))
+	return task
+
+
+## A task done with a carried item (eating, drinking, focusing sunlight).
+func make_item_task(id: String, stack: Dictionary, cell: Vector2i) -> Dictionary:
+	var task := make_task(id, cell)
+	task.stack = stack
+	return task
+
+
+# --- Doing it ---------------------------------------------------------------
+
+## Called when a task starts: tools move into a hand.
+func start(ch: Character, task: Dictionary) -> void:
+	match task.get("special", ""):
+		"fill":
+			_equip(ch, is_empty_container)
+		"boil":
+			_equip(ch, is_boilable)
+
+
+## Called when a task's time is up: applies its effects.
+func finish(ch: Character, task: Dictionary) -> void:
+	var id: String = task.id
+	var target_kind: String = Data.action(id).get("target", "")
+	# The target may have changed on the way (a fire went out, a tree was cut).
+	if target_kind not in ["self", "item", "none"] and id not in cell_actions(task.target):
+		world.message.emit("Couldn't do it: it's not there any more.")
+		return
+	if target_kind != "item":
+		var reason := missing(ch, id, task.target)
+		if not reason.is_empty():
+			world.message.emit("Couldn't do it: %s." % reason)
+			return
+	ch.body.spend(task.get("costs", {}))
+	for item: String in task.get("gives", {}):
+		_give(ch, Data.stack(item, int(task.gives[item])))
+	_injuries(ch, task.get("injury", {}))
+	match task.get("special", id):
+		"chop":
+			world.remove_object(task.target)
+			world.drop(task.target, Data.stack("logs", 2))
+			world.drop(task.target, Data.stack("branches", 5))
+			world.message.emit("The tree is down. Logs and branches lie where it fell.")
+		"drink_source":
+			_drink(ch, task.water, 25.0)
+		"fill":
+			var entry := ch.inventory.find(is_empty_container)
+			if not entry.is_empty():
+				entry.stack.data.water = task.water
+				ch.inventory.changed.emit()
+		"open_window":
+			world.window_requested.emit(task.target)
+		"drag_object":
+			_drag_object(ch, task.target)
+		"build_fireplace":
+			_consume(ch, task.target, "stones", FIREPLACE_STONES)
+			world.add_object("fireplace", task.target)
+			world.message.emit("A ring of stones: a safe place for a fire.")
+		"light_fire":
+			_light_fire(ch, task.target)
+		"fuel":
+			var fuel: String = task.fuel
+			if _consume(ch, task.target, fuel, 1, is_dry if fuel == "branches" else Callable()):
+				world.light_fire(world.object_at(task.target), float(Data.item(fuel).fuel_minutes))
+		"warm_up":
+			ch.body.restore({temperature = 10.0})
+			for s in ch.worn_stacks():
+				s.data.erase("wet")
+				s.data.erase("drying")
+			ch.inventory.changed.emit()
+		"boil":
+			var entry := ch.inventory.find(is_boilable)
+			if not entry.is_empty():
+				if entry.stack.data.water == "sea":
+					world.message.emit("Boiling doesn't take the salt out.")
+				else:
+					entry.stack.data.water = "boiled"
+					world.message.emit("Boiled water: safe to drink.")
+				ch.inventory.changed.emit()
+		"cook":
+			var raw := _raw_food(ch, task.target)
+			if not raw.is_empty() and _consume(ch, task.target, raw, 1):
+				_give(ch, Data.stack(Data.item(raw).cooks_to))
+		"clean_wound":
+			_clean_wound(ch)
+		"bandage":
+			_bandage(ch, task.target)
+		"eat":
+			_eat(ch, task.stack)
+		"drink_item":
+			_drink_item(ch, task.stack)
+		"focus_sunlight":
+			_focus_sunlight(ch)
+
+
+# --- Item actions (the inventory window) ------------------------------------
+
+## Buttons for a selected item. sel: {where: carried / worn / storage, stack, row, index, slot, cell}
+func item_actions(ch: Character, sel: Dictionary) -> Array:
+	var s: Dictionary = sel.stack
+	var def := Data.item(s.id)
+	var result := []
+	match sel.where:
+		"carried":
+			if def.has("eat"):
+				result.append(_option("eat", "Eat", "food"))
+			if def.has("drink") or has_water(s):
+				result.append(_option("drink_item", "Drink", "drink"))
+			if def.has("wear"):
+				result.append(_option("put_on", "Put on", def.icon))
+			if s.id == "glasses" and _sun_fire_possible(ch):
+				result.append(_option("focus_sunlight", "Focus sunlight", "glasses"))
+			var place: Storage = world.storage_at(sel.cell) if sel.has("cell") else null
+			if place and world.object_at(sel.cell) and world.object_at(sel.cell).storage == place:
+				result.append(_option("put_in", "Put inside", "bag"))
+			if sel.row == "dragged":
+				result.append(_option("release", "Let go", "hand"))
+			else:
+				result.append(_option("drop", "Drop", "hand"))
+		"worn":
+			result.append(_option("take_off", "Take off", def.icon))
+			if s.id == "glasses" and _sun_fire_possible(ch):
+				result.append(_option("focus_sunlight", "Focus sunlight", "glasses"))
+		"storage":
+			var reachable := world.is_near(ch.cell, sel.cell)
+			result.append(_option("take", "Take", "hand", reachable, "too far away"))
+	return result
+
+
+## Does an item action. Returns a task to run if it takes time, else {} (done at once).
+func item_action(ch: Character, id: String, sel: Dictionary) -> Dictionary:
+	match id:
+		"eat", "drink_item", "focus_sunlight":
+			return make_item_task(id, sel.stack, ch.cell)
+		"drop":
+			world.drop(ch.cell, ch.inventory.remove_at(sel.row, sel.index))
+		"release":
+			_release(ch, sel)
+		"put_on":
+			var s := ch.inventory.remove_at(sel.row, sel.index)
+			world.drop_all(ch.cell, ch.inventory.wear(s))
+		"take_off":
+			world.drop_all(ch.cell, ch.inventory.take_off(sel.slot))
+		"put_in":
+			var s := ch.inventory.remove_at(sel.row, sel.index)
+			var left := world.storage_at(sel.cell).add(s)
+			if left.count > 0:
+				_give(ch, left)
+				world.message.emit("It's full.")
+		"take":
+			var storage := world.storage_at(sel.cell)
+			var s := storage.take_at(sel.index, int(sel.stack.count))
+			var left := ch.inventory.add(s)
+			if left.count > 0:
+				storage.add(left)
+				world.message.emit("No room: your hands and pockets are full.")
+	return {}
+
+
+# --- Helpers ----------------------------------------------------------------
+
+func _option(id: String, label: String, icon: String, enabled := true, reason := "") -> Dictionary:
+	return {id = id, label = label, tool = icon, enabled = enabled, reason = reason}
+
+
+## Hexes whose piles count as "at hand" for crafting: where the character stands and the target.
+func _material_cells(ch: Character, cell: Vector2i) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = [ch.cell]
+	if cell != ch.cell:
+		cells.append(cell)
+	return cells
+
+
+func _available(ch: Character, cell: Vector2i, id: String, filter := Callable()) -> int:
+	var n := ch.inventory.count(id, filter)
+	for c in _material_cells(ch, cell):
+		var pile := world.pile_at(c)
+		if pile:
+			n += pile.storage.count(id, filter)
+	return n
+
+
+## Takes materials from what the character carries first, then from piles at hand.
+func _consume(ch: Character, cell: Vector2i, id: String, amount: int, filter := Callable()) -> bool:
+	if _available(ch, cell, id, filter) < amount:
+		return false
+	var left := amount - ch.inventory.take(id, amount, filter)
+	for c in _material_cells(ch, cell):
+		var pile := world.pile_at(c)
+		if left > 0 and pile:
+			left -= pile.storage.take(id, left, filter)
+	return true
+
+
+func _give(ch: Character, item: Dictionary) -> void:
+	var left := ch.inventory.add(item)
+	if left.count > 0:
+		world.drop(ch.cell, left)
+		world.message.emit("Hands full: %s left on the ground." % Data.stack_name(left))
+
+
+func _equip(ch: Character, filter: Callable) -> void:
+	var entry := ch.inventory.find(filter)
+	if not entry.is_empty():
+		world.drop_all(ch.cell, ch.inventory.bring_to_hand(entry.row, entry.index))
+
+
+func _raw_food(ch: Character, cell: Vector2i) -> String:
+	for id: String in Data.items:
+		if Data.item(id).get("raw", false) and _available(ch, cell, id) > 0:
+			return id
+	return ""
+
+
+func _injuries(ch: Character, chances: Dictionary) -> void:
+	for type: String in chances:
+		if _rng.randf() < float(chances[type]):
+			var c := ch.body.add_condition(type)
+			if type == "deep_wound":
+				world.message.emit("A deep cut on your %s! You're bleeding." % c.location)
+			else:
+				world.message.emit("You cut your %s." % c.location)
+
+
+func _risk(ch: Character, chance: float, condition: String, text: String) -> void:
+	if _rng.randf() < chance:
+		ch.body.add_condition(condition)
+		world.message.emit(text)
+
+
+func _drink(ch: Character, water: String, amount: float) -> void:
+	match water:
+		"sea":
+			ch.body.restore({water = -amount * 0.4})
+			world.message.emit("Salty! Seawater makes the thirst worse.")
+		"stream":
+			ch.body.restore({water = amount})
+			_risk(ch, world.water_risk, "stomach", "Your stomach turns. The water wasn't safe.")
+		_:
+			ch.body.restore({water = amount})
+
+
+func _eat(ch: Character, stack: Dictionary) -> void:
+	if not ch.owns(stack):
+		return
+	var def := Data.item(stack.id)
+	ch.body.restore(def.eat)
+	if def.get("raw", false):
+		_risk(ch, RAW_FOOD_RISK, "stomach", "Raw food... your stomach doesn't like it.")
+	ch.use_one(stack)
+
+
+func _drink_item(ch: Character, stack: Dictionary) -> void:
+	if not ch.owns(stack):
+		return
+	var def := Data.item(stack.id)
+	if def.has("drink"):
+		ch.body.restore(def.drink)
+		ch.use_one(stack)
+		if def.has("becomes"):
+			_give(ch, Data.stack(def.becomes))
+		return
+	_drink(ch, stack.data.water, float(def.capacity))
+	stack.data.water = ""
+	ch.inventory.changed.emit()
+
+
+func _clean_wound(ch: Character) -> void:
+	var entry := ch.inventory.find(has_water)
+	if entry.is_empty():
+		return
+	var water: String = entry.stack.data.water
+	entry.stack.data.water = ""
+	for c in ch.body.wounds("cleaned"):
+		c.cleaned = true
+	ch.inventory.changed.emit()
+	ch.body.conditions_changed.emit()
+	world.message.emit("Seawater stings, but the wound is clean." if water == "sea" else "The wound is clean.")
+
+
+func _bandage(ch: Character, cell: Vector2i) -> void:
+	var open := ch.body.wounds("bandaged")
+	if open.is_empty():
+		return
+	open.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.type == "deep_wound" and b.type != "deep_wound")
+	var kit := ch.inventory.find(func(s: Dictionary) -> bool: return s.id == "first_aid_kit")
+	if not kit.is_empty():
+		kit.stack.data.uses = int(kit.stack.data.get("uses", 1)) - 1
+		if kit.stack.data.uses <= 0:
+			ch.inventory.remove_at(kit.row, kit.index)
+		ch.inventory.changed.emit()
+	elif not _consume(ch, cell, "clothes", 1):
+		return
+	open[0].bandaged = true
+	ch.body.conditions_changed.emit()
+	world.message.emit("Bandaged.")
+
+
+func _light_fire(ch: Character, cell: Vector2i) -> void:
+	var chance := minf(FIRE_MAX_CHANCE, FIRE_BASE_CHANCE + FIRE_PRACTICE_BONUS * ch.fire_practice)
+	if ch.body.needs.rest < 30.0:
+		chance *= 0.5
+	if Weather.raining:
+		chance *= 0.3
+	if _rng.randf() < chance:
+		_start_fire(ch, cell)
+		world.message.emit("Fire! Feed it before it goes out.")
+	else:
+		ch.fire_practice += 1
+		world.message.emit("Only smoke this time. It gets easier with practice.")
+
+
+func _start_fire(ch: Character, cell: Vector2i) -> void:
+	_consume(ch, cell, "tinder", 1, is_dry)
+	_consume(ch, cell, "branches", 1, is_dry)
+	world.light_fire(world.object_at(cell), FIRST_FIRE_MINUTES)
+
+
+## The hidden way to make fire: farsighted glasses focus the sun. Never hinted.
+func _sun_fire_possible(ch: Character) -> bool:
+	var hour := GameClock.hour()
+	if Weather.raining or hour < 9.0 or hour > 16.0:
+		return false
+	var fireplace := _unlit_fireplace_near(ch.cell)
+	return fireplace != null and _available(ch, ch.cell, "tinder", is_dry) > 0 \
+		and _available(ch, ch.cell, "branches", is_dry) > 0
+
+
+func _focus_sunlight(ch: Character) -> void:
+	var fireplace := _unlit_fireplace_near(ch.cell)
+	if fireplace == null or not _sun_fire_possible(ch):
+		return
+	if _rng.randf() < SUN_FIRE_CHANCE:
+		_start_fire(ch, world.position_to_cell(fireplace.position))
+		world.message.emit("The sun through your glasses lit the tinder!")
+	else:
+		world.message.emit("A wisp of smoke, then nothing. The sun moved behind a cloud.")
+
+
+func _unlit_fireplace_near(cell: Vector2i) -> MapObject:
+	for c in [cell] + world.neighbors(cell):
+		var obj := world.object_at(c)
+		if obj and obj.type == "fireplace" and obj.fuel <= 0.0:
+			return obj
+	return null
+
+
+## The suitcase (wheels broken) is dragged with everything inside it.
+func _drag_object(ch: Character, cell: Vector2i) -> void:
+	var obj := world.object_at(cell)
+	if obj == null or obj.storage == null or ch.inventory.is_dragging():
+		return
+	var item := Data.stack(obj.type, 1, {contents = obj.storage.stacks.duplicate(true)})
+	ch.inventory.add(item)
+	world.remove_object(cell)
+
+
+func _release(ch: Character, sel: Dictionary) -> void:
+	var s: Dictionary = sel.stack
+	if Data.item(s.id).has("storage"):
+		if world.object_at(ch.cell) != null:
+			world.message.emit("No room for it here.")
+			return
+		ch.inventory.remove_at(sel.row, sel.index)
+		var obj := world.add_object(s.id, ch.cell)
+		for item: Dictionary in s.data.get("contents", []):
+			obj.storage.add(item)
+		return
+	world.drop(ch.cell, ch.inventory.remove_at(sel.row, sel.index))

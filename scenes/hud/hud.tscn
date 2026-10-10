@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scenes/hud/hud.gd" id="1_hud"]
 
 [node name="HUD" type="CanvasLayer"]
+layer = 2
 script = ExtResource("1_hud")
 
 [node name="Margin" type="MarginContainer" parent="."]
@@ -26,17 +27,29 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Day 1  ·  08:00"
 
-[node name="Status" type="Label" parent="Margin/Layout/Info"]
+[node name="HealthRow" type="HBoxContainer" parent="Margin/Layout/Info"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Conditions" type="HBoxContainer" parent="Margin/Layout/Info/HealthRow"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Inventory" type="Label" parent="Margin/Layout/Info"]
+[node name="Needs" type="GridContainer" parent="Margin/Layout/Info"]
 unique_name_in_owner = true
 layout_mode = 2
+mouse_filter = 2
+columns = 2
 
 [node name="Task" type="Label" parent="Margin/Layout/Info"]
 unique_name_in_owner = true
 layout_mode = 2
+
+[node name="Message" type="Label" parent="Margin/Layout/Info"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
 
 [node name="Debug" type="Label" parent="Margin/Layout/Info"]
 unique_name_in_owner = true
@@ -107,6 +120,6 @@ unique_name_in_owner = true
 layout_mode = 2
 horizontal_alignment = 1
 
-[node name="MenuList" type="HBoxContainer" parent="ActionMenu/Box"]
+[node name="MenuList" type="GridContainer" parent="ActionMenu/Box"]
 unique_name_in_owner = true
 layout_mode = 2

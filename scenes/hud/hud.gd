@@ -6,32 +6,47 @@ extends CanvasLayer
 signal wait_pressed
 signal action_chosen(id: String, cell: Vector2i)
 signal menu_closed
+signal task_requested(task: Dictionary)
 
-const MESSAGE_SECONDS := 1.5
+const MESSAGE_SECONDS := 3.5
 ## Desktop monitors report a low dpi; keep the HUD readable there when testing.
 const MIN_DP := 1.5
 ## Size of a tool icon on an action button, and the space around it.
 const ICON_DP := 24.0
 const ICON_PADDING_DP := 8.0
+## Action buttons per row: as many as fit at about this width, between 2 and 4.
+const MENU_BUTTON_DP := 110.0
+const NEEDS := ["temperature", "water", "food", "rest"]
+const NEED_COLORS := {
+	health = Color(0.85, 0.25, 0.25),
+	water = Color(0.3, 0.6, 0.95),
+	food = Color(0.9, 0.65, 0.25),
+	rest = Color(0.65, 0.5, 0.9),
+}
+const PARTS_OF_DAY := [[5.0, "Night"], [11.0, "Morning"], [14.0, "Noon"], [18.0, "Afternoon"], [21.0, "Evening"], [24.0, "Night"]]
 
 var _character: Character
-var _items := {}
+var _world: World
 ## Pixels per dp.
 var _dp := 1.0
 var _hex := Vector2i.ZERO
 var _menu_cell := Vector2i.ZERO
 var _message_left := 0.0
 var _icon_cache := {}
+var _bars := {}
+var _window: CharacterWindow
 
 @onready var _margin: MarginContainer = $Margin
 @onready var _clock: Label = %Clock
-@onready var _status: Label = %Status
-@onready var _inventory: Label = %Inventory
+@onready var _health_row: HBoxContainer = %HealthRow
+@onready var _conditions: HBoxContainer = %Conditions
+@onready var _needs: GridContainer = %Needs
 @onready var _task: Label = %Task
+@onready var _message: Label = %Message
 @onready var _debug: Label = %Debug
 @onready var _menu: PanelContainer = %ActionMenu
 @onready var _menu_title: Label = %MenuTitle
-@onready var _menu_list: HBoxContainer = %MenuList
+@onready var _menu_list: GridContainer = %MenuList
 @onready var _event: PanelContainer = %EventPanel
 @onready var _event_title: Label = %EventTitle
 @onready var _event_text: Label = %EventText
@@ -40,7 +55,6 @@ var _icon_cache := {}
 
 
 func _ready() -> void:
-	_items = JSON.parse_string(FileAccess.get_file_as_string("res://data/items.json"))
 	_apply_scale(maxf(MIN_DP, DisplayServer.screen_get_dpi() / 160.0))
 	%Wait.pressed.connect(wait_pressed.emit)
 	_model.pressed.connect(_on_model_pressed)
@@ -55,15 +69,51 @@ func _ready() -> void:
 	_update_debug()
 
 
-func setup(character: Character) -> void:
+func setup(character: Character, world: World) -> void:
 	_character = character
-	character.stats_changed.connect(_update_status)
+	_world = world
+	_bars.health = _make_bar("heart", NEED_COLORS.health, _health_row)
+	_health_row.move_child(_conditions, -1)
+	for need: String in NEEDS:
+		_bars[need] = _make_bar(need if need != "water" else "drink", NEED_COLORS.get(need, Color.WHITE), _needs)
+	character.stats_changed.connect(_update_bars)
+	character.body.conditions_changed.connect(_update_condition_icons)
 	character.task_changed.connect(func(text: String) -> void: _task.text = text)
-	_update_status()
+	character.message.connect(show_message)
+	world.message.connect(show_message)
+	_window = CharacterWindow.new()
+	add_child(_window)
+	_window.setup(self, character, world)
+	_window.task_requested.connect(task_requested.emit)
+	_update_bars()
+	_update_condition_icons()
 
 
-func item_name(id: String) -> String:
-	return _items[id].name if _items.has(id) else id
+## dp to whole pixels.
+func px(dp: float) -> int:
+	return roundi(dp * _dp)
+
+
+## A pixel-art icon scaled by a whole number (sharp pixels) to about size_dp, with padding around it.
+func icon(name: String, size_dp := ICON_DP, padding_dp := ICON_PADDING_DP) -> Texture2D:
+	var key := "%s/%s/%s" % [name, size_dp, padding_dp]
+	if not _icon_cache.has(key):
+		var image: Image = load("res://art/placeholder/icons/%s.png" % name).get_image()
+		var factor := maxi(1, roundi(size_dp * _dp / image.get_width()))
+		image.resize(image.get_width() * factor, image.get_height() * factor, Image.INTERPOLATE_NEAREST)
+		var pad := roundi(padding_dp * _dp)
+		var padded := Image.create(image.get_width() + 2 * pad, image.get_height() + 2 * pad, false, image.get_format())
+		padded.blit_rect(image, Rect2i(Vector2i.ZERO, image.get_size()), Vector2i(pad, pad))
+		_icon_cache[key] = ImageTexture.create_from_image(padded)
+	return _icon_cache[key]
+
+
+func panel_style() -> StyleBoxFlat:
+	var panel := StyleBoxFlat.new()
+	panel.bg_color = Color(0.11, 0.13, 0.17, 0.96)
+	panel.set_corner_radius_all(px(12))
+	panel.set_content_margin_all(px(8))
+	return panel
 
 
 func show_hex(cell: Vector2i) -> void:
@@ -72,11 +122,16 @@ func show_hex(cell: Vector2i) -> void:
 
 
 func show_message(text: String) -> void:
-	_task.text = text
+	_message.text = text
 	_message_left = MESSAGE_SECONDS
 
 
-## Shows the actions for a hex as a full-width row of equal buttons (tool icon, then text):
+func open_window(tab: String, cell: Vector2i) -> void:
+	hide_actions()
+	_window.open(tab, cell)
+
+
+## Shows the actions for a hex as full-width rows of equal buttons (tool icon, then text):
 ## above the hex if there is room on screen, otherwise below it.
 ## options: [{id, label, tool, enabled, reason}]; above/below are screen points.
 func show_actions(title: String, options: Array, cell: Vector2i, above: Vector2, below: Vector2) -> void:
@@ -85,15 +140,16 @@ func show_actions(title: String, options: Array, cell: Vector2i, above: Vector2,
 	for child in _menu_list.get_children():
 		_menu_list.remove_child(child)
 		child.queue_free()
+	var fit := clampi(int(get_viewport().get_visible_rect().size.x / px(MENU_BUTTON_DP)), 2, 4)
+	_menu_list.columns = mini(fit, maxi(1, options.size()))
 	for option: Dictionary in options:
 		var button := Button.new()
 		button.text = option.label if option.enabled else "%s\n%s" % [option.label, option.reason]
-		button.icon = _scaled_icon(option.tool)
+		button.icon = icon(option.tool)
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.size_flags_stretch_ratio = 1.0
 		button.disabled = not option.enabled
 		_style_button(button)
 		var id: String = option.id
@@ -126,23 +182,9 @@ func is_action_menu_open() -> bool:
 	return _menu.visible
 
 
-## True while the action menu or an event covers part of the screen.
+## True while the action menu, the character window or an event covers part of the screen.
 func is_menu_open() -> bool:
-	return _menu.visible or _event.visible
-
-
-## Pixel-art icons are tiny: scaled up by a whole number (sharp pixels) to about ICON_DP,
-## with ICON_PADDING_DP of empty space around them.
-func _scaled_icon(name: String) -> Texture2D:
-	if not _icon_cache.has(name):
-		var image: Image = load("res://art/placeholder/icons/%s.png" % name).get_image()
-		var factor := maxi(1, roundi(ICON_DP * _dp / image.get_width()))
-		image.resize(image.get_width() * factor, image.get_height() * factor, Image.INTERPOLATE_NEAREST)
-		var pad := roundi(ICON_PADDING_DP * _dp)
-		var padded := Image.create(image.get_width() + 2 * pad, image.get_height() + 2 * pad, false, image.get_format())
-		padded.blit_rect(image, Rect2i(Vector2i.ZERO, image.get_size()), Vector2i(pad, pad))
-		_icon_cache[name] = ImageTexture.create_from_image(padded)
-	return _icon_cache[name]
+	return _menu.visible or _event.visible or (_window != null and _window.visible)
 
 
 ## Shows an event (a predator attack, a storm...) and holds the clock until it is dismissed.
@@ -162,47 +204,97 @@ func _process(delta: float) -> void:
 	_update_clock()
 	if _message_left > 0.0:
 		_message_left -= delta
-		if _message_left <= 0.0 and not _character.is_busy():
-			_task.text = ""
+		if _message_left <= 0.0:
+			_message.text = ""
 
 
 func _apply_scale(dp: float) -> void:
 	_dp = dp
 	var theme := Theme.new()
-	theme.default_font_size = _px(14)
+	theme.default_font_size = px(14)
 	theme.set_color("font_outline_color", "Label", Color(0.1, 0.06, 0.03))
-	theme.set_constant("outline_size", "Label", _px(3))
+	theme.set_constant("outline_size", "Label", px(3))
 	_margin.theme = theme
 	for side in ["left", "right", "bottom"]:
-		_margin.add_theme_constant_override("margin_" + side, _px(12))
-	_margin.add_theme_constant_override("margin_top", _px(32))
-	_clock.add_theme_font_size_override("font_size", _px(22))
-	_menu_title.add_theme_font_size_override("font_size", _px(16))
-	_event_title.add_theme_font_size_override("font_size", _px(16))
-	_menu_list.add_theme_constant_override("separation", _px(8))
+		_margin.add_theme_constant_override("margin_" + side, px(12))
+	_margin.add_theme_constant_override("margin_top", px(32))
+	_clock.add_theme_font_size_override("font_size", px(20))
+	_message.add_theme_color_override("font_color", Color(1.0, 0.92, 0.6))
+	_menu_title.add_theme_font_size_override("font_size", px(16))
+	_event_title.add_theme_font_size_override("font_size", px(16))
+	_menu_list.add_theme_constant_override("h_separation", px(8))
+	_menu_list.add_theme_constant_override("v_separation", px(8))
+	_needs.add_theme_constant_override("h_separation", px(12))
 	_menu.theme = theme
-	var panel := StyleBoxFlat.new()
-	panel.bg_color = Color(0.11, 0.13, 0.17, 0.95)
-	panel.set_corner_radius_all(_px(12))
-	panel.set_content_margin_all(_px(8))
 	for overlay: PanelContainer in [_menu, _event]:
-		overlay.add_theme_stylebox_override("panel", panel)
+		overlay.add_theme_stylebox_override("panel", panel_style())
 	for button: Button in [%Wait, %EventOk, _model, _pause]:
 		_style_button(button)
 
 
-## dp to whole pixels.
-func _px(dp: float) -> int:
-	return roundi(dp * _dp)
-
-
 func _style_button(button: Button) -> void:
-	button.custom_minimum_size = Vector2(_px(48), _px(48))
-	button.add_theme_font_size_override("font_size", _px(14))
+	button.custom_minimum_size = Vector2(px(48), px(48))
+	button.add_theme_font_size_override("font_size", px(14))
+
+
+## An icon and a bar, added to a parent; returns {bar, fill} for updating.
+func _make_bar(icon_name: String, color: Color, parent: Container) -> Dictionary:
+	var row := HBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var picture := TextureRect.new()
+	picture.texture = icon(icon_name, 16.0, 0.0)
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	row.add_child(picture)
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.custom_minimum_size = Vector2(0, px(8))
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0, 0, 0, 0.45)
+	back.set_corner_radius_all(px(4))
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = color
+	fill.set_corner_radius_all(px(4))
+	bar.add_theme_stylebox_override("background", back)
+	bar.add_theme_stylebox_override("fill", fill)
+	row.add_child(bar)
+	parent.add_child(row)
+	return {bar = bar, fill = fill}
+
+
+func _update_bars() -> void:
+	var body := _character.body
+	_bars.health.bar.value = body.health
+	for need: String in ["water", "food", "rest"]:
+		_bars[need].bar.value = body.needs[need]
+	# Temperature: the bar shows the value; colour shows cold (blue), fine (green), hot (red).
+	var t: float = body.needs.temperature
+	_bars.temperature.bar.value = t
+	var color := Color(0.4, 0.8, 0.4)
+	if t < 35.0:
+		color = Color(0.45, 0.7, 1.0)
+	elif t > 65.0:
+		color = Color(0.95, 0.4, 0.25)
+	_bars.temperature.fill.bg_color = color
+
+
+func _update_condition_icons() -> void:
+	for child in _conditions.get_children():
+		child.queue_free()
+	for c in _character.body.conditions:
+		var button := TextureButton.new()
+		button.texture_normal = icon(Data.conditions[c.type].icon, 20.0, 2.0)
+		button.pressed.connect(func() -> void: open_window("body", _character.cell))
+		_conditions.add_child(button)
 
 
 func _update_clock() -> void:
-	var text := GameClock.time_text()
+	var text := GameClock.time_text() if _character == null or _character.knows_time() else _part_of_day()
+	if Weather.raining:
+		text += "   ·   Rain"
 	if GameClock.is_fast_forwarding():
 		text += "   »%d×" % int(GameClock.FAST_FORWARD)
 	elif GameClock.model == GameClock.Model.REAL_TIME and (GameClock.paused or GameClock.is_held()):
@@ -210,12 +302,13 @@ func _update_clock() -> void:
 	_clock.text = text
 
 
-func _update_status() -> void:
-	_status.text = "Water %d%%" % roundi(_character.needs.water)
-	var lines := []
-	for item: String in _character.inventory:
-		lines.append("%s  %d" % [item_name(item), _character.inventory[item]])
-	_inventory.text = "\n".join(lines)
+## Without a watch, only the sun tells the time.
+func _part_of_day() -> String:
+	var hour := GameClock.hour()
+	for part: Array in PARTS_OF_DAY:
+		if hour < part[0]:
+			return "Day %d  ·  %s" % [GameClock.day(), part[1]]
+	return "Day %d" % GameClock.day()
 
 
 func _update_debug() -> void:

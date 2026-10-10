@@ -5,12 +5,25 @@ extends Sprite2D
 const FRAME_TIME := 0.35
 
 var type := ""
+## Items kept inside (the crate, the suitcase, a pile on the ground); null if none.
+var storage: Storage
+## Minutes of fire left (a fireplace); 0 means not burning.
+var fuel := 0.0
 
 var _elapsed := 0.0
 
 
 func _ready() -> void:
 	set_process(hframes > 1)
+
+
+## Swaps the picture, e.g. a fireplace starting to burn.
+func set_look(tex: Texture2D, frames := 1, anchor := Vector2.ZERO) -> void:
+	texture = tex
+	hframes = frames
+	frame = 0
+	offset = -anchor
+	set_process(frames > 1)
 
 
 func _process(delta: float) -> void:

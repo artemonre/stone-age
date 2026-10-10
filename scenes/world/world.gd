@@ -1,6 +1,13 @@
 class_name World
 extends Node2D
-## The hex world: terrain, objects, pathfinding and the actions hexes offer.
+## The hex world: terrain, objects, piles of items, fires, pathfinding, and how
+## weather and time act on things lying around. Action logic lives in ActionRules.
+
+signal message(text: String)
+## Items in a place changed (a pile, the crate...): open windows refresh.
+signal storage_changed
+## An action asks to show what is kept on a hex (the crate, a pile).
+signal window_requested(cell: Vector2i)
 
 const TERRAIN := {
 	"grass": Vector2i(0, 0),
@@ -15,15 +22,27 @@ const IMPASSABLE_TERRAIN := ["water", "fresh_water"]
 
 ## anchor: the pixel in the texture that stands on the hex centre.
 const OBJECTS := {
-	"tree": {texture = preload("res://art/placeholder/tree.png"), anchor = Vector2(12, 30)},
-	"hut": {texture = preload("res://art/placeholder/hut.png"), anchor = Vector2(14, 26)},
-	"fire": {texture = preload("res://art/placeholder/fire.png"), anchor = Vector2(8, 10), frames = 2},
-	"rock": {texture = preload("res://art/placeholder/rock.png"), anchor = Vector2(6, 8)},
-	"crate": {texture = preload("res://art/placeholder/crate.png"), anchor = Vector2(6, 9)},
-	"castaway": {texture = preload("res://art/placeholder/caveman.png"), anchor = Vector2(6, 12)},
+	"tree": {texture = preload("res://art/placeholder/tree.png"), anchor = Vector2(12, 30), blocks = true},
+	"rock": {texture = preload("res://art/placeholder/rock.png"), anchor = Vector2(6, 8), blocks = true},
+	"crate": {texture = preload("res://art/placeholder/crate.png"), anchor = Vector2(6, 9), storage = 20},
+	"suitcase": {texture = preload("res://art/placeholder/suitcase.png"), anchor = Vector2(7, 11), storage = 12},
+	"fireplace": {texture = preload("res://art/placeholder/fireplace.png"), anchor = Vector2(8, 10)},
+	"castaway": {texture = preload("res://art/placeholder/castaway.png"), anchor = Vector2(6, 12)},
 }
+const FIRE_TEXTURE := preload("res://art/placeholder/fire.png")
+const FIRE_ANCHOR := Vector2(8, 10)
+const PILE_LOOKS := {
+	"logs": [preload("res://art/placeholder/logs.png"), Vector2(9, 8)],
+	"debris": [preload("res://art/placeholder/debris.png"), Vector2(8, 8)],
+	"pile": [preload("res://art/placeholder/pile.png"), Vector2(7, 8)],
+}
+const MAX_FUEL := 720.0
+## Wet things dry in the sun after this many game minutes, faster next to a fire.
+const DRY_MINUTES := 180.0
+const DRY_MINUTES_BY_FIRE := 60.0
 
 const SEA_COLOR := Color(0.165, 0.353, 0.627)
+const RAIN_TINT := Color(0.72, 0.78, 0.88)
 
 ## Daylight tint over 24 hours: [hour, colour].
 const DAYLIGHT := [
@@ -38,13 +57,17 @@ const DAYLIGHT := [
 ]
 
 @export_file("*.json") var map_path := "res://data/maps/test_island.json"
-@export_file("*.json") var actions_path := "res://data/actions.json"
 
 var player: Character
+var rules := ActionRules.new(self)
+## Chance that untreated fresh water makes you sick.
+var water_risk := 0.25
 
 var _terrain := {}
+## One object per hex (tree, crate, fireplace...), excluding piles.
 var _objects := {}
-var _actions := {}
+var _piles := {}
+var _washups := []
 var _astar := AStar2D.new()
 
 @onready var _ground: TileMapLayer = $Ground
@@ -54,16 +77,18 @@ var _astar := AStar2D.new()
 
 
 func _ready() -> void:
-	_actions = JSON.parse_string(FileAccess.get_file_as_string(actions_path))
 	_load_map(map_path)
 	_build_paths()
-	GameClock.ticked.connect(func(_m: float) -> void: _update_daylight())
+	GameClock.ticked.connect(_on_ticked)
+	Weather.changed.connect(func(_r: bool) -> void: _update_daylight())
 	_update_daylight()
 
 
 func _draw() -> void:
 	draw_rect(Rect2(-10000, -10000, 20000, 20000), SEA_COLOR)
 
+
+# --- Geometry -------------------------------------------------------------
 
 func cell_to_position(cell: Vector2i) -> Vector2:
 	return _ground.map_to_local(cell)
@@ -83,8 +108,69 @@ func get_map_center() -> Vector2:
 	return get_map_rect().get_center()
 
 
+func neighbors(cell: Vector2i) -> Array[Vector2i]:
+	return _ground.get_surrounding_cells(cell)
+
+
+## The same hex or a neighbouring one.
+func is_near(a: Vector2i, b: Vector2i) -> bool:
+	return a == b or b in neighbors(a)
+
+
+func terrain_at(cell: Vector2i) -> String:
+	return _terrain.get(cell, "")
+
+
+func object_at(cell: Vector2i) -> MapObject:
+	return _objects.get(cell)
+
+
+func pile_at(cell: Vector2i) -> MapObject:
+	return _piles.get(cell)
+
+
 func is_passable(cell: Vector2i) -> bool:
-	return _terrain.has(cell) and _terrain[cell] not in IMPASSABLE_TERRAIN and not _objects.has(cell)
+	if not _terrain.has(cell) or _terrain[cell] in IMPASSABLE_TERRAIN:
+		return false
+	var obj := object_at(cell)
+	return obj == null or not OBJECTS[obj.type].get("blocks", false)
+
+
+## A tree on this hex or next to it gives shade.
+func has_shade(cell: Vector2i) -> bool:
+	for c in [cell] + neighbors(cell):
+		var obj := object_at(c)
+		if obj and obj.type == "tree":
+			return true
+	return false
+
+
+func lit_fire_near(cell: Vector2i) -> MapObject:
+	for c in [cell] + neighbors(cell):
+		var obj := object_at(c)
+		if obj and obj.type == "fireplace" and obj.fuel > 0.0:
+			return obj
+	return null
+
+
+## Display name of what is on a hex: its object, or else its terrain.
+func describe(cell: Vector2i) -> String:
+	var obj := object_at(cell)
+	if obj and obj.type == "fireplace":
+		return "Fire  ·  %d h left" % ceili(obj.fuel / 60.0) if obj.fuel > 0.0 else "Fireplace"
+	var key: String = obj.type if obj else terrain_at(cell)
+	if key == "water":
+		key = "sea"
+	elif key.is_empty() and pile_at(cell):
+		key = "pile"
+	var text := key.replace("_", " ")
+	return text.left(1).to_upper() + text.substr(1)
+
+
+## How far above the hex centre the thing on it reaches, in art pixels.
+func object_height(cell: Vector2i) -> float:
+	var obj := object_at(cell)
+	return OBJECTS[obj.type].anchor.y if obj else 8.0
 
 
 func show_marker(cell: Vector2i) -> void:
@@ -96,62 +182,7 @@ func hide_marker() -> void:
 	_marker.hide()
 
 
-## An action that takes no target, such as waiting.
-func make_action(id: String, target: Vector2i) -> Dictionary:
-	var action: Dictionary = _actions[id].duplicate(true)
-	action.kind = "act"
-	action.id = id
-	action.target = target
-	return action
-
-
-## Ids of the actions a hex offers, from its object or else its terrain.
-func actions_at(cell: Vector2i) -> Array[String]:
-	var result: Array[String] = []
-	var object_type: String = _objects[cell].type if _objects.has(cell) else ""
-	for id: String in _actions:
-		var action: Dictionary = _actions[id]
-		if object_type.is_empty():
-			if action.get("terrain") == _terrain.get(cell, ""):
-				result.append(id)
-		elif action.get("object") == object_type:
-			result.append(id)
-	return result
-
-
-func action_label(id: String) -> String:
-	return _actions[id].label
-
-
-## The tool icon an action shows on its button ("hand" for bare hands).
-func action_tool(id: String) -> String:
-	return _actions[id].get("tool", "hand")
-
-
-## How far above the hex centre the thing on it reaches, in art pixels.
-func object_height(cell: Vector2i) -> float:
-	if _objects.has(cell):
-		return OBJECTS[_objects[cell].type].anchor.y
-	return 8.0
-
-
-## Display name of what is on a hex: its object, or else its terrain.
-func describe(cell: Vector2i) -> String:
-	var key: String = _objects[cell].type if _objects.has(cell) else _terrain.get(cell, "")
-	var text := key.replace("_", " ")
-	return text.left(1).to_upper() + text.substr(1)
-
-
-## Items the character lacks for an action, as {item: count}; empty if none.
-func missing_items(character: Character, id: String) -> Dictionary:
-	var missing := {}
-	var consumes: Dictionary = _actions[id].get("consumes", {})
-	for item: String in consumes:
-		var lacking := int(consumes[item]) - int(character.inventory.get(item, 0))
-		if lacking > 0:
-			missing[item] = lacking
-	return missing
-
+# --- Moving around ---------------------------------------------------------
 
 ## Walking to a free hex: {path} or {} if impossible.
 func plan_walk(character: Character, cell: Vector2i) -> Dictionary:
@@ -162,35 +193,30 @@ func plan_walk(character: Character, cell: Vector2i) -> Dictionary:
 	return {path = path} if not path.is_empty() else {}
 
 
-## Doing an action on a hex from a neighbouring one: {path, action} or {} if unreachable.
+## Doing an action on a hex: {path, action} or {} if it can't be reached.
+## Most actions are done from the hex itself or a neighbour; some need standing on it.
 func plan_action(character: Character, cell: Vector2i, id: String) -> Dictionary:
 	var start := character.next_cell()
+	var action := rules.make_task(id, cell)
+	if Data.action(id).get("target") == "self":
+		action.target = start
+		return {path = [], action = action}
+	if Data.action(id).get("stand_on", false):
+		if start == cell:
+			return {path = [], action = action}
+		var path := find_path(start, cell)
+		return {path = path, action = action} if not path.is_empty() else {}
+	if is_near(start, cell):
+		return {path = [], action = action}
 	var best: Array[Vector2i] = []
 	var found := false
-	for side in _ground.get_surrounding_cells(cell):
-		if side == start:
-			best = []
-			found = true
-			break
+	for side in neighbors(cell):
 		if is_passable(side):
 			var path := find_path(start, side)
 			if not path.is_empty() and (not found or path.size() < best.size()):
 				best = path
 				found = true
-	return {path = best, action = make_action(id, cell)} if found else {}
-
-
-## Removes the object on a hex (a chopped tree) and opens the hex for walking.
-func remove_object(cell: Vector2i) -> void:
-	if not _objects.has(cell):
-		return
-	_objects[cell].queue_free()
-	_objects.erase(cell)
-	if is_passable(cell):
-		_astar.add_point(_id(cell), cell_to_position(cell))
-		for side in _ground.get_surrounding_cells(cell):
-			if _astar.has_point(_id(side)):
-				_astar.connect_points(_id(cell), _id(side))
+	return {path = best, action = action} if found else {}
 
 
 ## Hexes to step through from start to goal (start excluded); empty if unreachable.
@@ -205,12 +231,180 @@ func find_path(start: Vector2i, goal: Vector2i) -> Array[Vector2i]:
 	return result
 
 
+# --- Objects and piles -----------------------------------------------------
+
+func add_object(type: String, cell: Vector2i) -> MapObject:
+	var obj := _spawn(type, cell)
+	_update_path_point(cell)
+	return obj
+
+
+## Removes the object on a hex (a chopped tree) and opens the hex for walking.
+func remove_object(cell: Vector2i) -> void:
+	var obj := object_at(cell)
+	if obj == null:
+		return
+	obj.queue_free()
+	_objects.erase(cell)
+	_update_path_point(cell)
+
+
+## Puts items on the ground; they join the pile on that hex.
+func drop(cell: Vector2i, item: Dictionary) -> void:
+	if item.is_empty() or item.count <= 0:
+		return
+	var pile := pile_at(cell)
+	if pile == null:
+		pile = _spawn("pile", cell)
+	pile.storage.add(item)
+
+
+func drop_all(cell: Vector2i, items: Array) -> void:
+	for item: Dictionary in items:
+		drop(cell, item)
+
+
+## What is kept on a hex for the inventory window: an object's storage, else the pile.
+func storage_at(cell: Vector2i) -> Storage:
+	var obj := object_at(cell)
+	if obj and obj.storage:
+		return obj.storage
+	var pile := pile_at(cell)
+	return pile.storage if pile else null
+
+
+func light_fire(obj: MapObject, minutes: float) -> void:
+	obj.fuel = minf(MAX_FUEL, obj.fuel + minutes)
+	_update_fire_look(obj)
+
+
+# --- Time and weather -----------------------------------------------------
+
+## What the surroundings do to a character's body right now.
+func body_context(character: Character) -> Dictionary:
+	var hour := GameClock.hour()
+	var task := character.current_task()
+	var target := Body.COMFORT
+	var shade := has_shade(character.cell)
+	if not Weather.raining and hour > 8.0 and hour < 18.0:
+		target += 30.0 * sin(PI * (hour - 8.0) / 10.0) * (0.4 if shade else 1.0)
+	if hour < 6.0 or hour >= 20.0:
+		target -= 12.0
+	if Weather.raining:
+		target -= 12.0
+	if character.wears_wet_clothes():
+		target -= 12.0
+	if lit_fire_near(character.cell):
+		target += 25.0
+	if not task.is_empty() and (task.kind == "walk" or task.has("costs")):
+		target += 5.0
+	return {
+		target_temperature = target,
+		resting = task.get("resting", false),
+		sleeping = task.get("sleeping", false),
+		rest_bonus = 1.5 if shade else 1.0,
+	}
+
+
+func _on_ticked(minutes: float) -> void:
+	_update_daylight()
+	_burn_fires(minutes)
+	_weather_on_piles(minutes)
+	if player:
+		_weather_on_character(player, minutes)
+	_check_washups()
+
+
+func _burn_fires(minutes: float) -> void:
+	for obj: MapObject in _objects.values():
+		if obj.type != "fireplace" or obj.fuel <= 0.0:
+			continue
+		obj.fuel = maxf(0.0, obj.fuel - minutes * (2.0 if Weather.raining else 1.0))
+		if obj.fuel <= 0.0:
+			_update_fire_look(obj)
+			message.emit("The fire went out.")
+
+
+## Rain soaks piles, the sun dries them, materials decay. Piles are few and cheap to update.
+func _weather_on_piles(minutes: float) -> void:
+	var sunny := not Weather.raining and GameClock.hour() > 7.0 and GameClock.hour() < 18.0
+	for cell: Vector2i in _piles.keys():
+		var storage: Storage = _piles[cell].storage
+		var by_fire := lit_fire_near(cell) != null
+		var changed := false
+		for s in storage.stacks:
+			s.age += minutes
+			changed = _wet_or_dry(s, minutes, sunny, by_fire) or changed
+			var days := float(Data.item(s.id).get("decay_days", 0.0))
+			if days > 0.0 and s.age >= days * GameClock.MINUTES_PER_DAY:
+				s.count = 0
+				changed = true
+		if changed:
+			storage.prune()
+
+
+func _weather_on_character(character: Character, minutes: float) -> void:
+	var sunny := not Weather.raining and GameClock.hour() > 7.0 and GameClock.hour() < 18.0
+	var by_fire := lit_fire_near(character.cell) != null
+	var changed := false
+	for s in character.worn_and_hand_stacks():
+		changed = _wet_or_dry(s, minutes, sunny, by_fire) or changed
+	if changed:
+		character.inventory.changed.emit()
+
+
+## Returns true if the stack became wet or dry.
+func _wet_or_dry(s: Dictionary, minutes: float, sunny: bool, by_fire: bool) -> bool:
+	if not Data.item(s.id).get("wets", false):
+		return false
+	if Weather.raining:
+		if not s.data.get("wet", false):
+			s.data.wet = true
+			s.data.erase("drying")
+			return true
+		return false
+	if s.data.get("wet", false) and (sunny or by_fire):
+		s.data.drying = float(s.data.get("drying", 0.0)) + minutes
+		if s.data.drying >= (DRY_MINUTES_BY_FIRE if by_fire else DRY_MINUTES):
+			s.data.erase("wet")
+			s.data.erase("drying")
+			return true
+	return false
+
+
+func _check_washups() -> void:
+	var now := GameClock.minutes
+	for w: Dictionary in _washups.duplicate():
+		if now >= (float(w.day) - 1.0) * GameClock.MINUTES_PER_DAY + float(w.hour) * 60.0:
+			var cell := Vector2i(w.cell[0], w.cell[1])
+			for item: Dictionary in w.items:
+				drop(cell, Data.stack(item.id, int(item.get("count", 1)), item.get("data", {})))
+			_update_pile_look(cell)
+			_washups.erase(w)
+			message.emit(w.message)
+			storage_changed.emit()
+
+
+func _update_daylight() -> void:
+	var h := GameClock.hour()
+	for i in DAYLIGHT.size() - 1:
+		var a: Array = DAYLIGHT[i]
+		var b: Array = DAYLIGHT[i + 1]
+		if h >= a[0] and h <= b[0]:
+			var color := (a[1] as Color).lerp(b[1], (h - a[0]) / (b[0] - a[0]))
+			_daylight.color = color * RAIN_TINT if Weather.raining else color
+			return
+
+
+# --- Setup ----------------------------------------------------------------
+
 func _id(cell: Vector2i) -> int:
 	return cell.y * 10000 + cell.x
 
 
 func _load_map(path: String) -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	water_risk = float(data.get("water_risk", water_risk))
 	var legend: Dictionary = data.legend
 	var rows: Array = data.terrain
 	for y in rows.size():
@@ -220,47 +414,94 @@ func _load_map(path: String) -> void:
 			_terrain[cell] = legend[row[x]]
 			_ground.set_cell(cell, 0, TERRAIN[_terrain[cell]])
 	for obj: Dictionary in data.objects:
-		var sprite := _spawn(obj.type, Vector2i(obj.cell[0], obj.cell[1]))
+		var cell := Vector2i(obj.cell[0], obj.cell[1])
+		var sprite := _spawn(obj.type, cell)
+		for item: Dictionary in obj.get("storage", []):
+			sprite.storage.add(Data.stack(item.id, int(item.get("count", 1)), item.get("data", {})))
 		if sprite is Character:
-			for item: String in obj.get("inventory", {}):
-				sprite.inventory[item] = int(obj.inventory[item])
+			for slot: String in obj.get("worn", {}):
+				sprite.inventory.wear(Data.stack(obj.worn[slot]))
+			for item: Dictionary in obj.get("carry", []):
+				sprite.inventory.add(Data.stack(item.id, int(item.get("count", 1)), item.get("data", {})))
+	for pile: Dictionary in data.get("piles", []):
+		var cell := Vector2i(pile.cell[0], pile.cell[1])
+		for item: Dictionary in pile.items:
+			drop(cell, Data.stack(item.id, int(item.get("count", 1)), item.get("data", {})))
+	_washups = data.get("washups", [])
 
 
 func _spawn(type: String, cell: Vector2i) -> MapObject:
-	var def: Dictionary = OBJECTS[type]
 	var sprite: MapObject = Character.new() if type == "castaway" else MapObject.new()
 	sprite.type = type
-	sprite.texture = def.texture
-	sprite.hframes = def.get("frames", 1)
 	sprite.centered = false
-	sprite.offset = -def.anchor
 	sprite.position = cell_to_position(cell)
+	if type == "pile":
+		sprite.storage = Storage.new()
+		sprite.storage.changed.connect(func() -> void: _on_pile_changed(cell))
+		_piles[cell] = sprite
+	else:
+		var def: Dictionary = OBJECTS[type]
+		sprite.texture = def.texture
+		sprite.hframes = def.get("frames", 1)
+		sprite.offset = -def.anchor
+		if def.has("storage"):
+			sprite.storage = Storage.new(def.storage)
+			sprite.storage.changed.connect(storage_changed.emit)
 	_things.add_child(sprite)
 	if sprite is Character:
 		sprite.setup(self, cell)
 		player = sprite
-	else:
+	elif type != "pile":
 		_objects[cell] = sprite
+	if type == "pile":
+		_update_pile_look(cell)
 	return sprite
+
+
+func _on_pile_changed(cell: Vector2i) -> void:
+	var pile := pile_at(cell)
+	if pile and pile.storage.is_empty():
+		pile.queue_free()
+		_piles.erase(cell)
+	elif pile:
+		_update_pile_look(cell)
+	storage_changed.emit()
+
+
+func _update_pile_look(cell: Vector2i) -> void:
+	var pile := pile_at(cell)
+	if pile == null:
+		return
+	var look := "pile"
+	if pile.storage.count("logs") > 0:
+		look = "logs"
+	elif pile.storage.stacks.all(func(s: Dictionary) -> bool: return Data.item(s.id).get("debris", false)):
+		look = "debris"
+	pile.set_look(PILE_LOOKS[look][0], 1, PILE_LOOKS[look][1])
+
+
+func _update_fire_look(obj: MapObject) -> void:
+	if obj.fuel > 0.0:
+		obj.set_look(FIRE_TEXTURE, 2, FIRE_ANCHOR)
+	else:
+		obj.set_look(OBJECTS.fireplace.texture, 1, OBJECTS.fireplace.anchor)
 
 
 func _build_paths() -> void:
 	for cell: Vector2i in _terrain:
-		if is_passable(cell):
-			_astar.add_point(_id(cell), cell_to_position(cell))
-	for cell: Vector2i in _terrain:
-		if not _astar.has_point(_id(cell)):
-			continue
-		for side in _ground.get_surrounding_cells(cell):
-			if _astar.has_point(_id(side)):
-				_astar.connect_points(_id(cell), _id(side))
+		_update_path_point(cell)
 
 
-func _update_daylight() -> void:
-	var h := GameClock.hour()
-	for i in DAYLIGHT.size() - 1:
-		var a: Array = DAYLIGHT[i]
-		var b: Array = DAYLIGHT[i + 1]
-		if h >= a[0] and h <= b[0]:
-			_daylight.color = (a[1] as Color).lerp(b[1], (h - a[0]) / (b[0] - a[0]))
-			return
+## Adds or removes a hex from pathfinding after its object changed.
+func _update_path_point(cell: Vector2i) -> void:
+	if not _terrain.has(cell):
+		return
+	var id := _id(cell)
+	if is_passable(cell):
+		if not _astar.has_point(id):
+			_astar.add_point(id, cell_to_position(cell))
+		for side in neighbors(cell):
+			if _astar.has_point(_id(side)) and not _astar.are_points_connected(id, _id(side)):
+				_astar.connect_points(id, _id(side))
+	elif _astar.has_point(id):
+		_astar.remove_point(id)
