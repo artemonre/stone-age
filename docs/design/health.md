@@ -63,4 +63,4 @@ Notes:
 
 1. **Time scale**: realistic healing is long (a fracture about 6 weeks). If a Castaway game lasts about 30–60 game days, healing times will need compressing.
 2. **Drain and healing rates**: decided while balancing.
-3. **Actions**: eating, drinking, resting, treating (cleaning, bandaging, splinting...). Rough list to discuss next.
+3. **Actions**: see [actions](actions.md).
