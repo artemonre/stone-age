@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bhhy6vfu8t383"
-path="res://.godot/imported/mountain.png-0faeff66fafb941372a4ba798a7e64b8.ctex"
+uid="uid://cagx4i11iol7f"
+path="res://.godot/imported/cliff_1.png-19d962fd0f203b5b6e1b6c62152461fa.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/placeholder/mountain.png"
-dest_files=["res://.godot/imported/mountain.png-0faeff66fafb941372a4ba798a7e64b8.ctex"]
+source_file="res://art/placeholder/cliff_1.png"
+dest_files=["res://.godot/imported/cliff_1.png-19d962fd0f203b5b6e1b6c62152461fa.ctex"]
 
 [params]
 

@@ -27,12 +27,19 @@ var _task := {}
 var _progress := 0.0
 var _from := Vector2.ZERO
 var _bubble := ActionBubble.new()
+var _bubble_base := Vector2.ZERO
+## The sprite's anchor without any height, and how far up it is drawn right now
+## (raised hexes, rising and falling smoothly on slopes).
+var _anchor := Vector2.ZERO
+var _lift := 0.0
 
 
 func setup(world: World, start: Vector2i) -> void:
 	_world = world
 	cell = start
 	position = world.cell_to_position(cell)
+	_anchor = -offset - Vector2(0, world.height_px(start))
+	_set_lift(world.height_px(start))
 
 
 func _ready() -> void:
@@ -60,6 +67,7 @@ func to_save() -> Dictionary:
 func from_save(data: Dictionary) -> void:
 	cell = Vector2i(data.cell[0], data.cell[1])
 	position = _world.cell_to_position(cell)
+	_set_lift(_world.height_px(cell))
 	body.from_save(data.body)
 	inventory.slots = data.slots
 	inventory.worn = data.worn
@@ -171,7 +179,9 @@ func _on_ticked(minutes: float) -> void:
 		_progress += used
 		left -= used
 		if _task.kind == "walk":
-			position = _from.lerp(_world.cell_to_position(_task.to), _progress / _task.minutes)
+			var t: float = _progress / _task.minutes
+			position = _from.lerp(_world.cell_to_position(_task.to), t)
+			_set_lift(lerpf(_world.height_px(cell), _world.height_px(_task.to), t))
 		elif _bubble.visible:
 			_bubble.progress = _progress / _task.minutes
 		if _progress >= _task.minutes:
@@ -201,8 +211,9 @@ func _start(task: Dictionary) -> bool:
 	if task.kind == "act" and task.minutes >= LONG_ACTION_MINUTES and task.has("bubble"):
 		_bubble.icon = load("res://art/placeholder/icons/%s.png" % task.bubble)
 		# Halfway between the character and the hex being worked on.
-		var to_target := _world.cell_to_position(target) - position
-		_bubble.position = (to_target / 2.0 - Vector2(0, BUBBLE_LIFT)).round()
+		var to_target := _world.surface_position(target) - _world.surface_position(cell)
+		_bubble_base = (to_target / 2.0 - Vector2(0, BUBBLE_LIFT)).round()
+		_set_lift(_lift)
 		_bubble.progress = 0.0
 		_bubble.show()
 	task_changed.emit("Walking" if task.kind == "walk" else task.get("doing", ""))
@@ -216,10 +227,17 @@ func _finish() -> void:
 	if task.kind == "walk":
 		cell = task.to
 		position = _world.cell_to_position(cell)
+		_set_lift(_world.height_px(cell))
 	else:
 		_world.rules.finish(self, task)
 	if _queue.is_empty():
 		task_changed.emit("")
+
+
+func _set_lift(px: float) -> void:
+	_lift = px
+	offset = -_anchor - Vector2(0, roundf(px))
+	_bubble.position = _bubble_base - Vector2(0, roundf(px))
 
 
 func _drain_phone(minutes: float) -> void:

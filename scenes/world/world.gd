@@ -17,14 +17,26 @@ const TERRAIN := {
 	"dirt": Vector2i(4, 0),
 	"stone": Vector2i(5, 0),
 	"fresh_water": Vector2i(6, 0),
-	"mountain": Vector2i(5, 0), # stone underfoot; the peak is drawn on top
 }
-const IMPASSABLE_TERRAIN := ["water", "fresh_water", "mountain"]
-## Mountains are tall terrain: a peak sprite stands on each mountain hex and sorts with
-## trees and characters, so it hides what is behind it.
-const MOUNTAIN_TEXTURE := preload("res://art/placeholder/mountain.png")
-const MOUNTAIN_ANCHOR := Vector2(16, 35)
-## Tall things (mountains, trees) standing in front of the character turn see-through,
+const IMPASSABLE_TERRAIN := ["water", "fresh_water"]
+
+## Heights are in half-levels: 0 ground, 1 a slope, 2 a plateau one level up, and so on.
+## A step of one half-level is walkable; two or more is a cliff wall (mountains).
+const HALF_LEVEL_PX := 6
+const MAX_STEP := 1
+const CLIFFS := [
+	null,
+	preload("res://art/placeholder/cliff_1.png"),
+	preload("res://art/placeholder/cliff_2.png"),
+	preload("res://art/placeholder/cliff_3.png"),
+	preload("res://art/placeholder/cliff_4.png"),
+]
+const TILES_TEXTURE := preload("res://art/placeholder/hex_tiles.png")
+const TILE_SIZE := Vector2i(32, 22)
+## A hex raised at least this many half-levels above its neighbour counts as a mountain.
+const MOUNTAIN_HEIGHT := 2
+
+## Tall things (raised ground, trees) standing in front of the character turn see-through,
 ## so the character is never lost behind them.
 const SEE_THROUGH_ALPHA := 0.45
 const SEE_THROUGH_DEPTH := 40.0
@@ -91,8 +103,10 @@ var _terrain := {}
 var _objects := {}
 var _piles := {}
 var _washups := []
-## Mountains and trees, for turning them see-through.
-var _tall: Array[MapObject] = []
+## Raised ground and trees, for turning them see-through.
+var _tall: Array[Node2D] = []
+## Height of each hex in half-levels (only hexes above the ground are stored).
+var _heights := {}
 var _astar := AStar2D.new()
 
 @onready var _ground: TileMapLayer = $Ground
@@ -112,11 +126,17 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if player == null:
 		return
+	var standing := height_px(player.cell)
 	for t in _tall:
 		if not is_instance_valid(t):
 			continue
 		var d := t.position - player.position
-		var covers := d.y > 0.0 and d.y <= SEE_THROUGH_DEPTH and absf(d.x) <= SEE_THROUGH_WIDTH
+		var raised: float = t.get_meta("raised", 0.0)
+		# Raised ground hides the character only if it is higher than where they stand;
+		# a tree hides them at its own level too.
+		var higher: bool = raised >= standing if t.get_meta("tree", false) else raised > standing
+		var covers: bool = higher and d.y > 0.0 and d.y <= SEE_THROUGH_DEPTH + raised \
+			and absf(d.x) <= SEE_THROUGH_WIDTH
 		t.modulate.a = SEE_THROUGH_ALPHA if covers else 1.0
 
 
@@ -128,6 +148,49 @@ func _draw() -> void:
 
 func cell_to_position(cell: Vector2i) -> Vector2:
 	return _ground.map_to_local(cell)
+
+
+## Height of a hex in half-levels.
+func height(cell: Vector2i) -> int:
+	return _heights.get(cell, 0)
+
+
+## How far a hex is drawn above the ground, in art pixels.
+func height_px(cell: Vector2i) -> float:
+	return height(cell) * HALF_LEVEL_PX
+
+
+## Where things stand on a hex as drawn: raised hexes are drawn higher.
+func surface_position(cell: Vector2i) -> Vector2:
+	return cell_to_position(cell) - Vector2(0, height_px(cell))
+
+
+## Whether one can step between two neighbouring hexes (not up or down a cliff).
+func can_step(a: Vector2i, b: Vector2i) -> bool:
+	return absi(height(a) - height(b)) <= MAX_STEP
+
+
+## The hex under a point on screen, taking raised hexes into account: the front-most
+## hex whose drawn (raised) outline contains the point.
+func pick_cell(pos: Vector2) -> Vector2i:
+	var best := position_to_cell(pos)
+	var best_y := -INF
+	var candidates := {}
+	for k in range(0, 9):
+		var c := position_to_cell(pos + Vector2(0, k * HALF_LEVEL_PX))
+		candidates[c] = true
+		for side in neighbors(c):
+			candidates[side] = true
+	for c: Vector2i in candidates:
+		if not _terrain.has(c):
+			continue
+		var local := pos - surface_position(c)
+		if absf(local.y) <= 8.0 and absf(local.x) <= 16.0 - absf(local.y):
+			var y := cell_to_position(c).y
+			if y > best_y:
+				best_y = y
+				best = c
+	return best
 
 
 func position_to_cell(pos: Vector2) -> Vector2i:
@@ -148,9 +211,9 @@ func neighbors(cell: Vector2i) -> Array[Vector2i]:
 	return _ground.get_surrounding_cells(cell)
 
 
-## The same hex or a neighbouring one.
+## The same hex or a neighbouring one that can be reached (not across a cliff).
 func is_near(a: Vector2i, b: Vector2i) -> bool:
-	return a == b or b in neighbors(a)
+	return a == b or (b in neighbors(a) and can_step(a, b))
 
 
 func terrain_at(cell: Vector2i) -> String:
@@ -186,13 +249,18 @@ func shelter_at(cell: Vector2i) -> MapObject:
 	return obj if obj and obj.type == "lean_to" else null
 
 
-## A lean-to leans on a tree or a mountain next to it.
+## A lean-to leans on a tree or a mountain (a cliff wall rising next to it).
 func has_shelter_support(cell: Vector2i) -> bool:
 	for c in neighbors(cell):
 		var obj := object_at(c)
-		if (obj and obj.type == "tree") or terrain_at(c) == "mountain":
+		if (obj and obj.type == "tree") or height(c) - height(cell) >= MOUNTAIN_HEIGHT:
 			return true
 	return false
+
+
+## On a mountain: raised at least a full level above the ground.
+func is_mountain(cell: Vector2i) -> bool:
+	return height(cell) >= MOUNTAIN_HEIGHT
 
 
 func lit_fire_near(cell: Vector2i) -> MapObject:
@@ -219,19 +287,22 @@ func describe(cell: Vector2i) -> String:
 	elif key.is_empty() and pile_at(cell):
 		key = "pile"
 	var text := key.replace("_", " ")
-	return text.left(1).to_upper() + text.substr(1)
+	text = text.left(1).to_upper() + text.substr(1)
+	if is_mountain(cell):
+		return "Mountain  ·  " + text.to_lower()
+	if height(cell) > 0:
+		return "Slope  ·  " + text.to_lower()
+	return text
 
 
 ## How far above the hex centre the thing on it reaches, in art pixels.
 func object_height(cell: Vector2i) -> float:
-	if terrain_at(cell) == "mountain":
-		return MOUNTAIN_ANCHOR.y
 	var obj := object_at(cell)
-	return OBJECTS[obj.type].anchor.y if obj else 8.0
+	return (OBJECTS[obj.type].anchor.y if obj else 8.0) + height_px(cell)
 
 
 func show_marker(cell: Vector2i) -> void:
-	_marker.position = cell_to_position(cell)
+	_marker.position = surface_position(cell)
 	_marker.show()
 
 
@@ -525,6 +596,12 @@ func save_state() -> Dictionary:
 func _load_map(path: String, saved: Dictionary) -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	water_risk = float(data.get("water_risk", water_risk))
+	var heights: Array = data.get("heights", [])
+	for y in heights.size():
+		var row: String = heights[y]
+		for x in row.length():
+			if int(row[x]) > 0:
+				_heights[Vector2i(x, y)] = int(row[x])
 	var legend: Dictionary = data.legend
 	var rows: Array = data.terrain
 	for y in rows.size():
@@ -533,8 +610,8 @@ func _load_map(path: String, saved: Dictionary) -> void:
 			var cell := Vector2i(x, y)
 			_terrain[cell] = legend[row[x]]
 			_ground.set_cell(cell, 0, TERRAIN[_terrain[cell]])
-			if _terrain[cell] == "mountain":
-				_add_peak(cell)
+			if height(cell) > 0:
+				_add_raised_hex(cell)
 	if not saved.is_empty():
 		_restore(saved)
 		return
@@ -555,15 +632,25 @@ func _load_map(path: String, saved: Dictionary) -> void:
 	_washups = data.get("washups", [])
 
 
-func _add_peak(cell: Vector2i) -> void:
-	var peak := MapObject.new()
-	peak.type = "mountain"
-	peak.texture = MOUNTAIN_TEXTURE
-	peak.centered = false
-	peak.offset = -MOUNTAIN_ANCHOR
-	peak.position = cell_to_position(cell)
-	_things.add_child(peak)
-	_tall.append(peak)
+## A raised hex: its tile lifted up, with a rock wall under it down to the ground. It sorts
+## by its ground position, so it hides what is behind it and is hidden by what is in front.
+func _add_raised_hex(cell: Vector2i) -> void:
+	var raised := Node2D.new()
+	raised.position = cell_to_position(cell)
+	raised.set_meta("raised", height_px(cell))
+	var wall := Sprite2D.new()
+	wall.texture = CLIFFS[mini(height(cell), CLIFFS.size() - 1)]
+	wall.centered = false
+	wall.offset = Vector2(-16, -(8 + height_px(cell)))
+	raised.add_child(wall)
+	var top := Sprite2D.new()
+	top.texture = TILES_TEXTURE
+	top.region_enabled = true
+	top.region_rect = Rect2(Vector2(TERRAIN[_terrain[cell]] * TILE_SIZE), Vector2(TILE_SIZE))
+	top.position = Vector2(0, -height_px(cell))
+	raised.add_child(top)
+	_things.add_child(raised)
+	_tall.append(raised)
 
 
 func _restore(saved: Dictionary) -> void:
@@ -607,12 +694,14 @@ func _spawn(type: String, cell: Vector2i) -> MapObject:
 		var def: Dictionary = OBJECTS[type]
 		sprite.texture = def.texture
 		sprite.hframes = def.get("frames", 1)
-		sprite.offset = -def.anchor
+		sprite.offset = -def.anchor - Vector2(0, height_px(cell))
 		if def.has("storage"):
 			sprite.storage = Storage.new(def.storage)
 			sprite.storage.changed.connect(storage_changed.emit)
 	_things.add_child(sprite)
 	if type == "tree":
+		sprite.set_meta("tree", true)
+		sprite.set_meta("raised", height_px(cell))
 		_tall.append(sprite)
 	if sprite is Character:
 		sprite.setup(self, cell)
@@ -651,14 +740,15 @@ func _update_pile_look(cell: Vector2i) -> void:
 		look = "logs"
 	elif pile.storage.stacks.all(func(s: Dictionary) -> bool: return Data.item(s.id).get("debris", false)):
 		look = "debris"
-	pile.set_look(PILE_LOOKS[look][0], 1, PILE_LOOKS[look][1])
+	pile.set_look(PILE_LOOKS[look][0], 1, PILE_LOOKS[look][1] + Vector2(0, height_px(cell)))
 
 
 func _update_fire_look(obj: MapObject) -> void:
+	var lift := Vector2(0, height_px(position_to_cell(obj.position)))
 	if obj.fuel > 0.0:
-		obj.set_look(FIRE_TEXTURE, 2, FIRE_ANCHOR)
+		obj.set_look(FIRE_TEXTURE, 2, FIRE_ANCHOR + lift)
 	else:
-		obj.set_look(OBJECTS.fireplace.texture, 1, OBJECTS.fireplace.anchor)
+		obj.set_look(OBJECTS.fireplace.texture, 1, OBJECTS.fireplace.anchor + lift)
 
 
 func _build_paths() -> void:
@@ -675,7 +765,8 @@ func _update_path_point(cell: Vector2i) -> void:
 		if not _astar.has_point(id):
 			_astar.add_point(id, cell_to_position(cell))
 		for side in neighbors(cell):
-			if _astar.has_point(_id(side)) and not _astar.are_points_connected(id, _id(side)):
+			if _astar.has_point(_id(side)) and can_step(cell, side) \
+					and not _astar.are_points_connected(id, _id(side)):
 				_astar.connect_points(id, _id(side))
 	elif _astar.has_point(id):
 		_astar.remove_point(id)
