@@ -27,7 +27,7 @@ The roadmap is milestone-based and has no dates. Each milestone ends with a play
 
 ---
 
-## M0: Foundation
+## M0: Foundation ✅
 - [x] Git repository and GitHub remote
 - [x] Godot 4 project with a portrait, pixel-perfect viewport setup
 - [x] Android export working: an empty project runs on a real phone
