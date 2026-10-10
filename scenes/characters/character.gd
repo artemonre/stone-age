@@ -9,8 +9,8 @@ signal stats_changed
 const WALK_MINUTES := 10.0
 ## Actions at least this long (game minutes) show a thought bubble and fast-forward real-time.
 const LONG_ACTION_MINUTES := 30.0
-## Where the thought bubble sits, relative to the hex the character stands on.
-const BUBBLE_OFFSET := Vector2(4, -13)
+## How high the thought bubble floats above the line between the character and its target.
+const BUBBLE_LIFT := 12.0
 ## Water goes from full to empty in about 3 days (the "rule of threes").
 const WATER_PER_MINUTE := 100.0 / (3 * 1440.0)
 
@@ -34,7 +34,6 @@ func setup(world: World, start: Vector2i) -> void:
 
 func _ready() -> void:
 	super()
-	_bubble.position = BUBBLE_OFFSET
 	_bubble.z_index = 10
 	_bubble.hide()
 	add_child(_bubble)
@@ -98,6 +97,9 @@ func _start(task: Dictionary) -> void:
 		flip_h = dx < 0
 	if task.kind == "act" and task.minutes >= LONG_ACTION_MINUTES and task.has("icon"):
 		_bubble.icon = load("res://art/placeholder/icons/%s.png" % task.icon)
+		# Halfway between the character and the hex being worked on.
+		var to_target := _world.cell_to_position(target) - position
+		_bubble.position = (to_target / 2.0 - Vector2(0, BUBBLE_LIFT)).round()
 		_bubble.progress = 0.0
 		_bubble.show()
 	task_changed.emit("Walking" if task.kind == "walk" else task.doing)

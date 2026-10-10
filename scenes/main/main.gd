@@ -10,8 +10,10 @@ const DEFAULT_HEXES_ACROSS := 8
 const HEX_STEP_X := 24 # horizontal distance between hex columns, in art pixels
 ## How far (in screen pixels) a press may move and still count as a tap.
 const TAP_SLOP := 24.0
-## How much the finger distance must change for a pinch to zoom one step.
+## How much the finger distance must change for a pinch to zoom.
 const PINCH_STEP := 1.25
+## Zoom levels changed by one pinch (or one mouse-wheel notch).
+const ZOOM_STEP := 2
 
 var _zoom := 4
 var _pressed := false
@@ -73,17 +75,17 @@ func _on_touch(event: InputEventScreenTouch) -> void:
 			_multi_touch = false
 
 
-## One pinch zooms at most one step, however far the fingers move.
+## One pinch zooms at most once, however far the fingers move.
 func _on_finger_drag(event: InputEventScreenDrag) -> void:
 	_touches[event.index] = event.position
 	if _touches.size() != 2 or _pinch_done or _pinch_start <= 0.0:
 		return
 	var ratio := _finger_distance() / _pinch_start
 	if ratio > PINCH_STEP:
-		_set_zoom(_zoom + 1)
+		_set_zoom(_zoom + ZOOM_STEP)
 		_pinch_done = true
 	elif ratio < 1.0 / PINCH_STEP:
-		_set_zoom(_zoom - 1)
+		_set_zoom(_zoom - ZOOM_STEP)
 		_pinch_done = true
 
 
@@ -92,9 +94,9 @@ func _on_mouse_button(event: InputEventMouseButton) -> void:
 		return
 	match event.button_index:
 		MOUSE_BUTTON_WHEEL_UP:
-			_set_zoom(_zoom + 1)
+			_set_zoom(_zoom + ZOOM_STEP)
 		MOUSE_BUTTON_WHEEL_DOWN:
-			_set_zoom(_zoom - 1)
+			_set_zoom(_zoom - ZOOM_STEP)
 		MOUSE_BUTTON_LEFT:
 			if event.pressed:
 				_pressed = true

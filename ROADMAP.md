@@ -38,11 +38,12 @@ The roadmap is milestone-based and has no dates. Each milestone ends with a play
 
 ## M1: Hex prototype and time model
 - [x] Squashed flat-top hex map rendered from data
-- [x] Camera: drag to pan, pinch to zoom one integer step per pinch (the zoom is the pixel scale; the default shows about 8 hexes across). The mouse wheel zooms on desktop
+- [x] Camera: drag to pan, pinch to zoom two integer steps per pinch (the zoom is the pixel scale; the default shows about 8 hexes across). The mouse wheel zooms on desktop
 - [x] Tap a hex to walk there, with pathfinding around blocked hexes
 - [x] Action menu when tapping a hex that offers actions (tree: gather branches or chop it down; fresh water: drink or fill a bottle). Actions can need items and remove objects
-- [x] The menu floats above the hex (below it near the top of the screen); each button shows the tool icon (a hand for bare hands) above its text
-- [x] Thought bubble above the character during long actions, with the action's icon and a progress bar
+- [x] The menu floats above the hex (below it near the top of the screen) as a full-width row of equal buttons; each shows the tool icon (a hand for bare hands) above its text
+- [x] HUD sized in dp (screen dpi / 160), like an Android app; the world keeps its whole-number pixel zoom
+- [x] Thought bubble between the character and the hex it works on during long actions, with the action's icon and a progress bar
 - [x] Game clock plus the action-time model: walking costs time, and the world advances only during actions
 - [x] Two test actions: gather wood, drink water (fresh water only, not the sea)
 - [x] Simple day/night tint driven by the clock

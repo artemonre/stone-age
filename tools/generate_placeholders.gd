@@ -310,23 +310,22 @@ func _icon_image(rows: Array) -> Image:
 	return img
 
 
-## Thought bubble, 16x17: a 16x14 rounded body with a two-dot tail below it.
+## Thought bubble, 20x20: a 20x17 rounded body (icon, then progress bar) with a two-dot tail.
 func _bubble() -> Image:
-	var img := Image.create(16, 17, false, Image.FORMAT_RGBA8)
+	var img := Image.create(20, 20, false, Image.FORMAT_RGBA8)
 	var fill := Color("f4f1e8")
 	var line := Color("3a3a3a")
-	_px(img, 2, 0, line, 12)
-	_px(img, 2, 13, line, 12)
-	_px(img, 0, 2, line, 1, 10)
-	_px(img, 15, 2, line, 1, 10)
-	_px(img, 1, 1, line)
-	_px(img, 14, 1, line)
-	_px(img, 1, 12, line)
-	_px(img, 14, 12, line)
-	_px(img, 2, 1, fill, 12, 12)
-	_px(img, 1, 2, fill, 14, 10)
-	_px(img, 5, 14, line, 2, 2)
-	_px(img, 3, 16, line)
+	_px(img, 3, 0, line, 14)
+	_px(img, 3, 16, line, 14)
+	_px(img, 0, 3, line, 1, 11)
+	_px(img, 19, 3, line, 1, 11)
+	for c in [[1, 2], [2, 1], [17, 1], [18, 2], [1, 14], [2, 15], [17, 15], [18, 14]]:
+		_px(img, c[0], c[1], line)
+	_px(img, 3, 1, fill, 14, 15)
+	_px(img, 2, 2, fill, 16, 13)
+	_px(img, 1, 3, fill, 18, 11)
+	_px(img, 8, 17, line, 2, 2)
+	_px(img, 7, 19, line)
 	return img
 
 
