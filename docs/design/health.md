@@ -20,6 +20,7 @@ Four needs drain over time. Each has its own time scale, following the "rule of 
 
 - **Health** decides life and death. Need states and conditions damage it.
 - **Rest heals health**, but only when the other needs are fine and **no condition is active**.
+- **Where you rest matters**: resting next to a tree recovers faster, in the shelter even faster.
 
 ## Conditions
 

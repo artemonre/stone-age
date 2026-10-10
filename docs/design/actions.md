@@ -12,7 +12,7 @@ Actions are data ([data/actions.json](../../data/actions.json)): each has a time
 | Drink from a source | Fresh water. Seawater is possible but makes dehydration worse | **M2** |
 | Fill a container | | **M2** |
 | Drink from a container | | **M2** |
-| Boil water | Container + fire; containers differ in heat resistance ([water](water.md)) | **M2** |
+| Boil water | A **metal container** + fire (the player gets a few metal containers). Other containers later ([water](water.md)) | **M2** |
 | Collect rainwater | A container left out in the rain, or a leaf funnel | M4 (weather) |
 | Open a coconut and drink | | M4 (world) |
 
@@ -28,7 +28,7 @@ Actions are data ([data/actions.json](../../data/actions.json)): each has a time
 ## Body temperature
 | Action | Notes | When |
 |---|---|---|
-| Rest | One action; the place matters: shade (a tree, the shelter) cools down, the open beach at noon doesn't | **M2** (shared with Rest below) |
+| Rest | See Rest below | **M2** |
 | Cool off in water | Risky: venomous creatures | M4 (world) |
 | Warm up by a fire | | **M2** |
 | Dry clothes by a fire | | M4 (weather) |
@@ -37,7 +37,7 @@ Actions are data ([data/actions.json](../../data/actions.json)): each has a time
 | Action | Notes | When |
 |---|---|---|
 | Sleep | Anywhere; better in a shelter, worse on wet ground | **M2** |
-| Rest | Shorter, no sleep; also cools down in shade | **M2** |
+| Rest | Recover. Faster next to a tree, even faster in the shelter | **M2** |
 
 ## Treatment
 | Action | Notes | When |
@@ -51,11 +51,34 @@ Actions are data ([data/actions.json](../../data/actions.json)): each has a time
 ## Fire
 | Action | Notes | When |
 |---|---|---|
-| Light a fire | The crash lighter at first; friction methods later | **M2** |
+| Gather tinder | Dry grass or coconut husk fibre. Must stay dry | **M2** |
+| Build a fireplace | A ring of stones, built once on a hex | **M2** |
+| Light a fire | **Friction only** (no lighter: none on the plane). Needs 2 dry branches + tinder at a fireplace. **Chance-based**: better with dry materials, worse when tired; each attempt costs a lot of rest; practice helps | **M2** |
 | Feed the fire | | **M2** |
+| Bow drill | Much easier friction fire; needs cordage | M3 (discovery) |
 | Make a signal fire | The bold rescue | M5 |
+
+## Fire
+
+There is no lighter: the castaway has to work out how fire is made. The first fire is a real milestone.
+
+- **The Pacific method is the fire plough**: a hardwood stick rubbed hard along a groove in a softer dry board until the dust smoulders. The hand drill (spinning a stick between the palms) and later the **bow drill** (needs cord, much easier) are the others.
+- It is **hard**, harder in humid air, and needs **dead, dry wood** that wasn't lying on wet ground.
+- The tiny ember needs **tinder** to become a flame.
+- **Fireplace stones** keep the fire safe and out of the wind. Codex fact: wet or porous stones (from a stream) can crack or burst when heated, because the water inside turns to steam.
+
+### Tinder and grass
+
+Grass is worth gathering beyond fire:
+- **Tinder** (M2). On the island the best tinder is **coconut husk fibre** (coir).
+- **Bedding**: better sleep off the cold, wet ground (later).
+- **Thatch** for the shelter roof (palm fronds even better) (later).
+- **Cordage**: twisted fibres become string, leading to bundles, net bags, splints, the bow drill and the raft (M3).
+- **Smoke**: green grass and leaves on a fire make thick white smoke, a signal (M5).
+
+Tinder must be **dry**: after rain, tinder left in the open is useless; the shelter keeps it dry.
 
 ## Open questions
 
 1. Is the M2 set right?
-2. Where shade comes from: trees and the shelter only, or also rocks and the time of day?
+2. Fire numbers: base success chance, rest cost per attempt, how much practice helps (balancing).

@@ -7,6 +7,7 @@ Water is the most urgent need (about 3 days without it) and the main real cause 
 ## Decided
 
 - **Boiling is available from day one in Castaway.** A modern person knows that boiling makes water safe; the only question is what to boil it in.
+- **At first, boiling works only in a metal container.** The player gets a few metal containers from the crash. The other containers in the table below come later.
 - **Liquids always need a container** ([inventory](inventory.md)).
 - **Containers have contents, known or unknown**: *fresh water*, *seawater*, *boiled water*... Water from a source the player hasn't tested is **unknown** and may cause stomach illness ([health](health.md)).
 - **Boiled or sun-treated water is safe.**
