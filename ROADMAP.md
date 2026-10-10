@@ -66,11 +66,9 @@ Built except shelter, death and save/load, which were left out on purpose and ar
 - [x] Needs and health always on screen, condition icons next to health
 - [x] Character window: **Body** tab (body figure with worn items and injuries; slots head, body, body second layer, legs, feet, wrist) and **Inventory** tab ([design](docs/design/inventory.md))
 - [x] Inventory: sizes tiny / small / medium / large / very large; one item per hand or an armful in both hands; pockets from the jeans; dragged slot; storage on hexes (piles, the crate, the suitcase), tools moving into a hand, decay of materials ([design](docs/design/inventory.md))
-- [ ] Carriers (bags, baskets): come with discoveries in M3
 - [x] Water: containers with known or unknown contents; boiling in metal containers from day one ([design](docs/design/water.md))
-- [ ] Other containers on the fire and solar disinfection: later
+- [ ] Solar disinfection (a clear bottle in the sun)
 - [x] Actions with time costs and requirements: gather stones and tinder, build a fireplace, friction fire (chance-based, practice helps), feed the fire, boil, cook, warm up, rest, sleep, clean and bandage wounds, eat, drink, drag ([design](docs/design/actions.md))
-- [ ] Chopping a tree needs a cutting tool: comes with tools in M3 (for now chopping needs nothing)
 - [x] Fire: make it, feed it (branches or firewood split from logs), it burns out (faster in rain)
 - [x] The hidden sunlight fire with the glasses
 - [ ] Shelter v1 (lean-to)
@@ -90,6 +88,9 @@ Built except shelter, death and save/load, which were left out on purpose and ar
 - [ ] Codex screen with real-world entries
 - [ ] Crafting and building UI
 - [ ] Interruptible actions (an event stops a long action and holds the clock; the event popup already exists)
+- [ ] Carriers: bags and baskets as discoveries (leaf bundle, woven palm-frond basket, net bag), adding slots ([design](docs/design/inventory.md))
+- [ ] Other containers on the fire: plastic bottle over embers, bamboo, coconut shell, stone boiling ([design](docs/design/water.md))
+- [ ] Tools: cutting tools (sharp stone, aluminium blade, stone axe) and tool requirements (chopping and splitting need one), tools wearing out
 
 **Done when:** the first five or six discoveries can be made in sequence, each with a codex entry.
 
