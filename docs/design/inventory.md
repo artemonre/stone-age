@@ -31,7 +31,9 @@ Before sewing, Stone Age people carried little and owned little: everything had 
 - **Liquids always need a container.**
 - **Things stay where they are made.** A chopped tree becomes a **pile of logs on its hex**; the character carries them from there.
 - **Storage in the world.** Items can be dropped on the ground or stored in a cache or shelter. **Tapping the character** opens the action menu too (drop, store, eat, drink) and the character window.
-- **Crafting uses everything at hand**: all of the character's slots (hands, pockets, bags) plus storage within reach (piles, the crate, the suitcase on the same hex or a neighbouring one).
+- **Crafting uses everything at hand**: all of the character's slots (hands, pockets, bags) plus what lies or is stored on the character's **own hex** and on the **hex the action is done to**. Not the other hexes around.
+- **Putting things down on a hex with storage** (the lean-to, the crate, the suitcase) puts them **inside** it; only what doesn't fit lands on the ground beside it.
+- **Containers** in a stack: filling and boiling handle all of them; drinking or cleaning a wound uses one, and the others keep their water.
 - **Using things straight from storage**: items in the crate, the suitcase or a pile can be eaten, drunk or put on directly; they are taken into the hands first. Tools for an action (an empty can, a container of water) are also taken from storage within reach.
 - **Taking into busy hands**: whatever the hands hold moves to the pockets (or a bag) if there is room; if not, nothing changes and the player is told there is no room. Taking something to **drag** while already dragging lets the old thing go on the ground (the suitcase stands up again as a cache).
 - **Stacking**: small things stack within a slot. Numbers are decided while balancing.

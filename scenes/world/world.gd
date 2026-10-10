@@ -416,10 +416,16 @@ func remove_object(cell: Vector2i) -> void:
 	_update_path_point(cell)
 
 
-## Puts items on the ground; they join the pile on that hex.
+## Puts items down on a hex: into the storage standing there (the lean-to, the crate...) if
+## there is one and they fit, otherwise on the ground, where they join the pile.
 func drop(cell: Vector2i, item: Dictionary) -> void:
 	if item.is_empty() or item.count <= 0:
 		return
+	var obj := object_at(cell)
+	if obj and obj.storage:
+		item = obj.storage.add(item)
+		if item.count <= 0:
+			return
 	var pile := pile_at(cell)
 	if pile == null:
 		pile = _spawn("pile", cell)
@@ -515,9 +521,9 @@ func _wear_shelters(minutes: float) -> void:
 				message.emit("The bedding in the lean-to is worn out.")
 		if obj.durability <= 0.0:
 			var cell := position_to_cell(obj.position)
-			for s in obj.storage.stacks:
-				drop(cell, s)
+			var contents := obj.storage.stacks.duplicate()
 			remove_object(cell)
+			drop_all(cell, contents)
 			message.emit("The lean-to collapsed.")
 
 
@@ -749,6 +755,17 @@ func _restore(saved: Dictionary) -> void:
 		for i in mini(p.items.size(), pile_at(cell).storage.stacks.size()):
 			pile_at(cell).storage.stacks[i].age = float(p.items[i].get("age", 0.0))
 	_washups = saved.get("washups", [])
+	# Older saves could have a pile hidden under a storage object: move it inside.
+	for cell: Vector2i in _piles.keys():
+		var obj := object_at(cell)
+		if obj and obj.storage:
+			var stacks: Array = _piles[cell].storage.stacks.duplicate()
+			_piles[cell].storage.stacks.clear()
+			for s: Dictionary in stacks:
+				var left := obj.storage.add(s)
+				if left.count > 0:
+					_piles[cell].storage.stacks.append(left)
+			_piles[cell].storage.prune()
 	var p: Dictionary = saved.player
 	_spawn("castaway", Vector2i(p.cell[0], p.cell[1]))
 	player.from_save(p)

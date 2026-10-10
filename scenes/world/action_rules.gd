@@ -226,10 +226,11 @@ func finish(ch: Character, task: Dictionary) -> void:
 		"drink_source":
 			_drink(ch, task.water, 25.0)
 		"fill":
-			var entry := ch.inventory.find(is_empty_container)
-			if not entry.is_empty():
-				entry.stack.data.water = task.water
-				ch.inventory.changed.emit()
+			# Every empty container carried gets filled.
+			for entry: Dictionary in ch.inventory.entries():
+				if is_empty_container(entry.stack):
+					entry.stack.data.water = task.water
+			ch.inventory.changed.emit()
 		"open_window":
 			world.window_requested.emit(task.target)
 		"drag_object":
@@ -276,14 +277,16 @@ func finish(ch: Character, task: Dictionary) -> void:
 					s.data.erase(key)
 			ch.inventory.changed.emit()
 		"boil":
-			var entry := ch.inventory.find(is_boilable)
-			if not entry.is_empty():
-				if entry.stack.data.water == "sea":
-					world.message.emit("Boiling doesn't take the salt out.")
-				else:
-					entry.stack.data.water = "boiled"
-					world.message.emit("Boiled water: safe to drink.")
-				ch.inventory.changed.emit()
+			# Every can with water goes on the fire together.
+			var salty := false
+			for entry: Dictionary in ch.inventory.entries():
+				if is_boilable(entry.stack):
+					if entry.stack.data.water == "sea":
+						salty = true
+					else:
+						entry.stack.data.water = "boiled"
+			world.message.emit("Boiling doesn't take the salt out." if salty else "Boiled water: safe to drink.")
+			ch.inventory.changed.emit()
 		"cook":
 			var raw := _raw_food(ch, task.target)
 			if not raw.is_empty() and _consume(ch, task.target, raw, 1):
@@ -378,12 +381,11 @@ func _option(id: String, label: String, icon: String, enabled := true, reason :=
 	return {id = id, label = label, tool = icon, enabled = enabled, reason = reason}
 
 
-## Storage within reach: piles, the crate, the suitcase on the character's hex,
-## the hexes next to it, and the target hex.
+## Storage at hand: piles and storage (the crate, the suitcase, the lean-to) on the
+## character's own hex and on the hex the action is done to. Not the other hexes around.
 func _storages_at_hand(ch: Character, cell: Vector2i) -> Array[Storage]:
 	var result: Array[Storage] = []
 	var cells: Array[Vector2i] = [ch.cell, cell]
-	cells.append_array(world.neighbors(ch.cell))
 	for c in cells:
 		var obj := world.object_at(c)
 		var pile := world.pile_at(c)
@@ -425,7 +427,7 @@ func _consume(ch: Character, cell: Vector2i, id: String, amount: int, filter := 
 ## Takes up to `amount` from a stack in storage into the hands, making room as needed.
 ## Returns the stack now carried, or {} if there was no room.
 func _take_from_storage(ch: Character, sel: Dictionary, amount: int) -> Dictionary:
-	var storage := world.storage_at(sel.cell)
+	var storage: Storage = sel.get("storage", world.storage_at(sel.cell))
 	if storage == null or sel.index >= storage.stacks.size():
 		return {}
 	var item := storage.take_at(sel.index, amount)
@@ -528,8 +530,7 @@ func _drink_item(ch: Character, stack: Dictionary) -> void:
 			_give(ch, Data.stack(def.becomes))
 		return
 	_drink(ch, stack.data.water, float(def.capacity))
-	stack.data.water = ""
-	ch.inventory.changed.emit()
+	_empty_one(ch, stack)
 
 
 func _clean_wound(ch: Character) -> void:
@@ -537,12 +538,25 @@ func _clean_wound(ch: Character) -> void:
 	if entry.is_empty():
 		return
 	var water: String = entry.stack.data.water
-	entry.stack.data.water = ""
+	_empty_one(ch, entry.stack)
 	for c in ch.body.wounds("cleaned"):
 		c.cleaned = true
 	ch.inventory.changed.emit()
 	ch.body.conditions_changed.emit()
 	world.message.emit("Seawater stings, but the wound is clean." if water == "sea" else "The wound is clean.")
+
+
+## Empties one container of a stack: the others keep their water.
+func _empty_one(ch: Character, stack: Dictionary) -> void:
+	if int(stack.count) > 1:
+		stack.count -= 1
+		ch.inventory.normalize() # an armful of one goes back to one hand
+		var empty := Data.stack(stack.id, 1, stack.data)
+		empty.data.erase("water")
+		_give(ch, empty)
+	else:
+		stack.data.erase("water")
+	ch.inventory.changed.emit()
 
 
 func _bandage(ch: Character, cell: Vector2i) -> void:

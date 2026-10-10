@@ -295,24 +295,29 @@ func _build_inventory() -> void:
 	if _character.cell != _cell:
 		places.append(_character.cell)
 	for place in places:
-		var storage := _world.storage_at(place)
-		if storage == null:
-			continue
+		# A hex can have a storage (the lean-to...) and, if it overflowed, a pile beside it.
 		var obj := _world.object_at(place)
-		var name := _world.describe(place) if obj and obj.storage == storage else "On the ground"
-		if storage.limits.is_empty():
-			# The ground has no limits: just what lies there.
-			_content.add_child(_title(name if not storage.is_empty() else name + "  (nothing)"))
-			var grid := _cell_grid()
-			for i in storage.stacks.size():
-				grid.add_child(_slot_button(storage.stacks[i], _storage_sel(storage, i, place)))
-			continue
-		_content.add_child(_title(name))
-		var big := int(storage.limits.get("big", 0))
-		if big > 0:
-			_storage_cells("Big", storage, place, "big", big)
-		_storage_cells("Small and medium", storage, place, "items", int(storage.limits.get("items", 0)))
-		_storage_cells("Tiny", storage, place, "", -1)
+		var pile := _world.pile_at(place)
+		for storage: Storage in [obj.storage if obj else null, pile.storage if pile else null]:
+			if storage:
+				_build_storage(place, storage, obj != null and obj.storage == storage)
+
+
+func _build_storage(place: Vector2i, storage: Storage, is_object: bool) -> void:
+	var name := _world.describe(place) if is_object else "On the ground"
+	if storage.limits.is_empty():
+		# The ground has no limits: just what lies there.
+		_content.add_child(_title(name if not storage.is_empty() else name + "  (nothing)"))
+		var grid := _cell_grid()
+		for i in storage.stacks.size():
+			grid.add_child(_slot_button(storage.stacks[i], _storage_sel(storage, i, place)))
+		return
+	_content.add_child(_title(name))
+	var big := int(storage.limits.get("big", 0))
+	if big > 0:
+		_storage_cells("Big", storage, place, "big", big)
+	_storage_cells("Small and medium", storage, place, "items", int(storage.limits.get("items", 0)))
+	_storage_cells("Tiny", storage, place, "", -1)
 
 
 ## One row of storage cells for a size class: one cell per stack, empty cells for the free
@@ -332,7 +337,7 @@ func _storage_cells(label: String, storage: Storage, place: Vector2i, kind: Stri
 
 
 func _storage_sel(storage: Storage, index: int, place: Vector2i) -> Dictionary:
-	return {where = "storage", index = index, stack = storage.stacks[index], cell = place}
+	return {where = "storage", index = index, stack = storage.stacks[index], cell = place, storage = storage}
 
 
 ## A grid of cells as wide as the window allows.
@@ -423,7 +428,7 @@ func _selection_valid() -> bool:
 		"worn":
 			return is_same(_character.inventory.worn.get(s.slot), s.stack)
 		"storage":
-			var storage := _world.storage_at(s.cell)
+			var storage: Storage = s.get("storage", _world.storage_at(s.cell))
 			return storage != null and s.index < storage.stacks.size() and is_same(storage.stacks[s.index], s.stack)
 	return false
 
