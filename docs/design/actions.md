@@ -58,7 +58,7 @@ Actions are data ([data/actions.json](../../data/actions.json)): each has a time
 | Bow drill | Much easier friction fire; needs cordage | M3 (discovery) |
 | Make a signal fire | The bold rescue | M5 |
 
-## Fire
+## Making fire
 
 There is no lighter: the castaway has to work out how fire is made. The first fire is a real milestone.
 
