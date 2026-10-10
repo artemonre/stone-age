@@ -21,7 +21,9 @@ The map file has a `heights` grid next to the terrain grid, one digit per hex in
 
 ## Art
 
-The cliff tile and its face are placeholder drawings. Real art needs cliff tiles for the directions the face can look (autotiling by which neighbours are lower), plus corners, and mountain-core tiles for big ranges.
+Cliff hexes are pixel art generated per hex from which sides look down: a rough rock top with boulders, rock walls with strata hanging below the sides whose lower neighbour is in front, a dark edge where the cliff drops away behind, light from the upper left like the trees. The plateau gets the same rock, smoother and lighter, so the mountain reads as one raised mass while walkable and impassable hexes stay distinct.
+
+These are still placeholder drawings. Real art needs cliff tiles for the directions the face can look (autotiling by which neighbours are lower), plus corners, and mountain-core tiles for big ranges.
 
 ## Later
 

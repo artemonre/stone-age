@@ -28,6 +28,12 @@ Status: **M2 (survival core)**, design discussion.
 
 Run these from the project folder. `godot` means the Godot console executable.
 
+Regenerate the island map (`data/maps/island.json`; the same seed gives the same island):
+
+```bash
+python tools/generate_island.py
+```
+
 Regenerate the placeholder art:
 
 ```bash

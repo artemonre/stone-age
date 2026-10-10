@@ -3,7 +3,7 @@ extends Node
 ## so later versions of the game can convert old saves (see the roadmap principles).
 
 const PATH := "user://save.json"
-const VERSION := 1
+const VERSION := 2
 
 
 func has_save() -> bool:

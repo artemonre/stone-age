@@ -96,7 +96,7 @@ Built. Numbers are first guesses, to be tuned while playing.
 **Done when:** the first five or six discoveries can be made in sequence, each with a codex entry.
 
 ## M4: World and dangers
-- [ ] 🔶 **Handmade or procedural island, and its size**
+- [ ] 🔶 **Handmade or procedural island, and its size**. For now: a generated island (23 × 40 hexes, `tools/generate_island.py`) with the crash site in the south-west, a mountain in the north-east and one spring behind it
 - [ ] Tropical biomes and terrain on hexes (jungle, beach, reef and lagoon, rocks, stream, clay)
 - [x] Mountains: plateaus ringed by cliff hexes (impassable rock with a face towards the lower side), slopes to walk up; stones at cliffs ([design](docs/design/heights.md))
 - [ ] Resource regrowth and depletion

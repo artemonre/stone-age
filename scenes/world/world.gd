@@ -83,7 +83,7 @@ const DAYLIGHT := [
 	[24.0, Color(0.32, 0.36, 0.58)],
 ]
 
-@export_file("*.json") var map_path := "res://data/maps/test_island.json"
+@export_file("*.json") var map_path := "res://data/maps/island.json"
 
 var player: Character
 var rules := ActionRules.new(self)
@@ -237,6 +237,15 @@ func cliff_sides() -> Array:
 			else:
 				top.append(side)
 		result.append({cell = cell, face = face, top = top})
+	return result
+
+
+## The hexes on top of a mountain that are not cliffs (drawn as rock too).
+func plateau_cells() -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for cell: Vector2i in _heights:
+		if is_mountain(cell) and terrain_at(cell) != "cliff":
+			result.append(cell)
 	return result
 
 
