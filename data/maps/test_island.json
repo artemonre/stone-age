@@ -6,7 +6,8 @@
 		"w": "water",
 		"f": "fresh_water",
 		"d": "dirt",
-		"r": "stone"
+		"r": "stone",
+		"m": "mountain"
 	},
 	"terrain": [
 		"wwwwwwwwwwwww",
@@ -16,9 +17,9 @@
 		"wwsghhhhggsww",
 		"wwsghhfhgdsww",
 		"wsgghhffgddsw",
-		"wsggghfgggrsw",
-		"wsgggggggrrsw",
-		"wsggdgggggrsw",
+		"wsggghfggmmsw",
+		"wsggggggmmmsw",
+		"wsggdgggggmsw",
 		"wwsgdggfggssw",
 		"wwsgggffggsww",
 		"wwsghggfgggsw",
@@ -51,7 +52,6 @@
 		{ "type": "tree", "cell": [5, 20] },
 		{ "type": "tree", "cell": [7, 20] },
 		{ "type": "tree", "cell": [6, 21] },
-		{ "type": "rock", "cell": [10, 7] },
 		{ "type": "rock", "cell": [8, 17] },
 		{ "type": "crate", "cell": [2, 18], "storage": [
 			{ "id": "water_bottle", "data": { "water": "sealed" } },

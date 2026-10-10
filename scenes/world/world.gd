@@ -17,8 +17,18 @@ const TERRAIN := {
 	"dirt": Vector2i(4, 0),
 	"stone": Vector2i(5, 0),
 	"fresh_water": Vector2i(6, 0),
+	"mountain": Vector2i(5, 0), # stone underfoot; the peak is drawn on top
 }
-const IMPASSABLE_TERRAIN := ["water", "fresh_water"]
+const IMPASSABLE_TERRAIN := ["water", "fresh_water", "mountain"]
+## Mountains are tall terrain: a peak sprite stands on each mountain hex and sorts with
+## trees and characters, so it hides what is behind it.
+const MOUNTAIN_TEXTURE := preload("res://art/placeholder/mountain.png")
+const MOUNTAIN_ANCHOR := Vector2(16, 35)
+## Tall things (mountains, trees) standing in front of the character turn see-through,
+## so the character is never lost behind them.
+const SEE_THROUGH_ALPHA := 0.45
+const SEE_THROUGH_DEPTH := 40.0
+const SEE_THROUGH_WIDTH := 18.0
 
 ## anchor: the pixel in the texture that stands on the hex centre.
 const OBJECTS := {
@@ -81,6 +91,8 @@ var _terrain := {}
 var _objects := {}
 var _piles := {}
 var _washups := []
+## Mountains and trees, for turning them see-through.
+var _tall: Array[MapObject] = []
 var _astar := AStar2D.new()
 
 @onready var _ground: TileMapLayer = $Ground
@@ -95,6 +107,17 @@ func _ready() -> void:
 	GameClock.ticked.connect(_on_ticked)
 	Weather.changed.connect(func(_r: bool) -> void: _update_daylight())
 	_update_daylight()
+
+
+func _process(_delta: float) -> void:
+	if player == null:
+		return
+	for t in _tall:
+		if not is_instance_valid(t):
+			continue
+		var d := t.position - player.position
+		var covers := d.y > 0.0 and d.y <= SEE_THROUGH_DEPTH and absf(d.x) <= SEE_THROUGH_WIDTH
+		t.modulate.a = SEE_THROUGH_ALPHA if covers else 1.0
 
 
 func _draw() -> void:
@@ -163,11 +186,11 @@ func shelter_at(cell: Vector2i) -> MapObject:
 	return obj if obj and obj.type == "lean_to" else null
 
 
-## A lean-to leans on a tree or on rocky ground next to it.
+## A lean-to leans on a tree or a mountain next to it.
 func has_shelter_support(cell: Vector2i) -> bool:
 	for c in neighbors(cell):
 		var obj := object_at(c)
-		if (obj and obj.type == "tree") or terrain_at(c) == "stone":
+		if (obj and obj.type == "tree") or terrain_at(c) == "mountain":
 			return true
 	return false
 
@@ -201,6 +224,8 @@ func describe(cell: Vector2i) -> String:
 
 ## How far above the hex centre the thing on it reaches, in art pixels.
 func object_height(cell: Vector2i) -> float:
+	if terrain_at(cell) == "mountain":
+		return MOUNTAIN_ANCHOR.y
 	var obj := object_at(cell)
 	return OBJECTS[obj.type].anchor.y if obj else 8.0
 
@@ -508,6 +533,8 @@ func _load_map(path: String, saved: Dictionary) -> void:
 			var cell := Vector2i(x, y)
 			_terrain[cell] = legend[row[x]]
 			_ground.set_cell(cell, 0, TERRAIN[_terrain[cell]])
+			if _terrain[cell] == "mountain":
+				_add_peak(cell)
 	if not saved.is_empty():
 		_restore(saved)
 		return
@@ -526,6 +553,17 @@ func _load_map(path: String, saved: Dictionary) -> void:
 		for item: Dictionary in pile.items:
 			drop(cell, Data.stack(item.id, int(item.get("count", 1)), item.get("data", {})))
 	_washups = data.get("washups", [])
+
+
+func _add_peak(cell: Vector2i) -> void:
+	var peak := MapObject.new()
+	peak.type = "mountain"
+	peak.texture = MOUNTAIN_TEXTURE
+	peak.centered = false
+	peak.offset = -MOUNTAIN_ANCHOR
+	peak.position = cell_to_position(cell)
+	_things.add_child(peak)
+	_tall.append(peak)
 
 
 func _restore(saved: Dictionary) -> void:
@@ -574,6 +612,8 @@ func _spawn(type: String, cell: Vector2i) -> MapObject:
 			sprite.storage = Storage.new(def.storage)
 			sprite.storage.changed.connect(storage_changed.emit)
 	_things.add_child(sprite)
+	if type == "tree":
+		_tall.append(sprite)
 	if sprite is Character:
 		sprite.setup(self, cell)
 		player = sprite

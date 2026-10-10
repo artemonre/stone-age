@@ -138,7 +138,7 @@ func missing(ch: Character, id: String, cell: Vector2i) -> String:
 				return "already dragging"
 		"build_lean_to":
 			if not world.has_shelter_support(cell):
-				return "needs a tree or rocks next to it"
+				return "needs a tree or a mountain next to it"
 			if _available(ch, cell, "logs") < 1 or _available(ch, cell, "branches") < LEAN_TO_BRANCHES \
 					or (_available(ch, cell, "leaves") < LEAN_TO_LEAVES and _available(ch, cell, "aluminium_sheet") < 1):
 				return "needs a log, %d branches and %d leaves or a metal sheet" % [LEAN_TO_BRANCHES, LEAN_TO_LEAVES]

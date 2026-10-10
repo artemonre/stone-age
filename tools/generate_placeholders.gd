@@ -220,6 +220,7 @@ func _init() -> void:
 	_save(_debris(), "debris.png")
 	_save(_suitcase(), "suitcase.png")
 	_save(_figure(), "figure.png")
+	_save(_mountain(), "mountain.png")
 	_save(_lean_to(false), "lean_to.png")
 	_save(_lean_to(true), "lean_to_metal.png")
 	_save(_icon(), "../../icon.png")
@@ -481,6 +482,35 @@ func _suitcase() -> Image:
 	_px(img, 2, 3, Color("4a6aa8"), 10, 1)
 	_px(img, 2, 7, Color("1e2e5a"), 10, 1)
 	_px(img, 3, 11, Color("1e1e1e"))
+	return img
+
+
+## A mountain peak standing on one hex, 32x44. The hex centre is at (16, 35).
+## Lit from the left: light rock on the left slope, shadow on the right, green at the foot.
+func _mountain() -> Image:
+	var img := Image.create(32, 44, false, Image.FORMAT_RGBA8)
+	var light := Color("b8b0a0")
+	var mid := Color("8f877a")
+	var dark := Color("615a52")
+	var green := Color("4f9033")
+	var green_dark := Color("3d7a2f")
+	var peak := 4
+	var base := 40
+	for y in range(peak, base):
+		var t := float(y - peak) / float(base - peak)
+		# A broad, rounded massif; slightly uneven so neighbouring peaks don't look identical.
+		var half := mini(16, int(2.0 + 15.0 * pow(t, 0.55) + (1.0 if y % 7 == 3 else 0.0)))
+		for x in range(16 - half, 16 + half):
+			var col := light if x < 16 - half / 3 else (mid if x < 16 + half / 3 else dark)
+			if y > base - 9:
+				col = green if x < 16 else green_dark
+			elif y > base - 12 and (x + y) % 3 == 0:
+				col = green
+			if (x * 7 + y * 3) % 23 == 0 and y < base - 12:
+				col = dark
+			img.set_pixel(x, y, col)
+	for y in range(peak, peak + 4):
+		img.set_pixel(16, y, Color("d8d2c4"))
 	return img
 
 

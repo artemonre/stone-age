@@ -3,6 +3,7 @@
 	"gather_leaves": { "label": "Gather leaves", "doing": "Gathering leaves", "icon": "hand", "bubble": "leaves", "minutes": 20, "target": "object:tree", "gives": { "leaves": 4 }, "costs": { "rest": 2 } },
 	"chop_tree": { "label": "Chop down", "doing": "Chopping", "icon": "axe", "bubble": "chop", "minutes": 240, "target": "object:tree", "costs": { "rest": 25 }, "injury": { "wound": 0.1, "deep_wound": 0.02 }, "special": "chop" },
 	"gather_stones": { "label": "Gather stones", "doing": "Gathering stones", "icon": "hand", "bubble": "stones", "minutes": 30, "target": "object:rock", "gives": { "stones": 2 }, "costs": { "rest": 4 } },
+	"gather_stones_mountain": { "label": "Gather stones", "doing": "Gathering stones", "icon": "hand", "bubble": "stones", "minutes": 30, "target": "terrain:mountain", "gives": { "stones": 2 }, "costs": { "rest": 4 } },
 	"gather_stones_here": { "label": "Gather stones", "doing": "Gathering stones", "icon": "hand", "bubble": "stones", "minutes": 30, "target": "self", "terrain": ["stone"], "gives": { "stones": 2 }, "costs": { "rest": 4 } },
 	"gather_tinder": { "label": "Gather tinder", "doing": "Gathering tinder", "icon": "hand", "bubble": "tinder", "minutes": 20, "target": "self", "terrain": ["grass", "grass_dark"], "gives": { "tinder": 2 }, "costs": { "rest": 2 }, "special": "tinder" },
 
