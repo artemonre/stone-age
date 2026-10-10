@@ -196,6 +196,15 @@ for cell in cells:
     elif terrain[cell] == "stone" and heights.get(cell, 0) == 2 and rng.random() < 0.15:
         place("tree", cell)
 
+# Stones scattered along the coast everywhere, and a couple close to the crash site,
+# so the first fireplace doesn't need a trip to the mountain.
+for cell in beach:
+    if cell not in reserved and cell not in taken and distance(cell, crash) >= 2 and rng.random() < 0.07:
+        place("rock", cell)
+near_crash = [cell for cell in beach if cell not in reserved and cell not in taken and 3 <= distance(cell, crash) <= 5]
+for cell in rng.sample(near_crash, 2):
+    place("rock", cell)
+
 place("crate", crate_cell, storage=[
     {"id": "water_bottle", "data": {"water": "sealed"}},
     {"id": "water_bottle", "data": {"water": "sealed"}},
