@@ -63,6 +63,7 @@ Completed. The open decision points below are revisited after testing on the pho
 - [ ] **Health** and **conditions** with one shared mechanic (severity, worsens untreated, improves with treatment and rest). Start set: wound, infection, fracture, stomach illness, poisoned
 - [ ] Needs and health always on screen, condition icons next to health; character window with details
 - [ ] Inventory and resources: slots by size, carriers, storage on hexes ([design](docs/design/inventory.md))
+- [ ] Water: containers with known or unknown contents; boiling from day one (containers differ in heat resistance); solar disinfection ([design](docs/design/water.md))
 - [ ] Actions with time costs and requirements (tools, nearby fire, terrain). For example chopping a tree needs a cutting tool
 - [ ] Interruptible actions (an event stops a long action and holds the clock; the event popup already exists)
 - [ ] Fire: make it, feed it, it burns out

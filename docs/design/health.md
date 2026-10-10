@@ -43,7 +43,7 @@ Notes:
 - **Deep wounds are survivable**, even alone, if the bleeding is stopped at once and the wound stays clean. Stone Age skeletons show people survived terrible injuries (the Neanderthal Shanidar 1 lived for years with a crushed skull, a blind eye and a withered arm, cared for by others).
 - **No open fractures.** Healed fractures are common in Stone Age skeletons.
 - **Infection is a consequence**, not a cause: any uncleaned wound can turn into one. Before antibiotics, infected wounds were among the biggest killers.
-- **Stomach illness is the main real castaway illness**; the danger is dehydration. Links to containers with unknown contents ([inventory](inventory.md)).
+- **Stomach illness is the main real castaway illness**; the danger is dehydration. Links to containers with unknown contents ([inventory](inventory.md)) and to [water safety and treatment](water.md).
 - **Toxic plants and mushrooms**: most make you sick, some (like the death cap) kill, with symptoms that appear late. Lesson: don't eat what you don't know.
 - **Venom varies a lot.** Stonefish and stingray stings are extremely painful but rarely deadly, and hot water really helps (heat breaks the venom down). Cone snails, sea snakes and box jellyfish can kill. The gameplay is mostly avoidance: careful steps on the reef at low tide.
 

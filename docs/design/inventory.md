@@ -24,7 +24,7 @@ Before sewing, Stone Age people carried little and owned little: everything had 
 - **Crafting uses everything at hand**: all of the character's slots (hands, pockets, bags) plus everything lying on the same hex.
 - **Stacking**: small things stack within a slot. Numbers are decided while balancing.
 - **Tools equip themselves.** A tool doesn't need to be held to *start* an action. When the action starts, the tool moves into a hand. Whatever was in that hand goes to the bag, or is dropped on the hex if there is no room. The tool stays in hand afterwards.
-- **Containers have contents, known or unknown.** A bottle holds *fresh water*, *seawater*, *boiled water*... and the player doesn't always know what's in it (water from an unknown source might be unsafe). Linked to sickness.
+- **Containers have contents, known or unknown.** A bottle holds *fresh water*, *seawater*, *boiled water*... and the player doesn't always know what's in it (water from an unknown source might be unsafe). Linked to sickness; see [water](water.md) for how containers stand heat and how water is made safe.
 - **Everything wears out**: tools, crash supplies, and structures too. Structures can be repaired.
 - **Food spoils.** Fresh food rots; preserved food (dried, smoked) keeps.
 - **Dragging big things.** A big log can't be carried, only dragged: both hands are busy while moving (and walking is slower), free while standing still. The dragged item can be released onto the hex at any time. Pack frames and sledges later make heavy loads easier.
@@ -55,5 +55,5 @@ Opened by tapping the character. One row per kind of slot:
 
 1. **Stack sizes and slot counts**: decided while balancing.
 2. **Decay rates** per material and per storage type: decided while balancing.
-3. **How the player learns what's in a container** (boiling makes it safe; tasting? observing the source?).
+3. **How the player learns what's in a container**: see [water](water.md).
 4. **Repairing structures**: what it costs and how often it's needed.
