@@ -1,6 +1,6 @@
 # Inventory and carrying
 
-Status: **discussing**. Ideas and decisions, not final numbers.
+Status: **designed**, numbers to be set while balancing.
 
 ## Real-world background
 
@@ -21,15 +21,38 @@ Before sewing, Stone Age people carried little and owned little: everything had 
 - **Liquids always need a container.**
 - **Things stay where they are made.** A chopped tree becomes a **pile of logs on its hex**; the character carries them from there.
 - **Storage in the world.** Items can be dropped on the ground or stored in a cache or shelter. **Tapping the character** opens the action menu too (drop, store, eat, drink).
+- **Crafting uses everything at hand**: all of the character's slots (hands, pockets, bags) plus everything lying on the same hex.
+- **Stacking**: small things stack within a slot. Numbers are decided while balancing.
+- **Tools equip themselves.** A tool doesn't need to be held to *start* an action. When the action starts, the tool moves into a hand. Whatever was in that hand goes to the bag, or is dropped on the hex if there is no room. The tool stays in hand afterwards.
+- **Containers have contents, known or unknown.** A bottle holds *fresh water*, *seawater*, *boiled water*... and the player doesn't always know what's in it (water from an unknown source might be unsafe). Linked to sickness.
+- **Everything wears out**: tools, crash supplies, and structures too. Structures can be repaired.
+- **Food spoils.** Fresh food rots; preserved food (dried, smoked) keeps.
+- **Dragging big things.** A big log can't be carried, only dragged: both hands are busy while moving (and walking is slower), free while standing still. The dragged item can be released onto the hex at any time. Pack frames and sledges later make heavy loads easier.
+
+### Items left in the world
+
+Keeping piles is cheap: a pile is a small data entry, and only visible piles are drawn. So items don't vanish for technical reasons (an arbitrary "despawn after N minutes far away" feels unfair in a persistent world). They **decay by realistic rules**:
+
+- **By material**: leaves in days, branches and fresh food in weeks, logs slowly, stone and metal never. Small leftovers tidy themselves up this way.
+- **Protection slows decay**: a cache or the shelter keeps things much longer. That's what makes building storage worth it.
+- **By place**: the tide takes things left on the beach, rain soaks things in the open, animals take food from open piles.
+- **Calculated lazily**: a pile stores when it was dropped and how fast it decays. Nothing is simulated between visits; the remaining amount is calculated when the hex is seen or reached.
+- **One pile per hex** (holding several stacks) keeps the map and the UI tidy.
+
+### Inventory screen
+
+Opened by tapping the character. One row per kind of slot:
+
+| Row | Slots |
+|---|---|
+| **Hands** | 2 |
+| **Pockets** | a few, if the clothes have pockets |
+| **Bag** | depends on the bag's size; hidden without a bag |
+| **Dragged** | 1, any size; only once dragging is possible |
 
 ## Open questions
 
-1. **Stacking**: how many small things fit in one slot (one hand: 5 branches? a pocket: 10 nails?).
-2. **Tools in hand**: does a tool have to be held (taking a hand slot) to be used?
-3. **Container contents**: containers with a state (empty / fresh water / seawater / boiled water), linked to sickness.
-4. **Wear**: crash supplies wear out; do crafted tools wear out too?
-5. **Spoilage**: fresh food rots; dried or smoked food keeps.
-6. **Danger to stored things**: rain, the tide on the beach, animals stealing food from open piles.
-7. **Crafting from storage**: can crafting use items on the same hex, not only in hand? (Suggested: yes, to avoid endless hauling.)
-8. **Dragging**: heavy items (a log) dragged slowly without a sledge?
-9. **UI**: tap the character or a pile for actions; is there also a full inventory screen?
+1. **Stack sizes and slot counts**: decided while balancing.
+2. **Decay rates** per material and per storage type: decided while balancing.
+3. **How the player learns what's in a container** (boiling makes it safe; tasting? observing the source?).
+4. **Repairing structures**: what it costs and how often it's needed.
