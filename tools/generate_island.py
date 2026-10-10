@@ -244,7 +244,7 @@ washup = next(cell for cell in sorted(beach, key=lambda cell: -distance(cell, cr
               if cell not in taken and distance(cell, crash) <= 14)
 
 # --- Check: everything that matters can be reached on foot from the start.
-blocking = {tuple(o["cell"]) for o in objects if o["type"] in ("tree", "rock")}
+blocking = {tuple(o["cell"]) for o in objects if o["type"] == "tree"}
 
 
 def walkable(cell):

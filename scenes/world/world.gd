@@ -37,7 +37,8 @@ const SEE_THROUGH_WIDTH := 18.0
 ## anchor: the pixel in the texture that stands on the hex centre.
 const OBJECTS := {
 	"tree": {texture = preload("res://art/placeholder/tree.png"), anchor = Vector2(12, 30), blocks = true},
-	"rock": {texture = preload("res://art/placeholder/rock.png"), anchor = Vector2(6, 8), blocks = true},
+	# Stones lying around are small: you can walk over them.
+	"rock": {texture = preload("res://art/placeholder/rock.png"), anchor = Vector2(6, 8)},
 	"crate": {texture = preload("res://art/placeholder/crate.png"), anchor = Vector2(6, 9), storage = 20},
 	"suitcase": {texture = preload("res://art/placeholder/suitcase.png"), anchor = Vector2(7, 11), storage = 12},
 	"fireplace": {texture = preload("res://art/placeholder/fireplace.png"), anchor = Vector2(8, 10)},
