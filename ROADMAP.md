@@ -51,6 +51,7 @@ Completed. The open decision points below are revisited after testing on the pho
 - [x] Simple day/night tint driven by the clock
 - [x] Debug overlay: clock, hex coordinates, FPS
 - [ ] 🔶 **Time model experiment**: switch between action-time and real-time (with pause) in the HUD, try both on the phone for a few days, then confirm
+  - Current direction (not final): **action-time is the main model**, balanced and tested; **real-time is an optional, harder mode** for players who prefer it
 - [x] 🔶 **Zoom by buttons or by pinch**: pinch, one step per pinch
 - [x] Real-time extras: 4× fast-forward during long actions (30+ game minutes); the clock is held during events, while the action menu is open, and while the app is in the background
 - [ ] 🔶 **Time model as a player setting?** The switch itself is cheap. Keeping both costs roughly 10–20% extra per feature (dangers and AI need real-time rules, balance differs, everything is tested twice). The cheap way: balance for one main model and offer the other with the same numbers as the harder option. Decide after the experiment
