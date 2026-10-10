@@ -27,6 +27,7 @@ const OBJECTS := {
 	"crate": {texture = preload("res://art/placeholder/crate.png"), anchor = Vector2(6, 9), storage = 20},
 	"suitcase": {texture = preload("res://art/placeholder/suitcase.png"), anchor = Vector2(7, 11), storage = 12},
 	"fireplace": {texture = preload("res://art/placeholder/fireplace.png"), anchor = Vector2(8, 10)},
+	"lean_to": {texture = preload("res://art/placeholder/lean_to.png"), anchor = Vector2(15, 21), storage = 12},
 	"castaway": {texture = preload("res://art/placeholder/castaway.png"), anchor = Vector2(6, 12)},
 }
 const FIRE_TEXTURE := preload("res://art/placeholder/fire.png")
@@ -37,6 +38,18 @@ const PILE_LOOKS := {
 	"pile": [preload("res://art/placeholder/pile.png"), Vector2(7, 8)],
 }
 const MAX_FUEL := 720.0
+const LEAN_TO_METAL := preload("res://art/placeholder/lean_to_metal.png")
+## A shelter loses this much condition per game day; three times as much in rain.
+const SHELTER_WEAR_PER_DAY := 4.0
+const SHELTER_RAIN_WEAR := 3.0
+## Rest recovers faster in shade, more in a shelter, most on bedding (docs/design/actions.md).
+const SHADE_REST_BONUS := 1.25
+const SHELTER_REST_BONUS := 1.5
+## Bedding: how comfortable it is, how fast it wears (percent per day), and what it takes.
+const BEDDING := {
+	"grass": {name = "grass bedding", rest_bonus = 2.0, wear_per_day = 25.0, item = "tinder", count = 5},
+	"leaves": {name = "leaf bedding", rest_bonus = 1.75, wear_per_day = 8.0, item = "leaves", count = 6},
+}
 ## Wet things dry in the sun after this many game minutes, faster next to a fire.
 const DRY_MINUTES := 180.0
 const DRY_MINUTES_BY_FIRE := 60.0
@@ -77,7 +90,7 @@ var _astar := AStar2D.new()
 
 
 func _ready() -> void:
-	_load_map(map_path)
+	_load_map(map_path, SaveGame.load_data())
 	_build_paths()
 	GameClock.ticked.connect(_on_ticked)
 	Weather.changed.connect(func(_r: bool) -> void: _update_daylight())
@@ -145,6 +158,20 @@ func has_shade(cell: Vector2i) -> bool:
 	return false
 
 
+func shelter_at(cell: Vector2i) -> MapObject:
+	var obj := object_at(cell)
+	return obj if obj and obj.type == "lean_to" else null
+
+
+## A lean-to leans on a tree or on rocky ground next to it.
+func has_shelter_support(cell: Vector2i) -> bool:
+	for c in neighbors(cell):
+		var obj := object_at(c)
+		if (obj and obj.type == "tree") or terrain_at(c) == "stone":
+			return true
+	return false
+
+
 func lit_fire_near(cell: Vector2i) -> MapObject:
 	for c in [cell] + neighbors(cell):
 		var obj := object_at(c)
@@ -158,6 +185,11 @@ func describe(cell: Vector2i) -> String:
 	var obj := object_at(cell)
 	if obj and obj.type == "fireplace":
 		return "Fire  ·  %d h left" % ceili(obj.fuel / 60.0) if obj.fuel > 0.0 else "Fireplace"
+	if obj and obj.type == "lean_to":
+		var text := "Lean-to  ·  %d%%" % roundi(obj.durability)
+		if not obj.bedding.is_empty():
+			text += "  ·  %s" % BEDDING[obj.bedding].name
+		return text
 	var key: String = obj.type if obj else terrain_at(cell)
 	if key == "water":
 		key = "sea"
@@ -285,12 +317,13 @@ func body_context(character: Character) -> Dictionary:
 	var hour := GameClock.hour()
 	var task := character.current_task()
 	var target := Body.COMFORT
-	var shade := has_shade(character.cell)
+	var shelter := shelter_at(character.cell)
+	var shade := shelter != null or has_shade(character.cell)
 	if not Weather.raining and hour > 8.0 and hour < 18.0:
 		target += 30.0 * sin(PI * (hour - 8.0) / 10.0) * (0.4 if shade else 1.0)
 	if hour < 6.0 or hour >= 20.0:
 		target -= 12.0
-	if Weather.raining:
+	if Weather.raining and shelter == null:
 		target -= 12.0
 	if character.wears_wet_clothes():
 		target -= 12.0
@@ -302,13 +335,20 @@ func body_context(character: Character) -> Dictionary:
 		target_temperature = target,
 		resting = task.get("resting", false),
 		sleeping = task.get("sleeping", false),
-		rest_bonus = 1.5 if shade else 1.0,
+		rest_bonus = _rest_bonus(shelter, shade),
 	}
+
+
+func _rest_bonus(shelter: MapObject, shade: bool) -> float:
+	if shelter:
+		return BEDDING[shelter.bedding].rest_bonus if not shelter.bedding.is_empty() else SHELTER_REST_BONUS
+	return SHADE_REST_BONUS if shade else 1.0
 
 
 func _on_ticked(minutes: float) -> void:
 	_update_daylight()
 	_burn_fires(minutes)
+	_wear_shelters(minutes)
 	_weather_on_piles(minutes)
 	if player:
 		_weather_on_character(player, minutes)
@@ -323,6 +363,33 @@ func _burn_fires(minutes: float) -> void:
 		if obj.fuel <= 0.0:
 			_update_fire_look(obj)
 			message.emit("The fire went out.")
+
+
+func _wear_shelters(minutes: float) -> void:
+	var days := minutes / GameClock.MINUTES_PER_DAY
+	for obj: MapObject in _objects.values():
+		if obj.type != "lean_to":
+			continue
+		obj.durability -= SHELTER_WEAR_PER_DAY * days * (SHELTER_RAIN_WEAR if Weather.raining else 1.0)
+		if not obj.bedding.is_empty():
+			obj.bedding_left -= BEDDING[obj.bedding].wear_per_day * days
+			if obj.bedding_left <= 0.0:
+				obj.bedding = ""
+				message.emit("The bedding in the lean-to is worn out.")
+		if obj.durability <= 0.0:
+			var cell := position_to_cell(obj.position)
+			for s in obj.storage.stacks:
+				drop(cell, s)
+			remove_object(cell)
+			message.emit("The lean-to collapsed.")
+
+
+## Puts up a lean-to; an aluminium roof looks different.
+func build_lean_to(cell: Vector2i, roof: String) -> void:
+	var obj := add_object("lean_to", cell)
+	obj.roof = roof
+	if roof == "aluminium_sheet":
+		obj.texture = LEAN_TO_METAL
 
 
 ## Rain soaks piles, the sun dries them, materials decay. Piles are few and cheap to update.
@@ -344,6 +411,8 @@ func _weather_on_piles(minutes: float) -> void:
 
 
 func _weather_on_character(character: Character, minutes: float) -> void:
+	if Weather.raining and shelter_at(character.cell):
+		return
 	var sunny := not Weather.raining and GameClock.hour() > 7.0 and GameClock.hour() < 18.0
 	var by_fire := lit_fire_near(character.cell) != null
 	var changed := false
@@ -402,7 +471,33 @@ func _id(cell: Vector2i) -> int:
 	return cell.y * 10000 + cell.x
 
 
-func _load_map(path: String) -> void:
+## Everything that changes during a game, for the save file. Terrain comes from the map file.
+func save_state() -> Dictionary:
+	var objects := []
+	for cell: Vector2i in _objects:
+		var obj: MapObject = _objects[cell]
+		objects.append({
+			type = obj.type, cell = [cell.x, cell.y],
+			storage = obj.storage.stacks if obj.storage else [],
+			fuel = obj.fuel, durability = obj.durability, roof = obj.roof,
+			bedding = obj.bedding, bedding_left = obj.bedding_left,
+		})
+	var piles := []
+	for cell: Vector2i in _piles:
+		piles.append({cell = [cell.x, cell.y], items = _piles[cell].storage.stacks})
+	return {
+		clock = GameClock.to_save(),
+		weather = Weather.to_save(),
+		objects = objects,
+		piles = piles,
+		washups = _washups,
+		player = player.to_save(),
+	}
+
+
+## Builds the world from the map file, or, when there is a saved game, its terrain from the
+## map file and everything else from the save.
+func _load_map(path: String, saved: Dictionary) -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	water_risk = float(data.get("water_risk", water_risk))
 	var legend: Dictionary = data.legend
@@ -413,6 +508,9 @@ func _load_map(path: String) -> void:
 			var cell := Vector2i(x, y)
 			_terrain[cell] = legend[row[x]]
 			_ground.set_cell(cell, 0, TERRAIN[_terrain[cell]])
+	if not saved.is_empty():
+		_restore(saved)
+		return
 	for obj: Dictionary in data.objects:
 		var cell := Vector2i(obj.cell[0], obj.cell[1])
 		var sprite := _spawn(obj.type, cell)
@@ -428,6 +526,34 @@ func _load_map(path: String) -> void:
 		for item: Dictionary in pile.items:
 			drop(cell, Data.stack(item.id, int(item.get("count", 1)), item.get("data", {})))
 	_washups = data.get("washups", [])
+
+
+func _restore(saved: Dictionary) -> void:
+	GameClock.from_save(saved.clock)
+	Weather.from_save(saved.weather)
+	for o: Dictionary in saved.objects:
+		var obj := _spawn(o.type, Vector2i(o.cell[0], o.cell[1]))
+		obj.fuel = float(o.get("fuel", 0.0))
+		obj.durability = float(o.get("durability", 100.0))
+		obj.roof = o.get("roof", "")
+		obj.bedding = o.get("bedding", "")
+		obj.bedding_left = float(o.get("bedding_left", 0.0))
+		for s: Dictionary in o.get("storage", []):
+			obj.storage.add(s)
+		if obj.type == "fireplace" and obj.fuel > 0.0:
+			_update_fire_look(obj)
+		if obj.roof == "aluminium_sheet":
+			obj.texture = LEAN_TO_METAL
+	for p: Dictionary in saved.piles:
+		var cell := Vector2i(p.cell[0], p.cell[1])
+		for s: Dictionary in p.items:
+			drop(cell, s)
+		for i in mini(p.items.size(), pile_at(cell).storage.stacks.size()):
+			pile_at(cell).storage.stacks[i].age = float(p.items[i].get("age", 0.0))
+	_washups = saved.get("washups", [])
+	var p: Dictionary = saved.player
+	_spawn("castaway", Vector2i(p.cell[0], p.cell[1]))
+	player.from_save(p)
 
 
 func _spawn(type: String, cell: Vector2i) -> MapObject:

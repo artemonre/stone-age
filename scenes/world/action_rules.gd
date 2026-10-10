@@ -12,6 +12,11 @@ const SUN_FIRE_CHANCE := 0.7
 const RAW_FOOD_RISK := 0.5
 const FIREPLACE_STONES := 4
 const FIREWOOD_PER_LOG := 6
+const LEAN_TO_BRANCHES := 6
+const LEAN_TO_LEAVES := 8
+const REPAIR_ITEMS := 2
+## Condition a repair restores, in percent.
+const REPAIR_AMOUNT := 30.0
 
 var world: World
 
@@ -88,7 +93,7 @@ func self_actions(ch: Character) -> Array[String]:
 				offered = not ch.body.wounds("cleaned").is_empty()
 			"bandage":
 				offered = not ch.body.wounds("bandaged").is_empty()
-			"build_fireplace":
+			"build_fireplace", "build_lean_to":
 				offered = world.object_at(ch.cell) == null
 		if offered:
 			result.append(id)
@@ -131,6 +136,22 @@ func missing(ch: Character, id: String, cell: Vector2i) -> String:
 		"drag_suitcase":
 			if ch.inventory.is_dragging():
 				return "already dragging"
+		"build_lean_to":
+			if not world.has_shelter_support(cell):
+				return "needs a tree or rocks next to it"
+			if _available(ch, cell, "logs") < 1 or _available(ch, cell, "branches") < LEAN_TO_BRANCHES \
+					or (_available(ch, cell, "leaves") < LEAN_TO_LEAVES and _available(ch, cell, "aluminium_sheet") < 1):
+				return "needs a log, %d branches and %d leaves or a metal sheet" % [LEAN_TO_BRANCHES, LEAN_TO_LEAVES]
+		"repair_shelter":
+			var shelter := world.shelter_at(cell)
+			if shelter and shelter.durability >= 99.0:
+				return "it's in good shape"
+			if _available(ch, cell, "leaves") < REPAIR_ITEMS and _available(ch, cell, "branches") < REPAIR_ITEMS:
+				return "needs %d leaves or branches" % REPAIR_ITEMS
+		"bedding_grass", "bedding_leaves":
+			var bed: Dictionary = World.BEDDING[Data.action(id).bedding]
+			if _available(ch, cell, bed.item, is_dry) < int(bed.count):
+				return "needs %d dry %s" % [bed.count, Data.item(bed.item).name.to_lower()]
 	return ""
 
 
@@ -206,6 +227,26 @@ func finish(ch: Character, task: Dictionary) -> void:
 			_consume(ch, task.target, "stones", FIREPLACE_STONES)
 			world.add_object("fireplace", task.target)
 			world.message.emit("A ring of stones: a safe place for a fire.")
+		"build_lean_to":
+			var roof := "leaves" if _available(ch, task.target, "leaves") >= LEAN_TO_LEAVES else "aluminium_sheet"
+			_consume(ch, task.target, "logs", 1)
+			_consume(ch, task.target, "branches", LEAN_TO_BRANCHES)
+			_consume(ch, task.target, roof, LEAN_TO_LEAVES if roof == "leaves" else 1)
+			world.build_lean_to(task.target, roof)
+			world.message.emit("A lean-to! Shelter from rain and sun, and a dry place for your things.")
+		"repair":
+			var shelter := world.shelter_at(task.target)
+			var material := "leaves" if _available(ch, task.target, "leaves") >= REPAIR_ITEMS else "branches"
+			if shelter and _consume(ch, task.target, material, REPAIR_ITEMS):
+				shelter.durability = minf(100.0, shelter.durability + REPAIR_AMOUNT)
+				world.message.emit("The lean-to is in better shape.")
+		"bedding":
+			var shelter := world.shelter_at(task.target)
+			var bed: Dictionary = World.BEDDING[task.bedding]
+			if shelter and _consume(ch, task.target, bed.item, int(bed.count), is_dry):
+				shelter.bedding = task.bedding
+				shelter.bedding_left = 100.0
+				world.message.emit("A bed of %s: you'll rest better." % ("soft grass" if task.bedding == "grass" else "leaves"))
 		"light_fire":
 			_light_fire(ch, task.target)
 		"fuel":

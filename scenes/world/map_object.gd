@@ -9,6 +9,11 @@ var type := ""
 var storage: Storage
 ## Minutes of fire left (a fireplace); 0 means not burning.
 var fuel := 0.0
+## A shelter's state: condition in percent, what the roof is made of, and its bedding.
+var durability := 100.0
+var roof := ""
+var bedding := ""
+var bedding_left := 0.0
 
 var _elapsed := 0.0
 

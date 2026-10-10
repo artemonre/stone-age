@@ -59,7 +59,7 @@ Completed. The open decision points below are revisited after testing on the pho
 **Done when:** you can walk around a hex island, act, and watch day turn into night.
 
 ## M2: Survival core
-Built except shelter, death and save/load, which were left out on purpose and are still open.
+Built. Numbers are first guesses, to be tuned while playing.
 
 - [x] Needs: body temperature (too hot or too cold), water, food, rest. Each drains over time; a need at its limit damages health ([design](docs/design/health.md))
 - [x] **Health** and **conditions** with one shared mechanic (severity, worsens untreated, improves with treatment and rest). Start set: wound, infection, fracture, stomach illness, poisoned
@@ -67,16 +67,16 @@ Built except shelter, death and save/load, which were left out on purpose and ar
 - [x] Character window: **Body** tab (body figure with worn items and injuries; slots head, body, body second layer, legs, feet, wrist) and **Inventory** tab ([design](docs/design/inventory.md))
 - [x] Inventory: sizes tiny / small / medium / large / very large; one item per hand or an armful in both hands; pockets from the jeans; dragged slot; storage on hexes (piles, the crate, the suitcase), tools moving into a hand, decay of materials ([design](docs/design/inventory.md))
 - [x] Water: containers with known or unknown contents; boiling in metal containers from day one ([design](docs/design/water.md))
-- [ ] Solar disinfection (a clear bottle in the sun)
 - [x] Actions with time costs and requirements: gather stones and tinder, build a fireplace, friction fire (chance-based, practice helps), feed the fire, boil, cook, warm up, rest, sleep, clean and bandage wounds, eat, drink, drag ([design](docs/design/actions.md))
 - [x] Fire: make it, feed it (branches or firewood split from logs), it burns out (faster in rain)
 - [x] The hidden sunlight fire with the glasses
-- [ ] Shelter v1 (lean-to)
+- [x] Shelter v1: lean-to next to a tree or rocky ground (a log, 6 branches, 8 leaves or an aluminium sheet). Keeps rain off, gives shade, dry storage, faster rest; grass or leaf bedding; wears out, can be repaired, collapses ([design](docs/design/shelter.md))
 - [x] Crash supplies: clothes with pockets, phone, watch, glasses, the crate, the pile of wet clothes and blankets, the suitcase cache, debris on the shore, the first-aid kit washing up on day 2 ([design](docs/design/crash-supplies.md))
 - [x] 🔶 **Which supplies**: decided
 - [x] Weather v1: only **dry** or **wet** (rain). Rain soaks things in the open and wets clothes; the sun and fire dry them
-- [ ] Death means game over, with a restart flow (for now health stops at 1)
-- [ ] Save/load: autosave, versioned format
+- [x] Death means game over with the cause, and Start again
+- [x] X-man mode: no health at all, nothing can kill (a switch in the Body tab)
+- [x] Save/load: autosave every game hour and when the app is left; continues on start; versioned format
 - [ ] Debug tools in the Body tab (add conditions, give items, toggle rain): remove before release
 
 **Done when:** you can survive (or fail) several in-game days on the island.
@@ -90,6 +90,7 @@ Built except shelter, death and save/load, which were left out on purpose and ar
 - [ ] Interruptible actions (an event stops a long action and holds the clock; the event popup already exists)
 - [ ] Carriers: bags and baskets as discoveries (leaf bundle, woven palm-frond basket, net bag), adding slots ([design](docs/design/inventory.md))
 - [ ] Other containers on the fire: plastic bottle over embers, bamboo, coconut shell, stone boiling ([design](docs/design/water.md))
+- [ ] Solar disinfection (a clear bottle in the sun) ([design](docs/design/water.md))
 - [ ] Tools: cutting tools (sharp stone, aluminium blade, stone axe) and tool requirements (chopping and splitting need one), tools wearing out
 
 **Done when:** the first five or six discoveries can be made in sequence, each with a codex entry.

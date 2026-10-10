@@ -20,6 +20,20 @@ func _ready() -> void:
 	GameClock.ticked.connect(_on_ticked)
 
 
+func reset() -> void:
+	_minutes = 0.0
+	set_raining(false)
+
+
+func to_save() -> Dictionary:
+	return {raining = raining, hours_left = _hours_left, minutes = _minutes}
+
+
+func from_save(data: Dictionary) -> void:
+	_minutes = float(data.get("minutes", 0.0))
+	set_raining(bool(data.raining), int(data.get("hours_left", 0)))
+
+
 ## For testing: start or stop the rain right away.
 func set_raining(value: bool, hours := 3) -> void:
 	raining = value

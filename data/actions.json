@@ -1,5 +1,6 @@
 {
 	"gather_branches": { "label": "Gather branches", "doing": "Gathering branches", "icon": "hand", "bubble": "branches", "minutes": 30, "target": "object:tree", "gives": { "branches": 3 }, "costs": { "rest": 3 }, "injury": { "wound": 0.03 } },
+	"gather_leaves": { "label": "Gather leaves", "doing": "Gathering leaves", "icon": "hand", "bubble": "leaves", "minutes": 20, "target": "object:tree", "gives": { "leaves": 4 }, "costs": { "rest": 2 } },
 	"chop_tree": { "label": "Chop down", "doing": "Chopping", "icon": "axe", "bubble": "chop", "minutes": 240, "target": "object:tree", "costs": { "rest": 25 }, "injury": { "wound": 0.1, "deep_wound": 0.02 }, "special": "chop" },
 	"gather_stones": { "label": "Gather stones", "doing": "Gathering stones", "icon": "hand", "bubble": "stones", "minutes": 30, "target": "object:rock", "gives": { "stones": 2 }, "costs": { "rest": 4 } },
 	"gather_stones_here": { "label": "Gather stones", "doing": "Gathering stones", "icon": "hand", "bubble": "stones", "minutes": 30, "target": "self", "terrain": ["stone"], "gives": { "stones": 2 }, "costs": { "rest": 4 } },
@@ -23,6 +24,10 @@
 	"boil_water": { "label": "Boil water", "doing": "Boiling water", "icon": "can", "bubble": "boil", "minutes": 20, "target": "fire_lit", "special": "boil" },
 	"cook": { "label": "Cook", "doing": "Cooking", "icon": "fish", "bubble": "fish_cooked", "minutes": 30, "target": "fire_lit", "special": "cook" },
 
+	"build_lean_to": { "label": "Build a lean-to", "doing": "Building a lean-to", "icon": "shelter", "bubble": "shelter", "minutes": 180, "target": "self", "costs": { "rest": 30 }, "injury": { "wound": 0.05 }, "special": "build_lean_to" },
+	"repair_shelter": { "label": "Repair", "doing": "Repairing the shelter", "icon": "leaves", "bubble": "shelter", "minutes": 30, "target": "object:lean_to", "costs": { "rest": 5 }, "special": "repair" },
+	"bedding_grass": { "label": "Grass bedding", "doing": "Making a bed", "icon": "tinder", "bubble": "tinder", "minutes": 20, "target": "object:lean_to", "special": "bedding", "bedding": "grass" },
+	"bedding_leaves": { "label": "Leaf bedding", "doing": "Making a bed", "icon": "leaves", "bubble": "leaves", "minutes": 20, "target": "object:lean_to", "special": "bedding", "bedding": "leaves" },
 	"rest": { "label": "Rest", "doing": "Resting", "icon": "rest", "bubble": "rest", "minutes": 60, "target": "self", "resting": true },
 	"sleep": { "label": "Sleep", "doing": "Sleeping", "icon": "sleep", "bubble": "sleep", "minutes": 480, "target": "self", "sleeping": true },
 	"clean_wound": { "label": "Clean a wound", "doing": "Cleaning the wound", "icon": "bottle", "minutes": 15, "target": "self", "special": "clean_wound" },

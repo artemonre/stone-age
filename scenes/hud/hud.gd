@@ -35,6 +35,7 @@ var _message_left := 0.0
 var _icon_cache := {}
 var _bars := {}
 var _window: CharacterWindow
+var _event_action := Callable()
 
 @onready var _margin: MarginContainer = $Margin
 @onready var _clock: Label = %Clock
@@ -188,10 +189,16 @@ func is_menu_open() -> bool:
 	return _menu.visible or _event.visible or (_window != null and _window.visible)
 
 
-## Shows an event (a predator attack, a storm...) and holds the clock until it is dismissed.
-func show_event(title: String, text: String) -> void:
+## Shows an event (a predator attack, a storm, a death) and holds the clock until it is
+## dismissed. `action` runs when the button is pressed.
+func show_event(title: String, text: String, button := "OK", action := Callable()) -> void:
+	hide_actions()
+	if _window and _window.visible:
+		_window.close()
 	_event_title.text = title
 	_event_text.text = text
+	%EventOk.text = button
+	_event_action = action
 	_event.show()
 	GameClock.hold("event")
 
@@ -199,6 +206,8 @@ func show_event(title: String, text: String) -> void:
 func _on_event_ok_pressed() -> void:
 	_event.hide()
 	GameClock.release("event")
+	if _event_action.is_valid():
+		_event_action.call()
 
 
 func _process(delta: float) -> void:
@@ -264,12 +273,15 @@ func _make_bar(icon_name: String, color: Color, parent: Container) -> Dictionary
 	bar.add_theme_stylebox_override("fill", fill)
 	row.add_child(bar)
 	parent.add_child(row)
-	return {bar = bar, fill = fill}
+	return {bar = bar, fill = fill, picture = picture}
 
 
 func _update_bars() -> void:
 	var body := _character.body
 	_bars.health.bar.value = body.health
+	# X-man mode: there is no health at all.
+	_bars.health.bar.visible = not body.immortal
+	_bars.health.picture.visible = not body.immortal
 	for need: String in ["water", "food", "rest"]:
 		_bars[need].bar.value = body.needs[need]
 	# Temperature: the bar shows the value; colour shows cold (blue), fine (green), hot (red).

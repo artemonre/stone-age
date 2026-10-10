@@ -21,6 +21,8 @@ Four needs drain over time. Each has its own time scale, following the "rule of 
 - **Health** decides life and death. Need states and conditions damage it.
 - **Rest heals health**, but only when the other needs are fine and **no condition is active**.
 - **Where you rest matters**: resting next to a tree recovers faster, in the shelter even faster.
+- **Death**: when health reaches zero the game is over, with the cause ("You died of thirst on day 3") and **Start again**. Below 15 health the player is warned.
+- **X-man mode**: a switch in the Body tab. There is no health at all and nothing can kill; needs, conditions and everything else work as usual.
 
 ## Conditions
 

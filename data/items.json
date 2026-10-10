@@ -2,6 +2,7 @@
 	"branches": { "name": "Branches", "icon": "branches", "size": "medium", "stack": 6, "wets": true, "decay_days": 30, "fuel_minutes": 60 },
 	"logs": { "name": "Log", "icon": "log", "size": "drag" },
 	"firewood": { "name": "Firewood", "icon": "firewood", "size": "medium", "stack": 6, "wets": true, "fuel_minutes": 120 },
+	"leaves": { "name": "Palm leaves", "icon": "leaves", "size": "medium", "stack": 8, "wets": true, "decay_days": 10 },
 	"tinder": { "name": "Tinder", "icon": "tinder", "size": "tiny", "stack": 10, "wets": true, "decay_days": 3 },
 	"stones": { "name": "Stones", "icon": "stones", "size": "medium", "stack": 4 },
 

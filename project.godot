@@ -21,6 +21,7 @@ config/icon="res://icon.png"
 GameClock="*res://core/game_clock.gd"
 Data="*res://core/data.gd"
 Weather="*res://core/weather.gd"
+SaveGame="*res://core/save_game.gd"
 
 [display]
 

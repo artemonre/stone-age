@@ -145,6 +145,8 @@ const ICONS := {
 ## More 10x10 icons: items, needs, conditions and character actions.
 const MORE_ICONS := {
 	log = ["..........", "..........", ".wwwwwwTT.", "wwwwwwwTtT", "wwwwwwwTTT", ".wwwwwwTT.", "..........", "..........", "..........", ".........."],
+	leaves = ["..........", ".....G....", "....GvG...", "...GvGvG..", "..GvGvGvG.", "...GvGvG..", "....GvG...", ".....w....", ".....w....", ".........."],
+	shelter = ["..........", "......w...", ".....wGG..", "....wGGGG.", "...wGGGGG.", "..wGGGGGG.", ".wGGGGGGG.", "w.........", "..........", ".........."],
 	firewood = ["..........", "....TwT...", "...TwwwT..", ".TwT.Tww..", "TwwwTTwT..", ".Tww.Tw...", "..TwwTwT..", "...TwwwT..", "....Tw....", ".........."],
 	tinder = ["..........", "..........", "...h.h....", "..hhuhh...", ".hhuhhuh..", ".huhhhhh..", "..hhhhh...", "...hhh....", "..........", ".........."],
 	stones = ["..........", "..........", "...ee.....", "..eEee....", "..eeEe.ee.", "...ee.eEee", "......eeee", "..........", "..........", ".........."],
@@ -218,6 +220,8 @@ func _init() -> void:
 	_save(_debris(), "debris.png")
 	_save(_suitcase(), "suitcase.png")
 	_save(_figure(), "figure.png")
+	_save(_lean_to(false), "lean_to.png")
+	_save(_lean_to(true), "lean_to_metal.png")
 	_save(_icon(), "../../icon.png")
 	print("Placeholders written to ", OUT)
 	quit()
@@ -477,6 +481,30 @@ func _suitcase() -> Image:
 	_px(img, 2, 3, Color("4a6aa8"), 10, 1)
 	_px(img, 2, 7, Color("1e2e5a"), 10, 1)
 	_px(img, 3, 11, Color("1e1e1e"))
+	return img
+
+
+## A lean-to, 30x24: a ridgepole on two posts and a slanted roof of leaves (or an aluminium sheet).
+func _lean_to(metal: bool) -> Image:
+	var img := Image.create(30, 24, false, Image.FORMAT_RGBA8)
+	_shadow(img, 15, 21, 13)
+	var pole := Color("6b4423")
+	_px(img, 4, 6, pole, 1, 15) # back post
+	_px(img, 25, 6, pole, 1, 15) # front post
+	_px(img, 3, 6, pole, 24, 1) # ridgepole
+	var light := Color("c8c8c8") if metal else Color("6fb84a")
+	var mid := Color("a8a8a8") if metal else Color("468f37")
+	var dark := Color("7a7a7a") if metal else Color("2f6b2a")
+	for row in 14:
+		# The roof slopes from the ridgepole down to the ground towards the back-left.
+		var y := 7 + row
+		var x0 := 3 - row / 3
+		var width := 24
+		var col := light if row < 4 else (mid if row < 10 else dark)
+		if not metal and (row % 3 == 2):
+			col = dark
+		_px(img, x0, y, col, width - row / 2, 1)
+	_px(img, 13, 14, Color("2a1a10"), 8, 7) # the dark opening
 	return img
 
 

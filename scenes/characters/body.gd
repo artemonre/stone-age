@@ -5,6 +5,7 @@ extends RefCounted
 
 signal message(text: String)
 signal conditions_changed
+signal died(cause: String)
 
 ## Body temperature is two-sided: 50 is comfortable, low is cold, high is hot.
 const COMFORT := 50.0
@@ -27,10 +28,22 @@ const HEAL_SLEEPING := 4.0
 ## Needs must stay above this (and temperature inside comfort) for rest to heal.
 const HEAL_NEEDS_ABOVE := 25.0
 
+## Below this health the player is warned that death is near.
+const DYING_BELOW := 15.0
+## What a death is blamed on, by damage source.
+const CAUSES := {
+	water = "thirst", food = "hunger", rest = "exhaustion", cold = "the cold", heat = "heatstroke",
+	wound = "your wounds", deep_wound = "blood loss", infection = "infection",
+	stomach = "illness", poisoned = "poisoning",
+}
+
 const LOCATIONS := ["head", "body", "left arm", "right arm", "left leg", "right leg"]
 
 var needs := {temperature = COMFORT, water = 100.0, food = 100.0, rest = 100.0}
 var health := 100.0
+## X-man mode: no health at all, nothing can kill. Everything else works as usual.
+var immortal := false
+var dead := false
 ## [{type, severity, location, hours, cleaned, bandaged, infected}]
 var conditions: Array[Dictionary] = []
 
@@ -58,24 +71,56 @@ func tick(minutes: float, ctx: Dictionary) -> void:
 	else:
 		needs.rest = maxf(0.0, needs.rest - REST_PER_HOUR * _multiplier("rest_multiplier") * hours)
 
-	var damage := 0.0
+	# Health damage per hour, by source, so a death has a cause.
+	var damage := {}
 	for need: String in ["water", "food", "rest"]:
 		if needs[need] <= 0.0:
-			damage += DAMAGE[need]
-	if needs.temperature <= COLD_LIMIT or needs.temperature >= HOT_LIMIT:
-		damage += DAMAGE.temperature
-	damage += _tick_conditions(hours, resting)
-	health -= damage * hours
+			damage[need] = DAMAGE[need]
+	if needs.temperature <= COLD_LIMIT:
+		damage.cold = DAMAGE.temperature
+	elif needs.temperature >= HOT_LIMIT:
+		damage.heat = DAMAGE.temperature
+	damage.merge(_tick_conditions(hours, resting))
+	if immortal or dead:
+		return
+	var total := 0.0
+	for source: String in damage:
+		total += damage[source]
+	health -= total * hours
 
 	if resting and conditions.is_empty() and _needs_fine():
 		health += (HEAL_SLEEPING if ctx.get("sleeping", false) else HEAL_RESTING) * hours
-	health = clampf(health, 1.0, 100.0)
-	# Death is not part of the game yet: health stops at 1.
-	if health <= 1.0 and not _warned_dying:
+	health = clampf(health, 0.0, 100.0)
+	if health <= 0.0:
+		dead = true
+		died.emit(_cause(damage))
+	elif health <= DYING_BELOW and not _warned_dying:
 		_warned_dying = true
-		message.emit("You are dying. (Death comes later: for now health stays at 1.)")
-	elif health > 20.0:
+		message.emit("You are dying. Deal with what's hurting you, now.")
+	elif health > DYING_BELOW * 2.0:
 		_warned_dying = false
+
+
+func to_save() -> Dictionary:
+	return {needs = needs, health = health, conditions = conditions, immortal = immortal}
+
+
+func from_save(data: Dictionary) -> void:
+	needs = data.needs
+	health = data.health
+	immortal = data.get("immortal", false)
+	conditions.clear()
+	for c: Dictionary in data.conditions:
+		conditions.append(c)
+	conditions_changed.emit()
+
+
+func _cause(damage: Dictionary) -> String:
+	var worst := ""
+	for source: String in damage:
+		if worst.is_empty() or damage[source] > damage[worst]:
+			worst = source
+	return CAUSES.get(worst, "your injuries")
 
 
 func spend(costs: Dictionary) -> void:
@@ -181,17 +226,19 @@ func _multiplier(key: String) -> float:
 	return m
 
 
-## Worsens or heals each condition; returns health damage per hour.
-func _tick_conditions(hours: float, resting: bool) -> float:
-	var damage := 0.0
+## Worsens or heals each condition; returns health damage per hour by condition type.
+func _tick_conditions(hours: float, resting: bool) -> Dictionary:
+	var damage := {}
 	var healed: Array[Dictionary] = []
 	var infections := 0
 	for c in conditions:
 		var def: Dictionary = Data.conditions[c.type]
 		c.hours += hours
-		damage += float(def.get("health_per_hour", 0.0)) * c.severity
+		var hurt: float = float(def.get("health_per_hour", 0.0)) * c.severity
 		if def.has("bleed_per_hour") and not c.bandaged:
-			damage += float(def.bleed_per_hour)
+			hurt += float(def.bleed_per_hour)
+		if hurt > 0.0:
+			damage[c.type] = damage.get(c.type, 0.0) + hurt
 
 		var can_heal: bool = not (def.get("heals_only_bandaged", false) and not c.bandaged)
 		if def.has("heal_needs_water") and needs.water < float(def.heal_needs_water):

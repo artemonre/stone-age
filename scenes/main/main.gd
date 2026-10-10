@@ -16,6 +16,8 @@ const PINCH_STEP := 1.25
 const ZOOM_STEP := 2
 ## Menu option for walking onto a hex that also offers actions (a pile, a fireplace).
 const WALK_HERE := "walk_here"
+## Autosave once per game hour and whenever the app is left.
+const AUTOSAVE_MINUTES := 60.0
 
 var _zoom := 4
 var _pressed := false
@@ -27,6 +29,7 @@ var _touches := {}
 var _multi_touch := false
 var _pinch_start := 0.0
 var _pinch_done := false
+var _since_save := 0.0
 
 @onready var _world: World = $World
 @onready var _camera: Camera2D = $Camera
@@ -48,6 +51,41 @@ func _ready() -> void:
 		if not _world.player.is_busy():
 			_world.hide_marker())
 	_world.player.task_changed.connect(_on_player_task_changed)
+	_world.player.body.died.connect(_on_player_died)
+	GameClock.ticked.connect(_autosave_tick)
+
+
+
+func _autosave_tick(minutes: float) -> void:
+	_since_save += minutes
+	if _since_save >= AUTOSAVE_MINUTES:
+		_since_save = 0.0
+		save()
+
+
+func save() -> void:
+	if not _world.player.body.dead:
+		SaveGame.write(_world.save_state())
+
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST:
+			if _world:
+				save()
+
+
+func _on_player_died(cause: String) -> void:
+	SaveGame.delete()
+	_hud.show_event("You died", "You died of %s on day %d." % [cause, GameClock.day()], "Start again", restart)
+
+
+## A new game from the start of the map.
+func restart() -> void:
+	SaveGame.delete()
+	GameClock.reset()
+	Weather.reset()
+	get_tree().reload_current_scene()
 
 
 func _unhandled_input(event: InputEvent) -> void:

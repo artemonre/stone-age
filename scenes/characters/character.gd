@@ -42,8 +42,30 @@ func _ready() -> void:
 	add_child(_bubble)
 	body.message.connect(message.emit)
 	body.conditions_changed.connect(stats_changed.emit)
+	body.died.connect(func(_cause: String) -> void: command([]))
 	inventory.changed.connect(stats_changed.emit)
 	GameClock.ticked.connect(_on_ticked)
+
+
+func to_save() -> Dictionary:
+	return {
+		cell = [cell.x, cell.y],
+		body = body.to_save(),
+		slots = inventory.slots,
+		worn = inventory.worn,
+		fire_practice = fire_practice,
+	}
+
+
+func from_save(data: Dictionary) -> void:
+	cell = Vector2i(data.cell[0], data.cell[1])
+	position = _world.cell_to_position(cell)
+	body.from_save(data.body)
+	inventory.slots = data.slots
+	inventory.worn = data.worn
+	inventory.blocked_hands = body.blocked_hands()
+	fire_practice = int(data.get("fire_practice", 0))
+	inventory.changed.emit()
 
 
 func current_task() -> Dictionary:
@@ -71,6 +93,11 @@ func command(path: Array, action := {}) -> void:
 		_task = {}
 		_bubble.hide()
 	_queue.clear()
+	if body.dead:
+		_task = {}
+		_bubble.hide()
+		_update_busy()
+		return
 	for step in path:
 		_queue.append({kind = "walk", to = step, minutes = WALK_MINUTES})
 	if not action.is_empty():
@@ -125,6 +152,8 @@ func knows_time() -> bool:
 
 
 func _on_ticked(minutes: float) -> void:
+	if body.dead:
+		return
 	body.tick(minutes, _world.body_context(self))
 	_drain_phone(minutes)
 	if body.blocked_hands() != inventory.blocked_hands:

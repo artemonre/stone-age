@@ -24,6 +24,24 @@ var _busy := {}
 var _holds := {}
 
 
+## Back to the start of a new game (the time model chosen stays).
+func reset() -> void:
+	minutes = 8 * 60.0
+	paused = false
+	fast_forward = false
+	_busy.clear()
+	_holds.clear()
+
+
+func to_save() -> Dictionary:
+	return {minutes = minutes, model = model}
+
+
+func from_save(data: Dictionary) -> void:
+	minutes = float(data.minutes)
+	model = int(data.get("model", Model.ACTION_TIME)) as Model
+
+
 func set_busy(who: Object, busy: bool) -> void:
 	if busy:
 		_busy[who] = true

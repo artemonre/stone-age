@@ -131,6 +131,13 @@ func _rebuild() -> void:
 # --- Body tab -----------------------------------------------------------------
 
 func _build_body() -> void:
+	var body := _character.body
+	var mode := _button("X-man mode: %s" % ("on" if body.immortal else "off"), "")
+	mode.autowrap_mode = TextServer.AUTOWRAP_OFF
+	mode.pressed.connect(func() -> void:
+		body.immortal = not body.immortal
+		_character.stats_changed.emit())
+	_content.add_child(mode)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", _hud.px(12))
@@ -142,8 +149,8 @@ func _build_body() -> void:
 	row.add_child(figure)
 	row.add_child(_wear_column(WEAR_RIGHT))
 
-	var body := _character.body
-	_content.add_child(_label("Health %d   ·   Feeling %s" % [roundi(body.health), body.temperature_name()]))
+	var health := "Immortal" if body.immortal else "Health %d" % roundi(body.health)
+	_content.add_child(_label("%s   ·   Feeling %s" % [health, body.temperature_name()]))
 	_content.add_child(_title("Conditions"))
 	if body.conditions.is_empty():
 		_content.add_child(_label("No injuries or illness."))
@@ -320,7 +327,7 @@ func _slot_button(s: Variant, sel: Dictionary) -> Button:
 	if s is Dictionary:
 		button.icon = _hud.icon(Data.item(s.id).icon, 28.0, 0.0)
 		if int(s.count) > 1:
-			button.text = str(s.count)
+			button.text = str(int(s.count))
 			button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		if s.data.get("wet", false):
 			button.modulate = Color(0.75, 0.85, 1.0)
