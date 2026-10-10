@@ -14,7 +14,17 @@ Before sewing, Stone Age people carried little and owned little: everything had 
 
 ## Decided
 
-- **Slots by size, not weight.** Items are *small* (pocket), *medium* (one hand) or *large* (both arms).
+- **Slots by size, not weight:**
+
+  | Size | Examples | Carried |
+  |---|---|---|
+  | **Tiny** | tinder, snacks, phone, watch, glasses (later nails) | A stack in **one hand** or a **pocket** |
+  | **Small** | bottles, cans | **One per hand**, or a stack as an **armful in both hands** |
+  | **Medium** | branches, firewood, clothes, blankets, fireplace stones | Same as small |
+  | **Large** | aluminium sheet | **One at a time, in both hands** |
+  | **Very large** | a log, the suitcase | **Dragged**, one at a time |
+
+  Big things stack only **on the ground** (a heap of rocks, a pile of boards) or in storage, later on a cart.
 - **The castaway starts with hands and pockets only.** No bag in the crash supplies (detail, may change). Modern clothes have pockets: a few small-item slots.
 - **Carriers are discoveries.** Several techs in the tree unlock bags and containers, each adding slots. Castaway examples: leaf bundle, woven palm-frond basket, net bag. Stone Age life adds sewn bags, pack frames and sledges.
 - **Weight only for big loads.** Without a pack frame or a sledge, a person can't move something too heavy. Weight matters for those carriers, not for everyday slots.

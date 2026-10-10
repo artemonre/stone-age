@@ -11,13 +11,14 @@
 	"fill_sea": { "label": "Fill with seawater", "doing": "Filling", "icon": "bottle", "bubble": "bottle", "minutes": 5, "target": "terrain:water", "special": "fill", "water": "sea" },
 
 	"look_inside": { "label": "Look inside", "icon": "look", "minutes": 0, "target": "storage", "special": "open_window" },
+	"split_log": { "label": "Split a log", "doing": "Splitting wood", "icon": "axe", "bubble": "firewood", "minutes": 60, "target": "pile:logs", "costs": { "rest": 10 }, "injury": { "wound": 0.05 }, "special": "split" },
 	"look_pile": { "label": "Look through", "icon": "look", "minutes": 0, "target": "pile", "stand_on": true, "special": "open_window" },
 	"drag_suitcase": { "label": "Drag it", "doing": "Grabbing the suitcase", "icon": "hand", "minutes": 2, "target": "object:suitcase", "special": "drag_object" },
 
 	"build_fireplace": { "label": "Build a fireplace", "doing": "Building a fireplace", "icon": "fireplace", "bubble": "fireplace", "minutes": 30, "target": "self", "costs": { "rest": 5 }, "special": "build_fireplace" },
 	"light_fire": { "label": "Light a fire", "doing": "Making fire", "icon": "hand", "bubble": "fire", "minutes": 30, "target": "fire_unlit", "costs": { "rest": 15 }, "special": "light_fire" },
 	"add_branches": { "label": "Add branches", "doing": "Feeding the fire", "icon": "branches", "minutes": 2, "target": "fire_lit", "special": "fuel", "fuel": "branches" },
-	"add_log": { "label": "Add a log", "doing": "Feeding the fire", "icon": "log", "minutes": 5, "target": "fire_lit", "special": "fuel", "fuel": "logs" },
+	"add_firewood": { "label": "Add firewood", "doing": "Feeding the fire", "icon": "firewood", "minutes": 2, "target": "fire_lit", "special": "fuel", "fuel": "firewood" },
 	"warm_up": { "label": "Warm up", "doing": "Warming up", "icon": "fire", "bubble": "fire", "minutes": 30, "target": "fire_lit", "special": "warm_up" },
 	"boil_water": { "label": "Boil water", "doing": "Boiling water", "icon": "can", "bubble": "boil", "minutes": 20, "target": "fire_lit", "special": "boil" },
 	"cook": { "label": "Cook", "doing": "Cooking", "icon": "fish", "bubble": "fish_cooked", "minutes": 30, "target": "fire_lit", "special": "cook" },

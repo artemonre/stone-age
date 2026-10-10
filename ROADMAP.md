@@ -65,13 +65,13 @@ Built except shelter, death and save/load, which were left out on purpose and ar
 - [x] **Health** and **conditions** with one shared mechanic (severity, worsens untreated, improves with treatment and rest). Start set: wound, infection, fracture, stomach illness, poisoned
 - [x] Needs and health always on screen, condition icons next to health
 - [x] Character window: **Body** tab (body figure with worn items and injuries; slots head, body, body second layer, legs, feet, wrist) and **Inventory** tab ([design](docs/design/inventory.md))
-- [x] Inventory: slots by size (hands, pockets from the jeans, dragged), stacking, storage on hexes (piles, the crate, the suitcase), tools moving into a hand, decay of materials ([design](docs/design/inventory.md))
+- [x] Inventory: sizes tiny / small / medium / large / very large; one item per hand or an armful in both hands; pockets from the jeans; dragged slot; storage on hexes (piles, the crate, the suitcase), tools moving into a hand, decay of materials ([design](docs/design/inventory.md))
 - [ ] Carriers (bags, baskets): come with discoveries in M3
 - [x] Water: containers with known or unknown contents; boiling in metal containers from day one ([design](docs/design/water.md))
 - [ ] Other containers on the fire and solar disinfection: later
 - [x] Actions with time costs and requirements: gather stones and tinder, build a fireplace, friction fire (chance-based, practice helps), feed the fire, boil, cook, warm up, rest, sleep, clean and bandage wounds, eat, drink, drag ([design](docs/design/actions.md))
 - [ ] Chopping a tree needs a cutting tool: comes with tools in M3 (for now chopping needs nothing)
-- [x] Fire: make it, feed it, it burns out (faster in rain)
+- [x] Fire: make it, feed it (branches or firewood split from logs), it burns out (faster in rain)
 - [x] The hidden sunlight fire with the glasses
 - [ ] Shelter v1 (lean-to)
 - [x] Crash supplies: clothes with pockets, phone, watch, glasses, the crate, the pile of wet clothes and blankets, the suitcase cache, debris on the shore, the first-aid kit washing up on day 2 ([design](docs/design/crash-supplies.md))

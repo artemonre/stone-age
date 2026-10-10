@@ -93,6 +93,7 @@ func use_one(stack: Dictionary) -> void:
 			stack.count -= 1
 			if stack.count <= 0:
 				inventory.remove_at(entry.row, entry.index)
+			inventory.normalize()
 			inventory.changed.emit()
 			return
 

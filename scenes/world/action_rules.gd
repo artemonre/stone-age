@@ -11,6 +11,7 @@ const FIRST_FIRE_MINUTES := 60.0
 const SUN_FIRE_CHANCE := 0.7
 const RAW_FOOD_RISK := 0.5
 const FIREPLACE_STONES := 4
+const FIREWOOD_PER_LOG := 6
 
 var world: World
 
@@ -60,6 +61,8 @@ func cell_actions(cell: Vector2i) -> Array[String]:
 			ok = obj != null and obj.storage != null
 		elif target == "pile":
 			ok = world.pile_at(cell) != null
+		elif target.begins_with("pile:"):
+			ok = world.pile_at(cell) != null and world.pile_at(cell).storage.count(target.substr(5)) > 0
 		elif target == "fire_lit":
 			ok = obj != null and obj.type == "fireplace" and obj.fuel > 0.0
 		elif target == "fire_unlit":
@@ -110,9 +113,9 @@ func missing(ch: Character, id: String, cell: Vector2i) -> String:
 		"add_branches":
 			if _available(ch, cell, "branches", is_dry) < 1:
 				return "needs dry branches"
-		"add_log":
-			if _available(ch, cell, "logs") < 1:
-				return "needs a log"
+		"add_firewood":
+			if _available(ch, cell, "firewood", is_dry) < 1:
+				return "needs dry firewood"
 		"boil_water":
 			if ch.inventory.find(is_boilable).is_empty():
 				return "needs a can with water"
@@ -181,6 +184,10 @@ func finish(ch: Character, task: Dictionary) -> void:
 			world.drop(task.target, Data.stack("logs", 2))
 			world.drop(task.target, Data.stack("branches", 5))
 			world.message.emit("The tree is down. Logs and branches lie where it fell.")
+		"split":
+			if _consume(ch, task.target, "logs", 1):
+				_give(ch, Data.stack("firewood", FIREWOOD_PER_LOG))
+				world.message.emit("The log is split into firewood.")
 		"drink_source":
 			_drink(ch, task.water, 25.0)
 		"fill":
@@ -200,7 +207,7 @@ func finish(ch: Character, task: Dictionary) -> void:
 			_light_fire(ch, task.target)
 		"fuel":
 			var fuel: String = task.fuel
-			if _consume(ch, task.target, fuel, 1, is_dry if fuel == "branches" else Callable()):
+			if _consume(ch, task.target, fuel, 1, is_dry):
 				world.light_fire(world.object_at(task.target), float(Data.item(fuel).fuel_minutes))
 		"warm_up":
 			ch.body.restore({temperature = 10.0})

@@ -145,6 +145,7 @@ const ICONS := {
 ## More 10x10 icons: items, needs, conditions and character actions.
 const MORE_ICONS := {
 	log = ["..........", "..........", ".wwwwwwTT.", "wwwwwwwTtT", "wwwwwwwTTT", ".wwwwwwTT.", "..........", "..........", "..........", ".........."],
+	firewood = ["..........", "....TwT...", "...TwwwT..", ".TwT.Tww..", "TwwwTTwT..", ".Tww.Tw...", "..TwwTwT..", "...TwwwT..", "....Tw....", ".........."],
 	tinder = ["..........", "..........", "...h.h....", "..hhuhh...", ".hhuhhuh..", ".huhhhhh..", "..hhhhh...", "...hhh....", "..........", ".........."],
 	stones = ["..........", "..........", "...ee.....", "..eEee....", "..eeEe.ee.", "...ee.eEee", "......eeee", "..........", "..........", ".........."],
 	can = ["..........", "...MMMM...", "..mmmmmm..", "..mMMMMm..", "..mmmmmm..", "..mmmmmm..", "..mmmmmm..", "..mmmmmm..", "...mmmm...", ".........."],

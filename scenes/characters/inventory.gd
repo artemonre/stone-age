@@ -1,14 +1,18 @@
 class_name Inventory
 extends RefCounted
 ## What a character carries and wears. Slots hold stacks: {id, count, data}.
-## Items are small (pockets, hands, bag), medium (hands, bag), large (both hands)
-## or drag (the dragged slot only). See docs/design/inventory.md.
+## Sizes (docs/design/inventory.md):
+## - tiny (tinder, a phone): a stack fits in one hand or a pocket;
+## - small and medium (bottles, branches): one per hand, or a stack as an armful in both hands;
+## - large (an aluminium sheet): one at a time, in both hands;
+## - drag (a log, the suitcase): one at a time, in the dragged slot.
+## Big things stack only on the ground or in storage.
 
 signal changed
 
 const ROWS := ["hands", "pockets", "bag", "dragged"]
 const WEAR_SLOTS := ["head", "body", "layer", "legs", "feet", "wrist"]
-## Fills the second hand while a large item is held in the first.
+## Fills the second hand while the first holds a large item or an armful.
 const BOTH_HANDS := "both_hands"
 
 var slots := {
@@ -66,8 +70,16 @@ func take(id: String, amount: int, filter := Callable()) -> int:
 			if s.count <= 0:
 				remove_at(row, i)
 	if taken > 0:
+		normalize()
 		changed.emit()
 	return taken
+
+
+## An armful that shrank to a single item is held in one hand again.
+func normalize() -> void:
+	var h: Array = slots.hands
+	if h[1] is String and h[0] is Dictionary and _size(h[0].id) != "large" and h[0].count <= 1:
+		h[1] = null
 
 
 ## The first carried stack that passes the filter: {row, index, stack} or {}.
@@ -105,9 +117,11 @@ func add(item: Dictionary) -> Dictionary:
 			slots.hands[0].count = 1
 			slots.hands[1] = BOTH_HANDS
 			left.count -= 1
+	elif size == "tiny":
+		left = _fill(left, ["pockets", "hands", "bag"])
 	else:
-		var rows := ["pockets", "hands", "bag"] if size == "small" else ["hands", "bag"]
-		left = _fill(left, rows)
+		left = _to_hands(left)
+		left = _fill(left, ["bag"])
 	changed.emit()
 	return left
 
@@ -117,7 +131,7 @@ func stash(item: Dictionary) -> Dictionary:
 	var size := _size(item.id)
 	if size in ["large", "drag"]:
 		return item
-	var rows := ["pockets", "bag"] if size == "small" else ["bag"]
+	var rows := ["pockets", "bag"] if size == "tiny" else ["bag"]
 	var left := _fill(item.duplicate(true), rows)
 	changed.emit()
 	return left
@@ -134,7 +148,9 @@ func free_hands() -> bool:
 		var left := stash(s)
 		if left.count > 0:
 			slots.hands[i] = left
-			if _size(left.id) == "large":
+			if _needs_both_hands(left):
+				slots.hands[i] = null
+				slots.hands[0] = left
 				slots.hands[1] = BOTH_HANDS
 			changed.emit()
 			return false
@@ -149,14 +165,17 @@ func bring_to_hand(row: String, index: int) -> Array:
 		return displaced
 	var item := remove_at(row, index)
 	var hand := 0
-	if _size(item.id) == "large":
+	var both := _needs_both_hands(item)
+	if both and usable_hands() < 2:
+		return [item]
+	if both:
 		for i in 2:
 			displaced.append_array(_clear_hand(i))
 	else:
 		hand = 0 if slots.hands[0] == null else (1 if usable_hands() == 2 and slots.hands[1] == null else 0)
 		displaced.append_array(_clear_hand(hand))
 	slots.hands[hand] = item
-	if _size(item.id) == "large":
+	if both:
 		slots.hands[1] = BOTH_HANDS
 	changed.emit()
 	return displaced
@@ -167,9 +186,8 @@ func set_blocked_hands(n: int) -> Array:
 	blocked_hands = n
 	var displaced := []
 	if n > 0:
+		# Clears the second hand, or the first too if it needed both (a large item, an armful).
 		displaced.append_array(_clear_hand(1))
-		if slots.hands[0] is Dictionary and _size(slots.hands[0].id) == "large":
-			displaced.append_array(_clear_hand(0))
 	changed.emit()
 	return displaced
 
@@ -218,6 +236,43 @@ func is_worn(id: String) -> bool:
 
 func _size(id: String) -> String:
 	return Data.item(id).get("size", "medium")
+
+
+func _needs_both_hands(s: Dictionary) -> bool:
+	var size := _size(s.id)
+	return size == "large" or (size in ["small", "medium"] and int(s.count) > 1)
+
+
+## Small and medium things: one per hand, or a stack carried as an armful in both hands.
+func _to_hands(left: Dictionary) -> Dictionary:
+	var limit := Data.max_stack(left.id)
+	var h: Array = slots.hands
+	# Add to a matching stack already held; a single held item becomes an armful if the other hand is free.
+	for i in usable_hands():
+		var s = h[i]
+		if left.count <= 0 or limit <= 1 or not (s is Dictionary) or not Data.stackable(s, left):
+			continue
+		if not (h[1] is String):
+			if usable_hands() < 2 or h[1 - i] != null:
+				continue
+			h[0] = s
+			h[1] = BOTH_HANDS
+		var n := mini(limit - int(s.count), int(left.count))
+		s.count += n
+		left.count -= n
+	if left.count <= 0:
+		return left
+	if usable_hands() == 2 and h[0] == null and h[1] == null and left.count >= 2 and limit > 1:
+		var n := mini(limit, int(left.count))
+		h[0] = Data.stack(left.id, n, left.data)
+		h[1] = BOTH_HANDS
+		left.count -= n
+		return left
+	for i in usable_hands():
+		if left.count > 0 and h[i] == null:
+			h[i] = Data.stack(left.id, 1, left.data)
+			left.count -= 1
+	return left
 
 
 func _fill(left: Dictionary, rows: Array) -> Dictionary:
