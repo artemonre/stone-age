@@ -1,0 +1,6 @@
+{
+	"branches": { "name": "Branches" },
+	"logs": { "name": "Logs" },
+	"empty_bottle": { "name": "Empty bottle" },
+	"water_bottle": { "name": "Bottle of water" }
+}

@@ -105,16 +105,54 @@ func make_action(id: String, target: Vector2i) -> Dictionary:
 	return action
 
 
-## What tapping a hex means for a character: {path, action} or {} if impossible.
-func plan_tap(character: Character, cell: Vector2i) -> Dictionary:
+## Ids of the actions a hex offers, from its object or else its terrain.
+func actions_at(cell: Vector2i) -> Array[String]:
+	var result: Array[String] = []
+	var object_type: String = _objects[cell].type if _objects.has(cell) else ""
+	for id: String in _actions:
+		var action: Dictionary = _actions[id]
+		if object_type.is_empty():
+			if action.get("terrain") == _terrain.get(cell, ""):
+				result.append(id)
+		elif action.get("object") == object_type:
+			result.append(id)
+	return result
+
+
+func action_label(id: String) -> String:
+	return _actions[id].label
+
+
+## Display name of what is on a hex: its object, or else its terrain.
+func describe(cell: Vector2i) -> String:
+	var key: String = _objects[cell].type if _objects.has(cell) else _terrain.get(cell, "")
+	var text := key.replace("_", " ")
+	return text.left(1).to_upper() + text.substr(1)
+
+
+## Items the character lacks for an action, as {item: count}; empty if none.
+func missing_items(character: Character, id: String) -> Dictionary:
+	var missing := {}
+	var consumes: Dictionary = _actions[id].get("consumes", {})
+	for item: String in consumes:
+		var lacking := int(consumes[item]) - int(character.inventory.get(item, 0))
+		if lacking > 0:
+			missing[item] = lacking
+	return missing
+
+
+## Walking to a free hex: {path} or {} if impossible.
+func plan_walk(character: Character, cell: Vector2i) -> Dictionary:
 	var start := character.next_cell()
-	var action_id := _action_at(cell)
-	if action_id.is_empty():
-		if not is_passable(cell) or cell == start:
-			return {}
-		var path := find_path(start, cell)
-		return {path = path} if not path.is_empty() else {}
-	# Act from a neighbouring hex: pick the closest reachable one.
+	if not is_passable(cell) or cell == start:
+		return {}
+	var path := find_path(start, cell)
+	return {path = path} if not path.is_empty() else {}
+
+
+## Doing an action on a hex from a neighbouring one: {path, action} or {} if unreachable.
+func plan_action(character: Character, cell: Vector2i, id: String) -> Dictionary:
+	var start := character.next_cell()
 	var best: Array[Vector2i] = []
 	var found := false
 	for side in _ground.get_surrounding_cells(cell):
@@ -127,7 +165,20 @@ func plan_tap(character: Character, cell: Vector2i) -> Dictionary:
 			if not path.is_empty() and (not found or path.size() < best.size()):
 				best = path
 				found = true
-	return {path = best, action = make_action(action_id, cell)} if found else {}
+	return {path = best, action = make_action(id, cell)} if found else {}
+
+
+## Removes the object on a hex (a chopped tree) and opens the hex for walking.
+func remove_object(cell: Vector2i) -> void:
+	if not _objects.has(cell):
+		return
+	_objects[cell].queue_free()
+	_objects.erase(cell)
+	if is_passable(cell):
+		_astar.add_point(_id(cell), cell_to_position(cell))
+		for side in _ground.get_surrounding_cells(cell):
+			if _astar.has_point(_id(side)):
+				_astar.connect_points(_id(cell), _id(side))
 
 
 ## Hexes to step through from start to goal (start excluded); empty if unreachable.
@@ -140,17 +191,6 @@ func find_path(start: Vector2i, goal: Vector2i) -> Array[Vector2i]:
 	if not result.is_empty():
 		result.remove_at(0)
 	return result
-
-
-func _action_at(cell: Vector2i) -> String:
-	var object_type: String = _objects[cell].type if _objects.has(cell) else ""
-	for id: String in _actions:
-		var action: Dictionary = _actions[id]
-		if action.has("object") and action.object == object_type:
-			return id
-		if action.has("terrain") and action.terrain == _terrain.get(cell, ""):
-			return id
-	return ""
 
 
 func _id(cell: Vector2i) -> int:
@@ -168,10 +208,13 @@ func _load_map(path: String) -> void:
 			_terrain[cell] = legend[row[x]]
 			_ground.set_cell(cell, 0, TERRAIN[_terrain[cell]])
 	for obj: Dictionary in data.objects:
-		_spawn(obj.type, Vector2i(obj.cell[0], obj.cell[1]))
+		var sprite := _spawn(obj.type, Vector2i(obj.cell[0], obj.cell[1]))
+		if sprite is Character:
+			for item: String in obj.get("inventory", {}):
+				sprite.inventory[item] = int(obj.inventory[item])
 
 
-func _spawn(type: String, cell: Vector2i) -> void:
+func _spawn(type: String, cell: Vector2i) -> MapObject:
 	var def: Dictionary = OBJECTS[type]
 	var sprite: MapObject = Character.new() if type == "castaway" else MapObject.new()
 	sprite.type = type
@@ -186,6 +229,7 @@ func _spawn(type: String, cell: Vector2i) -> void:
 		player = sprite
 	else:
 		_objects[cell] = sprite
+	return sprite
 
 
 func _build_paths() -> void:

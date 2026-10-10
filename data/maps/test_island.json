@@ -53,6 +53,6 @@
 		{ "type": "rock", "cell": [10, 7] },
 		{ "type": "rock", "cell": [8, 17] },
 		{ "type": "crate", "cell": [2, 18] },
-		{ "type": "castaway", "cell": [3, 18] }
+		{ "type": "castaway", "cell": [3, 18], "inventory": { "empty_bottle": 1 } }
 	]
 }

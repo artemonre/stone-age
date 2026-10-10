@@ -1,6 +1,6 @@
 extends Node2D
 ## Root scene: puts the world, the camera and the HUD together, and turns
-## taps and drags into camera moves and commands for the main character.
+## taps, drags and pinches into camera moves and commands for the main character.
 
 ## The camera zoom is the pixel scale, so it stays a whole number.
 const MIN_ZOOM := 2
@@ -10,11 +10,19 @@ const DEFAULT_HEXES_ACROSS := 8
 const HEX_STEP_X := 24 # horizontal distance between hex columns, in art pixels
 ## How far (in screen pixels) a press may move and still count as a tap.
 const TAP_SLOP := 24.0
+## How much the finger distance must change for a pinch to zoom one step.
+const PINCH_STEP := 1.25
 
 var _zoom := 4
 var _pressed := false
 var _dragging := false
 var _press_position := Vector2.ZERO
+## Fingers currently down, by touch index.
+var _touches := {}
+## True once a second finger joined the current gesture: no tap and no pan until all lift.
+var _multi_touch := false
+var _pinch_start := 0.0
+var _pinch_done := false
 
 @onready var _world: World = $World
 @onready var _camera: Camera2D = $Camera
@@ -27,23 +35,22 @@ func _ready() -> void:
 	_camera.position = _world.player.position
 	_clamp_camera()
 	_hud.setup(_world.player)
-	_hud.zoom_in_pressed.connect(func() -> void: _set_zoom(_zoom + 1))
-	_hud.zoom_out_pressed.connect(func() -> void: _set_zoom(_zoom - 1))
 	_hud.wait_pressed.connect(_on_wait_pressed)
+	_hud.action_chosen.connect(_on_action_chosen)
+	_hud.menu_closed.connect(func() -> void:
+		if not _world.player.is_busy():
+			_world.hide_marker())
 	_world.player.task_changed.connect(_on_player_task_changed)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		if event.pressed:
-			_pressed = true
-			_dragging = false
-			_press_position = event.position
-		elif _pressed:
-			_pressed = false
-			if not _dragging:
-				_tap(event.position)
-	elif event is InputEventMouseMotion and _pressed:
+	if event is InputEventScreenTouch:
+		_on_touch(event)
+	elif event is InputEventScreenDrag:
+		_on_finger_drag(event)
+	elif event is InputEventMouseButton:
+		_on_mouse_button(event)
+	elif event is InputEventMouseMotion and _pressed and not _multi_touch:
 		if not _dragging and event.position.distance_to(_press_position) > TAP_SLOP:
 			_dragging = true
 		if _dragging:
@@ -51,16 +58,98 @@ func _unhandled_input(event: InputEvent) -> void:
 			_clamp_camera()
 
 
+func _on_touch(event: InputEventScreenTouch) -> void:
+	if event.pressed:
+		_touches[event.index] = event.position
+		if _touches.size() == 2:
+			_multi_touch = true
+			_pinch_start = _finger_distance()
+			_pinch_done = false
+	else:
+		_touches.erase(event.index)
+		if _touches.is_empty():
+			_multi_touch = false
+
+
+## One pinch zooms at most one step, however far the fingers move.
+func _on_finger_drag(event: InputEventScreenDrag) -> void:
+	_touches[event.index] = event.position
+	if _touches.size() != 2 or _pinch_done or _pinch_start <= 0.0:
+		return
+	var ratio := _finger_distance() / _pinch_start
+	if ratio > PINCH_STEP:
+		_set_zoom(_zoom + 1)
+		_pinch_done = true
+	elif ratio < 1.0 / PINCH_STEP:
+		_set_zoom(_zoom - 1)
+		_pinch_done = true
+
+
+func _on_mouse_button(event: InputEventMouseButton) -> void:
+	if not event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		return
+	match event.button_index:
+		MOUSE_BUTTON_WHEEL_UP:
+			_set_zoom(_zoom + 1)
+		MOUSE_BUTTON_WHEEL_DOWN:
+			_set_zoom(_zoom - 1)
+		MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				_pressed = true
+				_dragging = false
+				_press_position = event.position
+			elif _pressed:
+				_pressed = false
+				if not _dragging and not _multi_touch:
+					_tap(event.position)
+
+
+func _finger_distance() -> float:
+	var points := _touches.values()
+	return (points[0] as Vector2).distance_to(points[1])
+
+
 func _tap(screen_position: Vector2) -> void:
+	if _hud.is_menu_open():
+		_hud.hide_actions()
+		return
 	var world_position := get_viewport().get_canvas_transform().affine_inverse() * screen_position
 	var cell := _world.position_to_cell(world_position)
 	_hud.show_hex(cell)
-	var plan := _world.plan_tap(_world.player, cell)
+	var actions := _world.actions_at(cell)
+	if not actions.is_empty():
+		_show_action_menu(cell, actions)
+		return
+	var plan := _world.plan_walk(_world.player, cell)
 	if plan.is_empty():
 		_hud.show_message("Can't go there")
 		return
 	_world.show_marker(cell)
-	_world.player.command(plan.path, plan.get("action", {}))
+	_world.player.command(plan.path)
+
+
+func _show_action_menu(cell: Vector2i, actions: Array[String]) -> void:
+	var options := []
+	for id in actions:
+		var missing := _world.missing_items(_world.player, id)
+		options.append({
+			id = id,
+			label = _world.action_label(id),
+			enabled = missing.is_empty(),
+			reason = "needs " + ", ".join(missing.keys().map(_hud.item_name)).to_lower() if not missing.is_empty() else "",
+		})
+	_world.show_marker(cell)
+	_hud.show_actions(_world.describe(cell), options, cell)
+
+
+func _on_action_chosen(id: String, cell: Vector2i) -> void:
+	var plan := _world.plan_action(_world.player, cell, id)
+	if plan.is_empty():
+		_world.hide_marker()
+		_hud.show_message("Can't get there")
+		return
+	_world.show_marker(cell)
+	_world.player.command(plan.path, plan.action)
 
 
 func _on_wait_pressed() -> void:
@@ -69,7 +158,7 @@ func _on_wait_pressed() -> void:
 
 
 func _on_player_task_changed(text: String) -> void:
-	if text.is_empty():
+	if text.is_empty() and not _hud.is_menu_open():
 		_world.hide_marker()
 
 

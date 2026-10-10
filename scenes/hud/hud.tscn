@@ -17,51 +17,58 @@ mouse_filter = 2
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Top" type="HBoxContainer" parent="Margin/Layout"]
+[node name="Info" type="VBoxContainer" parent="Margin/Layout"]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Info" type="VBoxContainer" parent="Margin/Layout/Top"]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-
-[node name="Clock" type="Label" parent="Margin/Layout/Top/Info"]
+[node name="Clock" type="Label" parent="Margin/Layout/Info"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Day 1  ·  08:00"
 
-[node name="Status" type="Label" parent="Margin/Layout/Top/Info"]
+[node name="Status" type="Label" parent="Margin/Layout/Info"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Task" type="Label" parent="Margin/Layout/Top/Info"]
+[node name="Inventory" type="Label" parent="Margin/Layout/Info"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Debug" type="Label" parent="Margin/Layout/Top/Info"]
+[node name="Task" type="Label" parent="Margin/Layout/Info"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Debug" type="Label" parent="Margin/Layout/Info"]
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0.7)
 layout_mode = 2
-
-[node name="Zoom" type="VBoxContainer" parent="Margin/Layout/Top"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="ZoomIn" type="Button" parent="Margin/Layout/Top/Zoom"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "+"
-
-[node name="ZoomOut" type="Button" parent="Margin/Layout/Top/Zoom"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "−"
 
 [node name="Spacer" type="Control" parent="Margin/Layout"]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
+
+[node name="ActionMenu" type="PanelContainer" parent="Margin/Layout"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="Box" type="VBoxContainer" parent="Margin/Layout/ActionMenu"]
+layout_mode = 2
+
+[node name="MenuTitle" type="Label" parent="Margin/Layout/ActionMenu/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="MenuList" type="VBoxContainer" parent="Margin/Layout/ActionMenu/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Cancel" type="Button" parent="Margin/Layout/ActionMenu/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Cancel"
 
 [node name="Bottom" type="HBoxContainer" parent="Margin/Layout"]
 layout_mode = 2

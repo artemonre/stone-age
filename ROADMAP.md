@@ -38,14 +38,16 @@ The roadmap is milestone-based and has no dates. Each milestone ends with a play
 
 ## M1: Hex prototype and time model
 - [x] Squashed flat-top hex map rendered from data
-- [x] Camera: drag to pan, zoom buttons in integer steps (the zoom is the pixel scale; the default shows about 8 hexes across)
+- [x] Camera: drag to pan, pinch to zoom one integer step per pinch (the zoom is the pixel scale; the default shows about 8 hexes across). The mouse wheel zooms on desktop
 - [x] Tap a hex to walk there, with pathfinding around blocked hexes
+- [x] Action menu when tapping a hex that offers actions (tree: gather branches or chop it down; fresh water: drink or fill a bottle). Actions can need items and remove objects
 - [x] Game clock plus the action-time model: walking costs time, and the world advances only during actions
 - [x] Two test actions: gather wood, drink water (fresh water only, not the sea)
 - [x] Simple day/night tint driven by the clock
 - [x] Debug overlay: clock, hex coordinates, FPS
 - [ ] 🔶 **Time model experiment**: switch between action-time and real-time (with pause) in the HUD, try both on the phone for a few days, then confirm
-- [ ] 🔶 **Zoom by buttons or by pinch**: try the buttons first
+- [x] 🔶 **Zoom by buttons or by pinch**: pinch, one step per pinch
+- [ ] 🔶 **Time model as a player setting?** Technically cheap (the switch exists), but every feature would then need balancing in both models. Decide after the experiment
 - [x] 🔶 **Survival needs**: warmth, water, food and rest, plus **health**, which sickness and injuries attack (see M2)
 
 **Done when:** you can walk around a hex island, act, and watch day turn into night.
@@ -55,7 +57,7 @@ The roadmap is milestone-based and has no dates. Each milestone ends with a play
 - [ ] **Health** and **conditions** (sickness and injuries) as status effects with causes, symptoms and cures. Castaway examples: an upset stomach from unboiled water, food poisoning from bad or raw food, an infected cut, sunstroke, exhaustion. Conditions drain health or make needs drain faster, and heal with rest, clean water or treatment
 - [ ] Needs and health UI
 - [ ] Inventory and resources
-- [ ] Actions with time costs and requirements (tools, nearby fire, terrain)
+- [ ] Actions with time costs and requirements (tools, nearby fire, terrain). For example chopping a tree needs a cutting tool
 - [ ] Interruptible actions (an event stops a long action)
 - [ ] Fire: make it, feed it, it burns out
 - [ ] Shelter v1 (lean-to)

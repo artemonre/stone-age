@@ -3,31 +3,38 @@ extends CanvasLayer
 ## On-screen UI. Lives on its own layer so the world never depends on screen layout.
 ## Sizes are designed for a 270 px wide screen and scaled by a whole number.
 
-signal zoom_in_pressed
-signal zoom_out_pressed
 signal wait_pressed
+signal action_chosen(id: String, cell: Vector2i)
+signal menu_closed
 
 const DESIGN_WIDTH := 270.0
 const MESSAGE_SECONDS := 1.5
 
 var _character: Character
+var _items := {}
+var _scale := 1
 var _hex := Vector2i.ZERO
+var _menu_cell := Vector2i.ZERO
 var _message_left := 0.0
 
 @onready var _margin: MarginContainer = $Margin
 @onready var _clock: Label = %Clock
 @onready var _status: Label = %Status
+@onready var _inventory: Label = %Inventory
 @onready var _task: Label = %Task
 @onready var _debug: Label = %Debug
+@onready var _menu: PanelContainer = %ActionMenu
+@onready var _menu_title: Label = %MenuTitle
+@onready var _menu_list: VBoxContainer = %MenuList
 @onready var _model: Button = %Model
 @onready var _pause: Button = %Pause
 
 
 func _ready() -> void:
+	_items = JSON.parse_string(FileAccess.get_file_as_string("res://data/items.json"))
 	_apply_scale(maxi(1, int(get_viewport().get_visible_rect().size.x / DESIGN_WIDTH)))
-	%ZoomIn.pressed.connect(zoom_in_pressed.emit)
-	%ZoomOut.pressed.connect(zoom_out_pressed.emit)
 	%Wait.pressed.connect(wait_pressed.emit)
+	%Cancel.pressed.connect(hide_actions)
 	_model.pressed.connect(_on_model_pressed)
 	_pause.pressed.connect(_on_pause_pressed)
 	GameClock.ticked.connect(func(_m: float) -> void: _update_clock())
@@ -48,6 +55,10 @@ func setup(character: Character) -> void:
 	_update_status()
 
 
+func item_name(id: String) -> String:
+	return _items[id].name if _items.has(id) else id
+
+
 func show_hex(cell: Vector2i) -> void:
 	_hex = cell
 	_update_debug()
@@ -58,6 +69,34 @@ func show_message(text: String) -> void:
 	_message_left = MESSAGE_SECONDS
 
 
+## options: [{id, label, enabled, reason}]
+func show_actions(title: String, options: Array, cell: Vector2i) -> void:
+	_menu_cell = cell
+	_menu_title.text = title
+	for child in _menu_list.get_children():
+		child.queue_free()
+	for option: Dictionary in options:
+		var button := Button.new()
+		button.text = option.label if option.enabled else "%s  (%s)" % [option.label, option.reason]
+		button.disabled = not option.enabled
+		_style_button(button)
+		var id: String = option.id
+		button.pressed.connect(func() -> void:
+			_menu.hide()
+			action_chosen.emit(id, _menu_cell))
+		_menu_list.add_child(button)
+	_menu.show()
+
+
+func hide_actions() -> void:
+	_menu.hide()
+	menu_closed.emit()
+
+
+func is_menu_open() -> bool:
+	return _menu.visible
+
+
 func _process(delta: float) -> void:
 	if _message_left > 0.0:
 		_message_left -= delta
@@ -66,6 +105,7 @@ func _process(delta: float) -> void:
 
 
 func _apply_scale(s: int) -> void:
+	_scale = s
 	var theme := Theme.new()
 	theme.default_font_size = 9 * s
 	theme.set_color("font_outline_color", "Label", Color(0.1, 0.06, 0.03))
@@ -75,9 +115,15 @@ func _apply_scale(s: int) -> void:
 		_margin.add_theme_constant_override("margin_" + side, 6 * s)
 	_margin.add_theme_constant_override("margin_top", 14 * s)
 	_clock.add_theme_font_size_override("font_size", 14 * s)
-	for button: Button in [%ZoomIn, %ZoomOut, %Wait, _model, _pause]:
-		button.custom_minimum_size = Vector2(24, 20) * s
-		button.add_theme_font_size_override("font_size", 10 * s)
+	_menu_title.add_theme_font_size_override("font_size", 11 * s)
+	_menu_list.add_theme_constant_override("separation", 4 * s)
+	for button: Button in [%Wait, %Cancel, _model, _pause]:
+		_style_button(button)
+
+
+func _style_button(button: Button) -> void:
+	button.custom_minimum_size = Vector2(24, 22) * _scale
+	button.add_theme_font_size_override("font_size", 10 * _scale)
 
 
 func _update_clock() -> void:
@@ -85,8 +131,11 @@ func _update_clock() -> void:
 
 
 func _update_status() -> void:
-	_status.text = "Water %d%%   ·   Wood %d" % [
-		roundi(_character.needs.water), _character.inventory.get("wood", 0)]
+	_status.text = "Water %d%%" % roundi(_character.needs.water)
+	var lines := []
+	for item: String in _character.inventory:
+		lines.append("%s  %d" % [item_name(item), _character.inventory[item]])
+	_inventory.text = "\n".join(lines)
 
 
 func _update_debug() -> void:

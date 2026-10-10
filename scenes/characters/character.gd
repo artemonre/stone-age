@@ -79,22 +79,35 @@ func _start(task: Dictionary) -> void:
 	var dx := _world.cell_to_position(target).x - position.x
 	if absf(dx) > 0.5:
 		flip_h = dx < 0
-	task_changed.emit("Walking" if task.kind == "walk" else task.name)
+	task_changed.emit("Walking" if task.kind == "walk" else task.doing)
 
 
 func _finish() -> void:
 	if _task.kind == "walk":
 		cell = _task.to
 		position = _world.cell_to_position(cell)
-	else:
+	elif _has_items(_task.get("consumes", {})):
+		for item: String in _task.get("consumes", {}):
+			inventory[item] -= int(_task.consumes[item])
+			if inventory[item] <= 0:
+				inventory.erase(item)
 		for item: String in _task.get("gives", {}):
 			inventory[item] = inventory.get(item, 0) + int(_task.gives[item])
 		for need: String in _task.get("restores", {}):
 			needs[need] = minf(100.0, needs[need] + _task.restores[need])
+		if _task.get("removes_object", false):
+			_world.remove_object(_task.target)
 		stats_changed.emit()
 	_task = {}
 	if _queue.is_empty():
 		task_changed.emit("")
+
+
+func _has_items(items: Dictionary) -> bool:
+	for item: String in items:
+		if inventory.get(item, 0) < int(items[item]):
+			return false
+	return true
 
 
 func _update_busy() -> void:
