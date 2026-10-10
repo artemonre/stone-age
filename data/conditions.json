@@ -26,9 +26,11 @@
 		"hint": "Walking is very slow. Needs a lot of rest to heal."
 	},
 	"stomach": {
-		"name": "Stomach illness", "icon": "stomach", "start": 1.0, "heal": 0.02, "heal_resting": 0.03,
+		"name": "Stomach illness", "icon": "stomach", "start": 1.0, "max_severity": 2.0,
+		"heal": 0.0208, "heal_good": 0.0417,
+		"good_when": { "water_above": 50, "rest_above": 50, "no_hard_work": true },
 		"water_multiplier": 3.0, "rest_multiplier": 1.5,
-		"hint": "You lose water fast. Drink safe water and rest."
+		"hint": "You lose water fast. Heals in about a day with enough safe water, enough rest and no hard work; twice as slow otherwise."
 	},
 	"poisoned": {
 		"name": "Poisoned", "icon": "poison", "start": 1.2, "heal": 0.01, "heal_resting": 0.04,

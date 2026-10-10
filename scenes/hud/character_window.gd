@@ -248,6 +248,9 @@ func _condition_row(c: Dictionary) -> Control:
 	if not c.location.is_empty():
 		title = "%s   ·   %s   ·   %s" % [def.name, c.location, Body.severity_name(c.severity)]
 	text.add_child(_label(title))
+	var trend := _label(Body.trend_text(c), 12)
+	trend.add_theme_color_override("font_color", Color(1.0, 0.6, 0.5) if float(c.get("rate", 0.0)) > 0.0 else Color(0.7, 0.95, 0.7))
+	text.add_child(trend)
 	var status := []
 	if c.type in ["wound", "deep_wound"]:
 		status.append("cleaned" if c.cleaned else "not cleaned")

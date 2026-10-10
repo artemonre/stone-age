@@ -487,8 +487,11 @@ func _injuries(ch: Character, chances: Dictionary) -> void:
 
 func _risk(ch: Character, chance: float, condition: String, text: String) -> void:
 	if _rng.randf() < chance:
+		var had := not ch.body.find(condition).is_empty()
 		ch.body.add_condition(condition)
-		world.message.emit(text)
+		# A condition caught again announces itself ("... gets worse").
+		if not had:
+			world.message.emit(text)
 
 
 func _drink(ch: Character, water: String, amount: float) -> void:

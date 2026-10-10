@@ -115,7 +115,7 @@ func tick(minutes: float, ctx: Dictionary) -> void:
 		damage.cold = DAMAGE.temperature
 	elif needs.temperature >= HOT_LIMIT:
 		damage.heat = DAMAGE.temperature
-	damage.merge(_tick_conditions(hours, resting))
+	damage.merge(_tick_conditions(hours, resting, ctx.get("hard", false)))
 	if immortal or dead:
 		return
 	if starve_hours >= STARVE_DEATH:
@@ -225,7 +225,9 @@ func add_condition(type: String, location := "") -> Dictionary:
 				location = LOCATIONS[_rng.randi() % LOCATIONS.size()]
 	var existing := find(type)
 	if not existing.is_empty() and location.is_empty():
-		existing.severity = minf(3.0, existing.severity + float(def.start) / 2.0)
+		# Catching it again while it lasts makes it worse, up to the condition's limit.
+		existing.severity = minf(float(def.get("max_severity", 3.0)), existing.severity + float(def.start) / 2.0)
+		message.emit("%s gets worse." % def.name)
 		conditions_changed.emit()
 		return existing
 	var c := {type = type, severity = float(def.start), location = location, hours = 0.0,
@@ -289,6 +291,26 @@ func temperature_name() -> String:
 	return "hot" if t > 65.0 else "comfortable"
 
 
+## Whether the body is looked after well enough for a condition to heal at its best.
+func _good_for(when: Dictionary, hard: bool) -> bool:
+	if when.get("no_hard_work", false) and hard:
+		return false
+	return needs.water > float(when.get("water_above", 0.0)) and needs.rest > float(when.get("rest_above", 0.0))
+
+
+## How a condition is going: "getting better · about 18 h left", "getting worse", "not changing".
+static func trend_text(c: Dictionary) -> String:
+	var rate := float(c.get("rate", 0.0))
+	if rate > 0.0:
+		return "getting worse"
+	if rate == 0.0:
+		return "not changing"
+	var hours := float(c.severity) / -rate
+	if hours >= 48.0:
+		return "getting better · about %d days left" % roundi(hours / 24.0)
+	return "getting better · about %d h left" % maxi(1, roundi(hours))
+
+
 func _needs_fine() -> bool:
 	return needs.water > HEAL_NEEDS_ABOVE \
 		and needs.temperature > 35.0 and needs.temperature < 65.0
@@ -307,7 +329,8 @@ func _multiplier(key: String) -> float:
 
 
 ## Worsens or heals each condition; returns health damage per hour by condition type.
-func _tick_conditions(hours: float, resting: bool) -> Dictionary:
+## Each condition keeps its current rate of change ("rate", severity per hour) for the UI.
+func _tick_conditions(hours: float, resting: bool, hard: bool) -> Dictionary:
 	var damage := {}
 	var healed: Array[Dictionary] = []
 	var infections := 0
@@ -325,12 +348,16 @@ func _tick_conditions(hours: float, resting: bool) -> Dictionary:
 			can_heal = false
 		var change := 0.0
 		if can_heal:
-			change -= float(def.get("heal_resting" if resting else "heal", 0.0))
+			if def.has("heal_good") and _good_for(def.get("good_when", {}), hard):
+				change -= float(def.heal_good)
+			else:
+				change -= float(def.get("heal_resting" if resting and def.has("heal_resting") else "heal", 0.0))
 			if c.bandaged:
 				change *= 1.5
 		if change == 0.0:
 			change += float(def.get("worsen", 0.0))
-		c.severity = clampf(c.severity + change * hours, 0.0, 3.0)
+		c.rate = change
+		c.severity = clampf(c.severity + change * hours, 0.0, float(def.get("max_severity", 3.0)))
 
 		if def.has("infection_after_hours") and not c.cleaned and not c.infected \
 				and c.hours > float(def.infection_after_hours):

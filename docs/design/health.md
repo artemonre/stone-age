@@ -57,7 +57,7 @@ Every condition works the same way, so there is one mechanic to build and to lea
 | **Wound** (small / deep) | Cuts, falls, animals | Small: minor. Deep: **bleeding**, fast health drain | Clean + bandage, rest. Deep: bandage with pressure *right away* |
 | **Infection** | A wound left uncleaned | Fever, health drain; can kill | Clean (or boiled) water, rest |
 | **Fracture** (arm / leg) | Falls, accidents | Arm: **one hand slot blocked**. Leg: **much slower walking**, no dragging or heavy carrying | Splint; a crutch for a leg; long rest |
-| **Stomach illness** | Raw or spoiled food, unsafe water | **Water drains much faster** (vomiting, diarrhoea) for 1–3 days | Water, rest |
+| **Stomach illness** | Raw or spoiled food, unsafe water | **Water drains 3× faster** (vomiting, diarrhoea). Heals in about **1 day** with good care (water and rest above half, no hard work; easy actions are fine), about 2 days otherwise. Catching it again adds half a day, up to **2 days** at most | Safe water, rest, no hard work |
 | **Poisoned** (toxin / venom) | Toxic plants and mushrooms, venomous animals | Health drain by severity; some sources are deadly | Rest, water; hot water for some venoms |
 
 Notes:
@@ -76,6 +76,7 @@ Notes:
 ## UI
 
 - **Always on screen**: health and the four needs.
+- The Body tab shows each condition's **trend and time left**: *getting better · about 18 h left*, *getting worse*, *not changing*. A condition caught again says so: "Stomach illness gets worse."
 - **Active conditions** show as **small icons above the health bar** (for example a red drop for bleeding), so a problem is never missed. Tapping one opens the character window.
 - **Character window**: conditions in detail (severity, cause, what helps), plus the [inventory](inventory.md).
 - To check after building: how much screen space is left.
