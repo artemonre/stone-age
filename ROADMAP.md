@@ -65,12 +65,11 @@ Completed. The open decision points below are revisited after testing on the pho
 - [ ] Inventory and resources: slots by size, carriers, storage on hexes ([design](docs/design/inventory.md))
 - [ ] Water: containers with known or unknown contents; boiling from day one (containers differ in heat resistance); solar disinfection ([design](docs/design/water.md))
 - [ ] Actions with time costs and requirements (tools, nearby fire, terrain). For example chopping a tree needs a cutting tool
-- [ ] Interruptible actions (an event stops a long action and holds the clock; the event popup already exists)
 - [ ] Fire: make it, feed it, it burns out
 - [ ] Shelter v1 (lean-to)
 - [ ] Crash supplies: clothes with pockets, a crate (water bottles, drink cans, snacks, wet clothes, blankets, a spare life vest), the suitcase cache and debris on the shore. No knife, lighter or bag ([design](docs/design/crash-supplies.md))
 - [x] 🔶 **Which supplies**: decided
-- [ ] Weather and seasons v1: wet and dry season, storms, heat
+- [ ] Weather v1: only **dry** or **wet** (rain). Rain soaks things in the open and wets clothes
 - [ ] Death means game over, with a restart flow
 - [ ] Save/load: autosave, versioned format
 
@@ -82,6 +81,7 @@ Completed. The open decision points below are revisited after testing on the pho
 - [ ] How discoveries happen. In Castaway: "working out how", since a modern person knows *what* a bow is but not how to make one
 - [ ] Codex screen with real-world entries
 - [ ] Crafting and building UI
+- [ ] Interruptible actions (an event stops a long action and holds the clock; the event popup already exists)
 
 **Done when:** the first five or six discoveries can be made in sequence, each with a codex entry.
 
@@ -93,6 +93,7 @@ Completed. The open decision points below are revisited after testing on the pho
 - [ ] 🔶 **Hunting, fishing and danger on hexes**
 - [ ] Animals: crabs, birds, fish, wild pigs; sharks and snakes as dangers. Simple AI that runs on the game clock
 - [ ] Injuries and infection, sun and dehydration, storms that damage the shelter
+- [ ] Weather v2: wet and dry seasons, storms, heat
 - [ ] Fog of war and exploration
 - [ ] Washed-up items: occasional finds on the beach (crash debris, driftwood)
 
