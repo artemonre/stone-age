@@ -5,7 +5,7 @@ A survival game for Android: isometric pixel art on hex tiles, action-time pacin
 - [Game concept](docs/game-concept.md): decisions made so far
 - [Roadmap](ROADMAP.md): Castaway (MVP), then Stone Age life
 
-Status: **M1 (hex prototype and time model)**.
+Status: **M2 (survival core)**, design discussion.
 
 ## Project layout
 

@@ -36,7 +36,9 @@ The roadmap is milestone-based and has no dates. Each milestone ends with a play
 
 **Done when:** a blank Godot app built from the repo runs on the phone.
 
-## M1: Hex prototype and time model
+## M1: Hex prototype and time model ✅
+Completed. The open decision points below are revisited after testing on the phone.
+
 - [x] Squashed flat-top hex map rendered from data
 - [x] Camera: drag to pan, pinch to zoom two integer steps per pinch (the zoom is the pixel scale; the default shows about 8 hexes across). The mouse wheel zooms on desktop
 - [x] Tap a hex to walk there, with pathfinding around blocked hexes
