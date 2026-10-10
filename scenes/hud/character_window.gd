@@ -257,6 +257,8 @@ func _build_inventory() -> void:
 			continue
 		var obj := _world.object_at(place)
 		var name := _world.describe(place) if obj and obj.storage == storage else "On the ground"
+		if not storage.space_text().is_empty():
+			name += "  ·  " + storage.space_text()
 		_content.add_child(_title(name if not storage.is_empty() else name + "  (empty)"))
 		var grid := GridContainer.new()
 		grid.columns = 5

@@ -39,10 +39,10 @@ const OBJECTS := {
 	"tree": {texture = preload("res://art/placeholder/tree.png"), anchor = Vector2(12, 30), blocks = true},
 	# Stones lying around are small: you can walk over them.
 	"rock": {texture = preload("res://art/placeholder/rock.png"), anchor = Vector2(6, 8)},
-	"crate": {texture = preload("res://art/placeholder/crate.png"), anchor = Vector2(6, 9), storage = 20},
-	"suitcase": {texture = preload("res://art/placeholder/suitcase.png"), anchor = Vector2(7, 11), storage = 12},
+	"crate": {texture = preload("res://art/placeholder/crate.png"), anchor = Vector2(6, 9), storage = {big = 1, items = 12}},
+	"suitcase": {texture = preload("res://art/placeholder/suitcase.png"), anchor = Vector2(7, 11), storage = {big = 0, items = 10}},
 	"fireplace": {texture = preload("res://art/placeholder/fireplace.png"), anchor = Vector2(8, 10)},
-	"lean_to": {texture = preload("res://art/placeholder/lean_to.png"), anchor = Vector2(15, 21), storage = 12},
+	"lean_to": {texture = preload("res://art/placeholder/lean_to.png"), anchor = Vector2(15, 21), storage = {big = 4, items = 20}},
 	"castaway": {texture = preload("res://art/placeholder/castaway.png"), anchor = Vector2(6, 12)},
 }
 const FIRE_TEXTURE := preload("res://art/placeholder/fire.png")
@@ -632,6 +632,10 @@ func _load_map(path: String, saved: Dictionary) -> void:
 	_washups = data.get("washups", [])
 
 
+func obj_cell(obj: Node2D) -> Vector2i:
+	return position_to_cell(obj.position)
+
+
 func _restore(saved: Dictionary) -> void:
 	GameClock.from_save(saved.clock)
 	Weather.from_save(saved.weather)
@@ -643,7 +647,7 @@ func _restore(saved: Dictionary) -> void:
 		obj.bedding = o.get("bedding", "")
 		obj.bedding_left = float(o.get("bedding_left", 0.0))
 		for s: Dictionary in o.get("storage", []):
-			obj.storage.add(s)
+			drop(obj_cell(obj), obj.storage.add(s))
 		if obj.type == "fireplace" and obj.fuel > 0.0:
 			_update_fire_look(obj)
 		if obj.roof == "aluminium_sheet":

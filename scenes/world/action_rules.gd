@@ -609,7 +609,7 @@ func _put_down(ch: Character, s: Dictionary) -> void:
 	if Data.item(s.id).has("storage") and world.object_at(ch.cell) == null:
 		var obj := world.add_object(s.id, ch.cell)
 		for item: Dictionary in s.data.get("contents", []):
-			obj.storage.add(item)
+			world.drop(ch.cell, obj.storage.add(item))
 	else:
 		world.drop(ch.cell, s)
 
@@ -623,6 +623,6 @@ func _release(ch: Character, sel: Dictionary) -> void:
 		ch.inventory.remove_at(sel.row, sel.index)
 		var obj := world.add_object(s.id, ch.cell)
 		for item: Dictionary in s.data.get("contents", []):
-			obj.storage.add(item)
+			world.drop(ch.cell, obj.storage.add(item))
 		return
 	world.drop(ch.cell, ch.inventory.remove_at(sel.row, sel.index))

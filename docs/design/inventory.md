@@ -52,6 +52,18 @@ Keeping piles is cheap: a pile is a small data entry, and only visible piles are
 - **Calculated lazily**: a pile stores when it was dropped and how fast it decays. Nothing is simulated between visits; the remaining amount is calculated when the hex is seen or reached.
 - **One pile per hex** (holding several stacks) keeps the map and the UI tidy.
 
+### How much storage holds
+
+Space depends on item size: **big things** (large and very large) are strictly limited, **small and medium** items less so (counted per item), **tiny** items are never limited. A pile on the ground takes anything.
+
+| Storage | Big | Small + medium | Tiny |
+|---|---|---|---|
+| Crate | 1 | 12 | any |
+| Suitcase | none | 10 | any |
+| Lean-to | 4 | 20 | any |
+
+The inventory window shows how full a storage is ("Crate · 9/12").
+
 ### Character window
 
 Opened by tapping the character. Two tabs: **Body** and **Inventory**.
