@@ -32,6 +32,11 @@ func _ready() -> void:
 	GameClock.ticked.connect(_on_ticked)
 
 
+## Game minutes the current task takes in total; 0 when idle.
+func current_task_minutes() -> float:
+	return _task.get("minutes", 0.0)
+
+
 func is_busy() -> bool:
 	return not _task.is_empty() or not _queue.is_empty()
 

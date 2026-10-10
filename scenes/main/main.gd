@@ -12,6 +12,8 @@ const HEX_STEP_X := 24 # horizontal distance between hex columns, in art pixels
 const TAP_SLOP := 24.0
 ## How much the finger distance must change for a pinch to zoom one step.
 const PINCH_STEP := 1.25
+## Actions at least this long (game minutes) fast-forward the real-time clock.
+const LONG_ACTION_MINUTES := 30.0
 
 var _zoom := 4
 var _pressed := false
@@ -38,6 +40,7 @@ func _ready() -> void:
 	_hud.wait_pressed.connect(_on_wait_pressed)
 	_hud.action_chosen.connect(_on_action_chosen)
 	_hud.menu_closed.connect(func() -> void:
+		GameClock.release("menu")
 		if not _world.player.is_busy():
 			_world.hide_marker())
 	_world.player.task_changed.connect(_on_player_task_changed)
@@ -139,10 +142,12 @@ func _show_action_menu(cell: Vector2i, actions: Array[String]) -> void:
 			reason = "needs " + ", ".join(missing.keys().map(_hud.item_name)).to_lower() if not missing.is_empty() else "",
 		})
 	_world.show_marker(cell)
+	GameClock.hold("menu")
 	_hud.show_actions(_world.describe(cell), options, cell)
 
 
 func _on_action_chosen(id: String, cell: Vector2i) -> void:
+	GameClock.release("menu")
 	var plan := _world.plan_action(_world.player, cell, id)
 	if plan.is_empty():
 		_world.hide_marker()
@@ -158,6 +163,7 @@ func _on_wait_pressed() -> void:
 
 
 func _on_player_task_changed(text: String) -> void:
+	GameClock.fast_forward = _world.player.current_task_minutes() >= LONG_ACTION_MINUTES
 	if text.is_empty() and not _hud.is_menu_open():
 		_world.hide_marker()
 

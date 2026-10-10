@@ -11,12 +11,17 @@ const MINUTES_PER_DAY := 1440.0
 const ACTION_RATE := 40.0
 ## Game minutes per real second in the real-time model.
 const REAL_RATE := 20.0
+## Real-time speed-up while the main character does a long action.
+const FAST_FORWARD := 4.0
 
 var model := Model.ACTION_TIME
 var paused := false
+## Set while the main character does a long action; only matters in real-time.
+var fast_forward := false
 var minutes := 8 * 60.0 # day 1, 08:00
 
 var _busy := {}
+var _holds := {}
 
 
 func set_busy(who: Object, busy: bool) -> void:
@@ -24,6 +29,23 @@ func set_busy(who: Object, busy: bool) -> void:
 		_busy[who] = true
 	else:
 		_busy.erase(who)
+
+
+## Stops the clock in every model until released: events, open menus, the app in the background.
+func hold(reason: String) -> void:
+	_holds[reason] = true
+
+
+func release(reason: String) -> void:
+	_holds.erase(reason)
+
+
+func is_held() -> bool:
+	return not _holds.is_empty()
+
+
+func is_fast_forwarding() -> bool:
+	return model == Model.REAL_TIME and fast_forward and not paused and not is_held()
 
 
 func day() -> int:
@@ -39,7 +61,17 @@ func time_text() -> String:
 	return "Day %d  ·  %02d:%02d" % [day(), m / 60, m % 60]
 
 
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED:
+			hold("background")
+		NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED:
+			release("background")
+
+
 func _process(delta: float) -> void:
+	if is_held():
+		return
 	var rate := 0.0
 	match model:
 		Model.ACTION_TIME:
@@ -47,7 +79,7 @@ func _process(delta: float) -> void:
 				rate = ACTION_RATE
 		Model.REAL_TIME:
 			if not paused:
-				rate = REAL_RATE
+				rate = REAL_RATE * (FAST_FORWARD if fast_forward else 1.0)
 	if rate > 0.0:
 		var step := rate * delta
 		minutes += step

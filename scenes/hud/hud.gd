@@ -26,6 +26,9 @@ var _message_left := 0.0
 @onready var _menu: PanelContainer = %ActionMenu
 @onready var _menu_title: Label = %MenuTitle
 @onready var _menu_list: VBoxContainer = %MenuList
+@onready var _event: PanelContainer = %EventPanel
+@onready var _event_title: Label = %EventTitle
+@onready var _event_text: Label = %EventText
 @onready var _model: Button = %Model
 @onready var _pause: Button = %Pause
 
@@ -37,8 +40,7 @@ func _ready() -> void:
 	%Cancel.pressed.connect(hide_actions)
 	_model.pressed.connect(_on_model_pressed)
 	_pause.pressed.connect(_on_pause_pressed)
-	GameClock.ticked.connect(func(_m: float) -> void: _update_clock())
-	_update_clock()
+	%EventOk.pressed.connect(_on_event_ok_pressed)
 	_update_controls()
 	var timer := Timer.new()
 	timer.wait_time = 0.5
@@ -94,10 +96,24 @@ func hide_actions() -> void:
 
 
 func is_menu_open() -> bool:
-	return _menu.visible
+	return _menu.visible or _event.visible
+
+
+## Shows an event (a predator attack, a storm...) and holds the clock until it is dismissed.
+func show_event(title: String, text: String) -> void:
+	_event_title.text = title
+	_event_text.text = text
+	_event.show()
+	GameClock.hold("event")
+
+
+func _on_event_ok_pressed() -> void:
+	_event.hide()
+	GameClock.release("event")
 
 
 func _process(delta: float) -> void:
+	_update_clock()
 	if _message_left > 0.0:
 		_message_left -= delta
 		if _message_left <= 0.0 and not _character.is_busy():
@@ -116,8 +132,9 @@ func _apply_scale(s: int) -> void:
 	_margin.add_theme_constant_override("margin_top", 14 * s)
 	_clock.add_theme_font_size_override("font_size", 14 * s)
 	_menu_title.add_theme_font_size_override("font_size", 11 * s)
+	_event_title.add_theme_font_size_override("font_size", 11 * s)
 	_menu_list.add_theme_constant_override("separation", 4 * s)
-	for button: Button in [%Wait, %Cancel, _model, _pause]:
+	for button: Button in [%Wait, %Cancel, %EventOk, _model, _pause]:
 		_style_button(button)
 
 
@@ -127,7 +144,12 @@ func _style_button(button: Button) -> void:
 
 
 func _update_clock() -> void:
-	_clock.text = GameClock.time_text()
+	var text := GameClock.time_text()
+	if GameClock.is_fast_forwarding():
+		text += "   »%d×" % int(GameClock.FAST_FORWARD)
+	elif GameClock.model == GameClock.Model.REAL_TIME and (GameClock.paused or GameClock.is_held()):
+		text += "   paused"
+	_clock.text = text
 
 
 func _update_status() -> void:
