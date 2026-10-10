@@ -68,8 +68,8 @@ Completed. The open decision points below are revisited after testing on the pho
 - [ ] Interruptible actions (an event stops a long action and holds the clock; the event popup already exists)
 - [ ] Fire: make it, feed it, it burns out
 - [ ] Shelter v1 (lean-to)
-- [ ] Crash supplies: a few modern items at the start that run out or wear out (lighter fuel, a knife that dulls, plane food)
-- [ ] 🔶 **Which supplies**: helpful but not game-breaking
+- [ ] Crash supplies: clothes with pockets, a crate (water bottles, drink cans, snacks, wet clothes, blankets, a spare life vest), the suitcase cache and debris on the shore. No knife, lighter or bag ([design](docs/design/crash-supplies.md))
+- [x] 🔶 **Which supplies**: decided
 - [ ] Weather and seasons v1: wet and dry season, storms, heat
 - [ ] Death means game over, with a restart flow
 - [ ] Save/load: autosave, versioned format

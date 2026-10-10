@@ -13,7 +13,7 @@ The game has two **separate** modes. They are not connected by a story. They sha
 | Inspiration | The film *Cast Away* | Real life in the Stone Age |
 | Who | A **modern** person, stranded alone | A person **born** into the Stone Age |
 | Where | A small uninhabited tropical island | A large continent with other people |
-| Start | A few supplies from the crash, which run out or wear out. **No lighter** (fire is made by friction) and **no bag**; a few metal containers | Nothing but what the land gives |
+| Start | A few supplies from the crash, which run out or wear out ([list](design/crash-supplies.md)). **No knife, no lighter, no bag** | Nothing but what the land gives |
 | Knowledge | Knows *what* things are, must work out *how* to make them by hand | Discovers and invents things for the first time |
 | Social | Alone | Tribe, generations, neighbours |
 | Seasons | Wet and dry season, storms | Four seasons, real winters |
