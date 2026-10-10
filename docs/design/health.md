@@ -25,7 +25,7 @@ The food bar's first half empties in about **1 day**, the second half in about *
 | Fed | Food bar above half | — | 100% |
 | **Hungry** | Food bar below half (~day 1) | Mostly just disturbing: an icon and a message | 90% |
 | **Very hungry** | Food bar empty (~day 4) | Weak: hard work costs 1.5× rest, the body feels colder, health drops slowly (0.15/h). **Sleep still heals** ("sleeping over hunger"); resting awake doesn't | 80% |
-| **Starving** | 3 days later (~1 week) | Health drops faster (0.35/h) and **nothing heals**, not even sleep | 70% |
+| **Starving** | 3 days later (~1 week) | Health drops faster (0.35/h) and **sleep no longer heals** (other healing, like medicine later, still works) | 70% |
 | Death | 3 weeks without food | Whatever the health (not in X-man mode). From full health, starving kills around day 17–18 | |
 
 - Any food counts (a snack too); eating anything resets the days without food.
@@ -37,6 +37,7 @@ Real-world background: hunger pangs are worst in the first 1–3 days, then fade
 
 - **Health** decides life and death. Need states and conditions damage it.
 - **Rest heals health**, but only when the other needs are fine and **no condition is active**.
+- **Sleeping halves every kind of health loss** (hunger, thirst, cold, heat, bleeding, illness...).
 - **Where you rest matters**: resting next to a tree recovers faster, in the shelter even faster.
 - **Death**: when health reaches zero the game is over, with the cause ("You died of thirst on day 3") and **Start again**. Below 15 health the player is warned.
 - **X-man mode**: a switch in the Body tab. There is no health at all and nothing can kill; needs, conditions and everything else work as usual.

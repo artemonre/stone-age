@@ -29,9 +29,11 @@ const HUNGER := [
 	{},
 	{name = "Hungry", hint = "Eat something soon.", filling = 0.9},
 	{name = "Very hungry", hint = "Weak: hard work tires you more, you feel the cold, health slowly drops. Sleep still heals.", filling = 0.8},
-	{name = "Starving", hint = "Health drops fast and nothing heals. Eat now.", filling = 0.7},
+	{name = "Starving", hint = "Health drops faster and sleep no longer heals. Eat now.", filling = 0.7},
 ]
 ## Health lost per hour while very hungry and while starving.
+## While sleeping, every kind of health loss is this much slower.
+const SLEEP_DAMAGE := 0.5
 const HUNGER_DAMAGE := {2: 0.15, 3: 0.35}
 ## Very hungry and starving: hard work costs this much more rest, the body feels this much colder.
 const WEAK_REST := 1.5
@@ -123,9 +125,12 @@ func tick(minutes: float, ctx: Dictionary) -> void:
 	var total := 0.0
 	for source: String in damage:
 		total += damage[source]
+	if ctx.get("sleeping", false):
+		total *= SLEEP_DAMAGE
 	health -= total * hours
 
-	# Very hungry: only sleep heals ("sleeping over hunger"); starving: nothing heals.
+	# Very hungry: of resting and sleeping, only sleep heals ("sleeping over hunger");
+	# starving: sleep doesn't heal either. (Other healing, like medicine later, isn't blocked.)
 	var sleeping: bool = ctx.get("sleeping", false)
 	var can_heal := hunger() < Hunger.VERY_HUNGRY or (hunger() == Hunger.VERY_HUNGRY and sleeping)
 	if resting and can_heal and conditions.is_empty() and _needs_fine():
