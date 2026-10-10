@@ -25,8 +25,8 @@
 	"phone": { "name": "Phone", "icon": "phone", "size": "tiny", "battery_per_day": 50 },
 
 	"aluminium_sheet": { "name": "Aluminium sheet", "icon": "sheet", "size": "large", "debris": true },
-	"cable": { "name": "Cable", "icon": "cable", "size": "medium", "stack": 4, "debris": true },
-	"seat_belt": { "name": "Seat belt", "icon": "belt", "size": "medium", "stack": 4, "debris": true },
+	"cable": { "name": "Cable", "icon": "cable", "size": "tiny", "stack": 4, "debris": true },
+	"seat_belt": { "name": "Seat belt", "icon": "belt", "size": "tiny", "stack": 4, "debris": true },
 	"first_aid_kit": { "name": "First-aid kit", "icon": "kit", "size": "small", "bandage": true },
 	"suitcase": { "name": "Suitcase", "icon": "suitcase", "size": "drag", "storage": 12 }
 }
