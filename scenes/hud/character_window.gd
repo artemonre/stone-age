@@ -33,10 +33,12 @@ func setup(hud: Hud, character: Character, world: World) -> void:
 	_hud = hud
 	_character = character
 	_world = world
+	# The lower two thirds of the screen: the bars and the top of the world stay visible.
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	anchor_top = 1.0 / 3.0
 	offset_left = hud.px(8)
 	offset_right = -hud.px(8)
-	offset_top = hud.px(28)
+	offset_top = 0
 	offset_bottom = -hud.px(8)
 	add_theme_stylebox_override("panel", hud.panel_style())
 
@@ -257,17 +259,52 @@ func _build_inventory() -> void:
 			continue
 		var obj := _world.object_at(place)
 		var name := _world.describe(place) if obj and obj.storage == storage else "On the ground"
-		if not storage.space_text().is_empty():
-			name += "  ·  " + storage.space_text()
-		_content.add_child(_title(name if not storage.is_empty() else name + "  (empty)"))
-		var grid := GridContainer.new()
-		grid.columns = 5
-		grid.add_theme_constant_override("h_separation", _hud.px(8))
-		grid.add_theme_constant_override("v_separation", _hud.px(8))
-		_content.add_child(grid)
-		for i in storage.stacks.size():
-			var s := storage.stacks[i]
-			grid.add_child(_slot_button(s, {where = "storage", index = i, stack = s, cell = place}))
+		if storage.limits.is_empty():
+			# The ground has no limits: just what lies there.
+			_content.add_child(_title(name if not storage.is_empty() else name + "  (nothing)"))
+			var grid := _cell_grid()
+			for i in storage.stacks.size():
+				grid.add_child(_slot_button(storage.stacks[i], _storage_sel(storage, i, place)))
+			continue
+		_content.add_child(_title(name))
+		var big := int(storage.limits.get("big", 0))
+		if big > 0:
+			_storage_cells("Big", storage, place, "big", big)
+		_storage_cells("Small and medium", storage, place, "items", int(storage.limits.get("items", 0)))
+		_storage_cells("Tiny", storage, place, "", -1)
+
+
+## One row of storage cells for a size class: one cell per item, empty cells for the free
+## space. Tiny things (capacity -1) have no limit: one cell per stack plus an empty one.
+func _storage_cells(label: String, storage: Storage, place: Vector2i, kind: String, capacity: int) -> void:
+	_content.add_child(_label(label, 12))
+	var grid := _cell_grid()
+	var filled := 0
+	for i in storage.stacks.size():
+		var s := storage.stacks[i]
+		if Storage.size_class(s.id) != kind:
+			continue
+		var cells := 1 if capacity < 0 else int(s.count)
+		for k in cells:
+			grid.add_child(_slot_button(s, _storage_sel(storage, i, place), capacity < 0))
+			filled += 1
+	var free := 1 if capacity < 0 else capacity - filled
+	for k in free:
+		grid.add_child(_slot_button(null, {}))
+
+
+func _storage_sel(storage: Storage, index: int, place: Vector2i) -> Dictionary:
+	return {where = "storage", index = index, stack = storage.stacks[index], cell = place}
+
+
+## A grid of cells as wide as the window allows.
+func _cell_grid() -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = maxi(3, int((get_viewport().get_visible_rect().size.x - _hud.px(48)) / _hud.px(64)))
+	grid.add_theme_constant_override("h_separation", _hud.px(8))
+	grid.add_theme_constant_override("v_separation", _hud.px(8))
+	_content.add_child(grid)
+	return grid
 
 
 # --- Selected item ---------------------------------------------------------------
@@ -319,7 +356,7 @@ func _selection_valid() -> bool:
 
 # --- Building blocks ---------------------------------------------------------------
 
-func _slot_button(s: Variant, sel: Dictionary) -> Button:
+func _slot_button(s: Variant, sel: Dictionary, show_count := true) -> Button:
 	var button := Button.new()
 	var side := _hud.px(56)
 	button.custom_minimum_size = Vector2(side, side)
@@ -328,7 +365,7 @@ func _slot_button(s: Variant, sel: Dictionary) -> Button:
 	button.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
 	if s is Dictionary:
 		button.icon = _hud.icon(Data.item(s.id).icon, 28.0, 0.0)
-		if int(s.count) > 1:
+		if show_count and int(s.count) > 1:
 			button.text = str(int(s.count))
 			button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		if s.data.get("wet", false):

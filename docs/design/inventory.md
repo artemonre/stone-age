@@ -62,7 +62,7 @@ Space depends on item size: **big things** (large and very large) are strictly l
 | Suitcase | none | 10 | any |
 | Lean-to | 4 | 20 | any |
 
-The inventory window shows how full a storage is ("Crate · 9/12").
+The inventory window shows storage as cells, like the inventory: a row of big cells, a grid of small and medium cells (one item per cell, free cells empty), and an endless row for tiny things (one cell per stack, always one empty cell at the end). The window takes the lower two thirds of the screen.
 
 ### Character window
 
