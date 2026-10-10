@@ -35,7 +35,8 @@ Keeping piles is cheap: a pile is a small data entry, and only visible piles are
 
 - **By material**: leaves in days, branches and fresh food in weeks, logs slowly, stone and metal never. Small leftovers tidy themselves up this way.
 - **Protection slows decay**: a cache or the shelter keeps things much longer. That's what makes building storage worth it.
-- **By place**: the tide takes things left on the beach, rain soaks things in the open, animals take food from open piles.
+- **By place**: the terrain sets the risks. The tide takes things left on the beach, rain soaks things in the open, damp ground rots things faster.
+- **By wildlife nearby**: open food piles are raided by the animals living around that hex (crabs on the beach, birds, wild pigs in the jungle), so food can vanish long before it would rot.
 - **Calculated lazily**: a pile stores when it was dropped and how fast it decays. Nothing is simulated between visits; the remaining amount is calculated when the hex is seen or reached.
 - **One pile per hex** (holding several stacks) keeps the map and the UI tidy.
 
