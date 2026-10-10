@@ -21,22 +21,13 @@ const TERRAIN := {
 const IMPASSABLE_TERRAIN := ["water", "fresh_water"]
 
 ## Heights are in half-levels: 0 ground, 1 a slope, 2 a plateau one level up, and so on.
-## A step of one half-level is walkable; two or more is a cliff wall (mountains).
-const HALF_LEVEL_PX := 6
+## A step of one half-level is walkable; two or more is a cliff. Everything is drawn flat:
+## cliffs are rock walls drawn along the hex edges between the levels (docs/design/heights.md).
 const MAX_STEP := 1
-const CLIFFS := [
-	null,
-	preload("res://art/placeholder/cliff_1.png"),
-	preload("res://art/placeholder/cliff_2.png"),
-	preload("res://art/placeholder/cliff_3.png"),
-	preload("res://art/placeholder/cliff_4.png"),
-]
-const TILES_TEXTURE := preload("res://art/placeholder/hex_tiles.png")
-const TILE_SIZE := Vector2i(32, 22)
 ## A hex raised at least this many half-levels above its neighbour counts as a mountain.
 const MOUNTAIN_HEIGHT := 2
 
-## Tall things (raised ground, trees) standing in front of the character turn see-through,
+## Trees standing in front of the character turn see-through,
 ## so the character is never lost behind them.
 const SEE_THROUGH_ALPHA := 0.45
 const SEE_THROUGH_DEPTH := 40.0
@@ -103,7 +94,7 @@ var _terrain := {}
 var _objects := {}
 var _piles := {}
 var _washups := []
-## Raised ground and trees, for turning them see-through.
+## Trees, for turning them see-through.
 var _tall: Array[Node2D] = []
 ## Height of each hex in half-levels (only hexes above the ground are stored).
 var _heights := {}
@@ -118,6 +109,7 @@ var _astar := AStar2D.new()
 func _ready() -> void:
 	_load_map(map_path, SaveGame.load_data())
 	_build_paths()
+	$Cliffs.build(self)
 	GameClock.ticked.connect(_on_ticked)
 	Weather.changed.connect(func(_r: bool) -> void: _update_daylight())
 	_update_daylight()
@@ -126,17 +118,11 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if player == null:
 		return
-	var standing := height_px(player.cell)
 	for t in _tall:
 		if not is_instance_valid(t):
 			continue
 		var d := t.position - player.position
-		var raised: float = t.get_meta("raised", 0.0)
-		# Raised ground hides the character only if it is higher than where they stand;
-		# a tree hides them at its own level too.
-		var higher: bool = raised >= standing if t.get_meta("tree", false) else raised > standing
-		var covers: bool = higher and d.y > 0.0 and d.y <= SEE_THROUGH_DEPTH + raised \
-			and absf(d.x) <= SEE_THROUGH_WIDTH
+		var covers: bool = d.y > 0.0 and d.y <= SEE_THROUGH_DEPTH and absf(d.x) <= SEE_THROUGH_WIDTH
 		t.modulate.a = SEE_THROUGH_ALPHA if covers else 1.0
 
 
@@ -155,42 +141,9 @@ func height(cell: Vector2i) -> int:
 	return _heights.get(cell, 0)
 
 
-## How far a hex is drawn above the ground, in art pixels.
-func height_px(cell: Vector2i) -> float:
-	return height(cell) * HALF_LEVEL_PX
-
-
-## Where things stand on a hex as drawn: raised hexes are drawn higher.
-func surface_position(cell: Vector2i) -> Vector2:
-	return cell_to_position(cell) - Vector2(0, height_px(cell))
-
-
 ## Whether one can step between two neighbouring hexes (not up or down a cliff).
 func can_step(a: Vector2i, b: Vector2i) -> bool:
 	return absi(height(a) - height(b)) <= MAX_STEP
-
-
-## The hex under a point on screen, taking raised hexes into account: the front-most
-## hex whose drawn (raised) outline contains the point.
-func pick_cell(pos: Vector2) -> Vector2i:
-	var best := position_to_cell(pos)
-	var best_y := -INF
-	var candidates := {}
-	for k in range(0, 9):
-		var c := position_to_cell(pos + Vector2(0, k * HALF_LEVEL_PX))
-		candidates[c] = true
-		for side in neighbors(c):
-			candidates[side] = true
-	for c: Vector2i in candidates:
-		if not _terrain.has(c):
-			continue
-		var local := pos - surface_position(c)
-		if absf(local.y) <= 8.0 and absf(local.x) <= 16.0 - absf(local.y):
-			var y := cell_to_position(c).y
-			if y > best_y:
-				best_y = y
-				best = c
-	return best
 
 
 func position_to_cell(pos: Vector2) -> Vector2i:
@@ -258,6 +211,17 @@ func has_shelter_support(cell: Vector2i) -> bool:
 	return false
 
 
+## The hex edges where a cliff stands: [{low, high}] for every pair of neighbouring hexes
+## whose heights differ by a cliff (the wall faces the low side).
+func cliff_edges() -> Array:
+	var result := []
+	for cell: Vector2i in _heights:
+		for side in neighbors(cell):
+			if _terrain.has(side) and height(cell) - height(side) > MAX_STEP:
+				result.append({low = side, high = cell})
+	return result
+
+
 ## On a mountain: raised at least a full level above the ground.
 func is_mountain(cell: Vector2i) -> bool:
 	return height(cell) >= MOUNTAIN_HEIGHT
@@ -298,11 +262,11 @@ func describe(cell: Vector2i) -> String:
 ## How far above the hex centre the thing on it reaches, in art pixels.
 func object_height(cell: Vector2i) -> float:
 	var obj := object_at(cell)
-	return (OBJECTS[obj.type].anchor.y if obj else 8.0) + height_px(cell)
+	return OBJECTS[obj.type].anchor.y if obj else 8.0
 
 
 func show_marker(cell: Vector2i) -> void:
-	_marker.position = surface_position(cell)
+	_marker.position = cell_to_position(cell)
 	_marker.show()
 
 
@@ -610,8 +574,6 @@ func _load_map(path: String, saved: Dictionary) -> void:
 			var cell := Vector2i(x, y)
 			_terrain[cell] = legend[row[x]]
 			_ground.set_cell(cell, 0, TERRAIN[_terrain[cell]])
-			if height(cell) > 0:
-				_add_raised_hex(cell)
 	if not saved.is_empty():
 		_restore(saved)
 		return
@@ -630,27 +592,6 @@ func _load_map(path: String, saved: Dictionary) -> void:
 		for item: Dictionary in pile.items:
 			drop(cell, Data.stack(item.id, int(item.get("count", 1)), item.get("data", {})))
 	_washups = data.get("washups", [])
-
-
-## A raised hex: its tile lifted up, with a rock wall under it down to the ground. It sorts
-## by its ground position, so it hides what is behind it and is hidden by what is in front.
-func _add_raised_hex(cell: Vector2i) -> void:
-	var raised := Node2D.new()
-	raised.position = cell_to_position(cell)
-	raised.set_meta("raised", height_px(cell))
-	var wall := Sprite2D.new()
-	wall.texture = CLIFFS[mini(height(cell), CLIFFS.size() - 1)]
-	wall.centered = false
-	wall.offset = Vector2(-16, -(8 + height_px(cell)))
-	raised.add_child(wall)
-	var top := Sprite2D.new()
-	top.texture = TILES_TEXTURE
-	top.region_enabled = true
-	top.region_rect = Rect2(Vector2(TERRAIN[_terrain[cell]] * TILE_SIZE), Vector2(TILE_SIZE))
-	top.position = Vector2(0, -height_px(cell))
-	raised.add_child(top)
-	_things.add_child(raised)
-	_tall.append(raised)
 
 
 func _restore(saved: Dictionary) -> void:
@@ -694,14 +635,12 @@ func _spawn(type: String, cell: Vector2i) -> MapObject:
 		var def: Dictionary = OBJECTS[type]
 		sprite.texture = def.texture
 		sprite.hframes = def.get("frames", 1)
-		sprite.offset = -def.anchor - Vector2(0, height_px(cell))
+		sprite.offset = -def.anchor
 		if def.has("storage"):
 			sprite.storage = Storage.new(def.storage)
 			sprite.storage.changed.connect(storage_changed.emit)
 	_things.add_child(sprite)
 	if type == "tree":
-		sprite.set_meta("tree", true)
-		sprite.set_meta("raised", height_px(cell))
 		_tall.append(sprite)
 	if sprite is Character:
 		sprite.setup(self, cell)
@@ -740,15 +679,14 @@ func _update_pile_look(cell: Vector2i) -> void:
 		look = "logs"
 	elif pile.storage.stacks.all(func(s: Dictionary) -> bool: return Data.item(s.id).get("debris", false)):
 		look = "debris"
-	pile.set_look(PILE_LOOKS[look][0], 1, PILE_LOOKS[look][1] + Vector2(0, height_px(cell)))
+	pile.set_look(PILE_LOOKS[look][0], 1, PILE_LOOKS[look][1])
 
 
 func _update_fire_look(obj: MapObject) -> void:
-	var lift := Vector2(0, height_px(position_to_cell(obj.position)))
 	if obj.fuel > 0.0:
-		obj.set_look(FIRE_TEXTURE, 2, FIRE_ANCHOR + lift)
+		obj.set_look(FIRE_TEXTURE, 2, FIRE_ANCHOR)
 	else:
-		obj.set_look(OBJECTS.fireplace.texture, 1, OBJECTS.fireplace.anchor + lift)
+		obj.set_look(OBJECTS.fireplace.texture, 1, OBJECTS.fireplace.anchor)
 
 
 func _build_paths() -> void:

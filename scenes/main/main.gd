@@ -160,7 +160,7 @@ func _tap(screen_position: Vector2) -> void:
 		_close_action_menu()
 		return
 	var world_position := get_viewport().get_canvas_transform().affine_inverse() * screen_position
-	var cell := _world.pick_cell(world_position)
+	var cell := _world.position_to_cell(world_position)
 	_hud.show_hex(cell)
 	var player := _world.player
 	if cell == player.next_cell():
@@ -197,7 +197,7 @@ func _show_action_menu(cell: Vector2i, actions: Array[String], title: String) ->
 	var canvas := get_viewport().get_canvas_transform()
 	var center := _world.cell_to_position(cell)
 	var above := canvas * (center - Vector2(0, _world.object_height(cell)))
-	var below := canvas * (_world.surface_position(cell) + Vector2(0, 11))
+	var below := canvas * (center + Vector2(0, 11))
 	_hud.show_actions(title, options, cell, above, below)
 
 

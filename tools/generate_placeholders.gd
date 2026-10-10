@@ -220,8 +220,6 @@ func _init() -> void:
 	_save(_debris(), "debris.png")
 	_save(_suitcase(), "suitcase.png")
 	_save(_figure(), "figure.png")
-	for level in range(1, 5):
-		_save(_cliff(level * 6), "cliff_%d.png" % level)
 	_save(_lean_to(false), "lean_to.png")
 	_save(_lean_to(true), "lean_to_metal.png")
 	_save(_icon(), "../../icon.png")
@@ -483,27 +481,6 @@ func _suitcase() -> Image:
 	_px(img, 2, 3, Color("4a6aa8"), 10, 1)
 	_px(img, 2, 7, Color("1e2e5a"), 10, 1)
 	_px(img, 3, 11, Color("1e1e1e"))
-	return img
-
-
-## A rock wall under a raised hex, for each height (6, 12, 18, 24 px). The image is 32 wide
-## and 16 + height tall: its top row is the top of the raised hex, the ground hex centre is
-## at (16, 8 + height). Only the wall is drawn; the raised hex's own tile goes on top of it.
-func _cliff(height: int) -> Image:
-	var img := Image.create(32, 16 + height, false, Image.FORMAT_RGBA8)
-	for x in 32:
-		var dx := absf(x + 0.5 - 16.0)
-		var lower := 8.0 + minf(8.0, 16.0 - dx) # the hex's lower outline, raised hex coordinates
-		for y in range(int(lower) - 1, int(lower) + height):
-			var col := Color("8f877a") if x < 16 else Color("6e675e")
-			if x < 3 or x > 28:
-				col = Color("615a52")
-			if (y - int(lower)) % 6 == 5:
-				col = col.darkened(0.25)
-			if (x * 5 + y * 3) % 17 == 0:
-				col = col.lightened(0.15)
-			if y >= 0 and y < img.get_height():
-				img.set_pixel(x, y, col)
 	return img
 
 

@@ -70,7 +70,7 @@ Built. Numbers are first guesses, to be tuned while playing.
 - [x] Actions with time costs and requirements: gather stones and tinder, build a fireplace, friction fire (chance-based, practice helps), feed the fire, boil, cook, warm up, rest, sleep, clean and bandage wounds, eat, drink, drag ([design](docs/design/actions.md))
 - [x] Fire: make it, feed it (branches or firewood split from logs), it burns out (faster in rain)
 - [x] The hidden sunlight fire with the glasses
-- [x] Shelter v1: lean-to next to a tree or a cliff wall (a log, 6 branches, 8 leaves or an aluminium sheet). Keeps rain off, gives shade, dry storage, faster rest; grass or leaf bedding; wears out, can be repaired, collapses ([design](docs/design/shelter.md))
+- [x] Shelter v1: lean-to next to a tree or a cliff (a log, 6 branches, 8 leaves or an aluminium sheet). Keeps rain off, gives shade, dry storage, faster rest; grass or leaf bedding; wears out, can be repaired, collapses ([design](docs/design/shelter.md))
 - [x] Crash supplies: clothes with pockets, phone, watch, glasses, the crate, the pile of wet clothes and blankets, the suitcase cache, debris on the shore, the first-aid kit washing up on day 2 ([design](docs/design/crash-supplies.md))
 - [x] 🔶 **Which supplies**: decided
 - [x] Weather v1: only **dry** or **wet** (rain). Rain soaks things in the open and wets clothes; the sun and fire dry them
@@ -98,7 +98,7 @@ Built. Numbers are first guesses, to be tuned while playing.
 ## M4: World and dangers
 - [ ] 🔶 **Handmade or procedural island, and its size**
 - [ ] Tropical biomes and terrain on hexes (jungle, beach, reef and lagoon, rocks, stream, clay)
-- [x] Mountains as height levels: plateaus with cliff walls, slopes to walk up, characters drawn on the mountain; see-through for what hides the character ([design](docs/design/heights.md))
+- [x] Mountains: height levels with cliff lines drawn on hex edges (flat drawing), slopes to walk up ([design](docs/design/heights.md))
 - [ ] Resource regrowth and depletion
 - [ ] Tides (the reef is reachable only at low tide)
 - [ ] 🔶 **Hunting, fishing and danger on hexes**
