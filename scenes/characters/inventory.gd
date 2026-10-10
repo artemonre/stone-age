@@ -157,6 +157,33 @@ func free_hands() -> bool:
 	return true
 
 
+## Takes an item into the hands, making room if needed: whatever the hands hold goes to
+## pockets or bag. Something dragged is let go (returned in `dropped`) for a new thing to drag.
+## Returns {left, dropped}: `left` is what couldn't be taken (nothing changes then).
+func take_into_hands(item: Dictionary) -> Dictionary:
+	var dropped := []
+	if _size(item.id) == "drag":
+		if slots.dragged[0] != null:
+			dropped.append(slots.dragged[0])
+			slots.dragged[0] = null
+		return {left = add(item), dropped = dropped}
+	var before := slots.duplicate(true)
+	var left := add(item)
+	if left.count <= 0:
+		return {left = left, dropped = dropped}
+	# Not all of it fit: try again with the hands emptied into pockets and bag,
+	# and keep whichever way takes more.
+	var first_try := slots.duplicate(true)
+	slots = before.duplicate(true)
+	var second := add(item) if free_hands() else item.duplicate(true)
+	if second.count >= left.count:
+		slots = first_try
+	else:
+		left = second
+	changed.emit()
+	return {left = left, dropped = dropped}
+
+
 ## Moves a carried stack into a hand (a tool being used). Whatever was in the way is
 ## put away, or returned to be dropped when there is no room.
 func bring_to_hand(row: String, index: int) -> Array:

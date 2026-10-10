@@ -1,5 +1,5 @@
 {
-	"branches": { "name": "Branches", "icon": "branches", "size": "medium", "stack": 6, "wets": true, "decay_days": 30, "fuel_minutes": 90 },
+	"branches": { "name": "Branches", "icon": "branches", "size": "medium", "stack": 6, "wets": true, "decay_days": 30, "fuel_minutes": 60 },
 	"logs": { "name": "Log", "icon": "log", "size": "drag" },
 	"firewood": { "name": "Firewood", "icon": "firewood", "size": "medium", "stack": 6, "wets": true, "fuel_minutes": 120 },
 	"tinder": { "name": "Tinder", "icon": "tinder", "size": "tiny", "stack": 10, "wets": true, "decay_days": 3 },

@@ -26,6 +26,7 @@ var _dirty := true
 var _since_rebuild := 0.0
 var _content: VBoxContainer
 var _tab_buttons := {}
+var _paused: Label
 
 
 func setup(hud: Hud, character: Character, world: World) -> void:
@@ -54,6 +55,11 @@ func setup(hud: Hud, character: Character, world: World) -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
+	# The window covers the clock, so it says here that the game waits.
+	_paused = _label("Paused", 13)
+	_paused.add_theme_color_override("font_color", Color(1.0, 0.9, 0.6))
+	_paused.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	header.add_child(_paused)
 	var close_button := _button("Close", "")
 	close_button.autowrap_mode = TextServer.AUTOWRAP_OFF
 	close_button.pressed.connect(close)
@@ -93,6 +99,7 @@ func close() -> void:
 
 
 func _process(delta: float) -> void:
+	_paused.visible = GameClock.model == GameClock.Model.REAL_TIME
 	_since_rebuild += delta
 	if visible and _dirty and _since_rebuild >= REBUILD_EVERY:
 		_rebuild()

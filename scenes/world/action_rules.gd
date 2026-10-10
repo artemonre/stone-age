@@ -102,7 +102,7 @@ func missing(ch: Character, id: String, cell: Vector2i) -> String:
 			if Weather.raining:
 				return "everything is wet"
 		"fill_container", "fill_sea":
-			if ch.inventory.find(is_empty_container).is_empty():
+			if not _has(ch, cell, is_empty_container):
 				return "needs an empty container"
 		"build_fireplace":
 			if _available(ch, cell, "stones") < FIREPLACE_STONES:
@@ -117,13 +117,13 @@ func missing(ch: Character, id: String, cell: Vector2i) -> String:
 			if _available(ch, cell, "firewood", is_dry) < 1:
 				return "needs dry firewood"
 		"boil_water":
-			if ch.inventory.find(is_boilable).is_empty():
+			if not _has(ch, cell, is_boilable):
 				return "needs a can with water"
 		"cook":
 			if _raw_food(ch, cell).is_empty():
 				return "needs raw food"
 		"clean_wound":
-			if ch.inventory.find(has_water).is_empty():
+			if not _has(ch, cell, has_water):
 				return "needs water"
 		"bandage":
 			if _available(ch, cell, "clothes") < 1 and _available(ch, cell, "first_aid_kit") < 1:
@@ -154,11 +154,14 @@ func make_item_task(id: String, stack: Dictionary, cell: Vector2i) -> Dictionary
 
 ## Called when a task starts: tools move into a hand.
 func start(ch: Character, task: Dictionary) -> void:
-	match task.get("special", ""):
+	var cell: Vector2i = task.get("target", ch.cell)
+	match task.get("special", task.id):
 		"fill":
-			_equip(ch, is_empty_container)
+			_equip(ch, cell, is_empty_container)
 		"boil":
-			_equip(ch, is_boilable)
+			_equip(ch, cell, is_boilable)
+		"clean_wound":
+			_equip(ch, cell, has_water)
 
 
 ## Called when a task's time is up: applies its effects.
@@ -270,12 +273,25 @@ func item_actions(ch: Character, sel: Dictionary) -> Array:
 				result.append(_option("focus_sunlight", "Focus sunlight", "glasses"))
 		"storage":
 			var reachable := world.is_near(ch.cell, sel.cell)
+			if def.has("eat"):
+				result.append(_option("eat", "Eat", "food", reachable, "too far away"))
+			if def.has("drink") or has_water(s):
+				result.append(_option("drink_item", "Drink", "drink", reachable, "too far away"))
+			if def.has("wear"):
+				result.append(_option("put_on", "Put on", def.icon, reachable, "too far away"))
 			result.append(_option("take", "Take", "hand", reachable, "too far away"))
 	return result
 
 
 ## Does an item action. Returns a task to run if it takes time, else {} (done at once).
 func item_action(ch: Character, id: String, sel: Dictionary) -> Dictionary:
+	# Using something kept in storage: take one into the hands first, then use it from there.
+	if sel.where == "storage" and id != "take":
+		var stack := _take_from_storage(ch, sel, 1)
+		if stack.is_empty():
+			return {}
+		var entry := ch.inventory.find(func(s: Dictionary) -> bool: return is_same(s, stack))
+		sel = {where = "carried", row = entry.row, index = entry.index, stack = stack, cell = sel.cell}
 	match id:
 		"eat", "drink_item", "focus_sunlight":
 			return make_item_task(id, sel.stack, ch.cell)
@@ -295,12 +311,7 @@ func item_action(ch: Character, id: String, sel: Dictionary) -> Dictionary:
 				_give(ch, left)
 				world.message.emit("It's full.")
 		"take":
-			var storage := world.storage_at(sel.cell)
-			var s := storage.take_at(sel.index, int(sel.stack.count))
-			var left := ch.inventory.add(s)
-			if left.count > 0:
-				storage.add(left)
-				world.message.emit("No room: your hands and pockets are full.")
+			_take_from_storage(ch, sel, int(sel.stack.count))
 	return {}
 
 
@@ -310,33 +321,67 @@ func _option(id: String, label: String, icon: String, enabled := true, reason :=
 	return {id = id, label = label, tool = icon, enabled = enabled, reason = reason}
 
 
-## Hexes whose piles count as "at hand" for crafting: where the character stands and the target.
-func _material_cells(ch: Character, cell: Vector2i) -> Array[Vector2i]:
-	var cells: Array[Vector2i] = [ch.cell]
-	if cell != ch.cell:
-		cells.append(cell)
-	return cells
+## Storage within reach: piles, the crate, the suitcase on the character's hex,
+## the hexes next to it, and the target hex.
+func _storages_at_hand(ch: Character, cell: Vector2i) -> Array[Storage]:
+	var result: Array[Storage] = []
+	var cells: Array[Vector2i] = [ch.cell, cell]
+	cells.append_array(world.neighbors(ch.cell))
+	for c in cells:
+		var obj := world.object_at(c)
+		var pile := world.pile_at(c)
+		for storage: Storage in [obj.storage if obj else null, pile.storage if pile else null]:
+			if storage and storage not in result:
+				result.append(storage)
+	return result
 
 
 func _available(ch: Character, cell: Vector2i, id: String, filter := Callable()) -> int:
 	var n := ch.inventory.count(id, filter)
-	for c in _material_cells(ch, cell):
-		var pile := world.pile_at(c)
-		if pile:
-			n += pile.storage.count(id, filter)
+	for storage in _storages_at_hand(ch, cell):
+		n += storage.count(id, filter)
 	return n
 
 
-## Takes materials from what the character carries first, then from piles at hand.
+## Something matching the filter is carried or within reach.
+func _has(ch: Character, cell: Vector2i, filter: Callable) -> bool:
+	if not ch.inventory.find(filter).is_empty():
+		return true
+	for storage in _storages_at_hand(ch, cell):
+		for s in storage.stacks:
+			if filter.call(s):
+				return true
+	return false
+
+
+## Takes materials from what the character carries first, then from storage within reach.
 func _consume(ch: Character, cell: Vector2i, id: String, amount: int, filter := Callable()) -> bool:
 	if _available(ch, cell, id, filter) < amount:
 		return false
 	var left := amount - ch.inventory.take(id, amount, filter)
-	for c in _material_cells(ch, cell):
-		var pile := world.pile_at(c)
-		if left > 0 and pile:
-			left -= pile.storage.take(id, left, filter)
+	for storage in _storages_at_hand(ch, cell):
+		if left > 0:
+			left -= storage.take(id, left, filter)
 	return true
+
+
+## Takes up to `amount` from a stack in storage into the hands, making room as needed.
+## Returns the stack now carried, or {} if there was no room.
+func _take_from_storage(ch: Character, sel: Dictionary, amount: int) -> Dictionary:
+	var storage := world.storage_at(sel.cell)
+	if storage == null or sel.index >= storage.stacks.size():
+		return {}
+	var item := storage.take_at(sel.index, amount)
+	var result := ch.inventory.take_into_hands(item)
+	for s: Dictionary in result.dropped:
+		_put_down(ch, s)
+	if result.left.count > 0:
+		storage.add(result.left)
+	if result.left.count >= item.count:
+		world.message.emit("No room: your hands are full and nothing fits in your pockets.")
+		return {}
+	var entry := ch.inventory.find(func(s: Dictionary) -> bool: return Data.stackable(s, item))
+	return entry.get("stack", {})
 
 
 func _give(ch: Character, item: Dictionary) -> void:
@@ -346,10 +391,24 @@ func _give(ch: Character, item: Dictionary) -> void:
 		world.message.emit("Hands full: %s left on the ground." % Data.stack_name(left))
 
 
-func _equip(ch: Character, filter: Callable) -> void:
+## Brings a tool into a hand: from the pockets or bag, or from storage within reach.
+func _equip(ch: Character, cell: Vector2i, filter: Callable) -> void:
 	var entry := ch.inventory.find(filter)
 	if not entry.is_empty():
 		world.drop_all(ch.cell, ch.inventory.bring_to_hand(entry.row, entry.index))
+		return
+	for storage in _storages_at_hand(ch, cell):
+		for i in storage.stacks.size():
+			if not filter.call(storage.stacks[i]):
+				continue
+			var item := storage.take_at(i, 1)
+			var result := ch.inventory.take_into_hands(item)
+			for s: Dictionary in result.dropped:
+				_put_down(ch, s)
+			if result.left.count > 0:
+				storage.add(result.left)
+				world.message.emit("No room in your hands for the %s." % Data.item(item.id).name.to_lower())
+			return
 
 
 func _raw_food(ch: Character, cell: Vector2i) -> String:
@@ -430,12 +489,14 @@ func _bandage(ch: Character, cell: Vector2i) -> void:
 	if open.is_empty():
 		return
 	open.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.type == "deep_wound" and b.type != "deep_wound")
-	var kit := ch.inventory.find(func(s: Dictionary) -> bool: return s.id == "first_aid_kit")
-	if not kit.is_empty():
-		kit.stack.data.uses = int(kit.stack.data.get("uses", 1)) - 1
-		if kit.stack.data.uses <= 0:
-			ch.inventory.remove_at(kit.row, kit.index)
-		ch.inventory.changed.emit()
+	if _available(ch, cell, "first_aid_kit") > 0:
+		_equip(ch, cell, func(s: Dictionary) -> bool: return s.id == "first_aid_kit")
+		var kit := ch.inventory.find(func(s: Dictionary) -> bool: return s.id == "first_aid_kit")
+		if not kit.is_empty():
+			kit.stack.data.uses = int(kit.stack.data.get("uses", 1)) - 1
+			if kit.stack.data.uses <= 0:
+				ch.inventory.remove_at(kit.row, kit.index)
+			ch.inventory.changed.emit()
 	elif not _consume(ch, cell, "clothes", 1):
 		return
 	open[0].bandaged = true
@@ -500,6 +561,16 @@ func _drag_object(ch: Character, cell: Vector2i) -> void:
 	var item := Data.stack(obj.type, 1, {contents = obj.storage.stacks.duplicate(true)})
 	ch.inventory.add(item)
 	world.remove_object(cell)
+
+
+## Puts something down on the character's hex; storage things (the suitcase) stand as objects.
+func _put_down(ch: Character, s: Dictionary) -> void:
+	if Data.item(s.id).has("storage") and world.object_at(ch.cell) == null:
+		var obj := world.add_object(s.id, ch.cell)
+		for item: Dictionary in s.data.get("contents", []):
+			obj.storage.add(item)
+	else:
+		world.drop(ch.cell, s)
 
 
 func _release(ch: Character, sel: Dictionary) -> void:

@@ -65,10 +65,11 @@
 		{ "type": "suitcase", "cell": [3, 19], "storage": [
 			{ "id": "clothes", "count": 6, "data": { "wet": true } },
 			{ "id": "blanket", "count": 2, "data": { "wet": true } },
-			{ "id": "blanket" }
+			{ "id": "blanket" },
+			{ "id": "glasses" }
 		] },
 		{ "type": "castaway", "cell": [3, 18],
-			"worn": { "head": "glasses", "body": "shirt", "layer": "life_vest", "legs": "jeans", "feet": "sneakers", "wrist": "watch" },
+			"worn": { "body": "shirt", "layer": "life_vest", "legs": "jeans", "feet": "sneakers", "wrist": "watch" },
 			"carry": [ { "id": "phone", "data": { "battery": 100 } } ] }
 	],
 	"piles": [

@@ -31,7 +31,9 @@ Before sewing, Stone Age people carried little and owned little: everything had 
 - **Liquids always need a container.**
 - **Things stay where they are made.** A chopped tree becomes a **pile of logs on its hex**; the character carries them from there.
 - **Storage in the world.** Items can be dropped on the ground or stored in a cache or shelter. **Tapping the character** opens the action menu too (drop, store, eat, drink) and the character window.
-- **Crafting uses everything at hand**: all of the character's slots (hands, pockets, bags) plus everything lying on the same hex.
+- **Crafting uses everything at hand**: all of the character's slots (hands, pockets, bags) plus storage within reach (piles, the crate, the suitcase on the same hex or a neighbouring one).
+- **Using things straight from storage**: items in the crate, the suitcase or a pile can be eaten, drunk or put on directly; they are taken into the hands first. Tools for an action (an empty can, a container of water) are also taken from storage within reach.
+- **Taking into busy hands**: whatever the hands hold moves to the pockets (or a bag) if there is room; if not, nothing changes and the player is told there is no room. Taking something to **drag** while already dragging lets the old thing go on the ground (the suitcase stands up again as a cache).
 - **Stacking**: small things stack within a slot. Numbers are decided while balancing.
 - **Tools equip themselves.** A tool doesn't need to be held to *start* an action. When the action starts, the tool moves into a hand. Whatever was in that hand goes to the bag, or is dropped on the hex if there is no room. The tool stays in hand afterwards.
 - **Containers have contents, known or unknown.** A bottle holds *fresh water*, *seawater*, *boiled water*... and the player doesn't always know what's in it (water from an unknown source might be unsafe). Linked to sickness; see [water](water.md) for how containers stand heat and how water is made safe.

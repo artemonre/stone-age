@@ -55,7 +55,7 @@ Actions are data ([data/actions.json](../../data/actions.json)): each has a time
 | Build a fireplace | A ring of stones, built once on a hex | **M2** |
 | Light a fire | **Friction only** (no lighter: none on the plane). Needs 2 dry branches + tinder at a fireplace. **Chance-based**: better with dry materials, worse when tired; each attempt costs a lot of rest; practice helps | **M2** |
 | Split a log | A log is too big for a fire: split it into firewood (6 pieces). Will need an axe (M3) | **M2** |
-| Feed the fire | With dry branches or firewood, not whole logs | **M2** |
+| Feed the fire | With dry branches (1 hour each) or firewood (2 hours each), not whole logs | **M2** |
 | Bow drill | Much easier friction fire; needs cordage | M3 (discovery) |
 | Make a signal fire | The bold rescue | M5 |
 

@@ -461,11 +461,19 @@ func _spawn(type: String, cell: Vector2i) -> MapObject:
 func _on_pile_changed(cell: Vector2i) -> void:
 	var pile := pile_at(cell)
 	if pile and pile.storage.is_empty():
-		pile.queue_free()
-		_piles.erase(cell)
+		# Removed at the end of the frame, in case something taken from it is put back.
+		_remove_pile_if_empty.call_deferred(cell)
 	elif pile:
 		_update_pile_look(cell)
 	storage_changed.emit()
+
+
+func _remove_pile_if_empty(cell: Vector2i) -> void:
+	var pile := pile_at(cell)
+	if pile and pile.storage.is_empty():
+		pile.queue_free()
+		_piles.erase(cell)
+		storage_changed.emit()
 
 
 func _update_pile_look(cell: Vector2i) -> void:

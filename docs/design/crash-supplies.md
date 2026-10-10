@@ -21,7 +21,6 @@ The castaway starts with a few modern things from the plane. They give an easier
 | **Life vest** (worn) | Floats; has a whistle | |
 | **Wristwatch** | The exact time in the HUD | Can break |
 | **Phone** (in a pocket) | A **mirror** for signalling (the screen), a flashlight for the first night | Battery dies in a day or two |
-| **Glasses** (farsighted, convex lenses) | Can **start a fire with sunlight**: a hidden discovery, never hinted | Only in strong sun; can break |
 
 ## In the crate (day 1)
 
@@ -36,7 +35,7 @@ The castaway starts with a few modern things from the plane. They give an easier
 
 | Item | When | Use |
 |---|---|---|
-| **Suitcase** | Near the crash site | Holds **wet clothes** (t-shirts, underwear) and **a few blankets**, one of them dry. Clothes are **materials**: bandages, cordage, bedding; blankets give warmth at night and bedding; wet things must be dried first. Later a **cache** at camp. Its **wheels are broken**, so it must be dragged |
+| **Suitcase** | Near the crash site | Holds **wet clothes** (t-shirts, underwear), **a few blankets** (one of them dry) and **glasses** (farsighted, convex lenses: they can start a fire with sunlight, a hidden discovery, never hinted). Clothes are **materials**: bandages, cordage, bedding; blankets give warmth at night and bedding; wet things must be dried first. Later a **cache** at camp. Its **wheels are broken**, so it must be dragged |
 | **Plane debris**: aluminium sheets, cables, seat belts | All over the shore | Sharp edges for cutting tools, belts as straps, cables as cord. Need work to use |
 | **First-aid kit** | Washes up **later** | Bandages, antiseptic wipes; a few uses |
 
