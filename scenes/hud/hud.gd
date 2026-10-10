@@ -57,6 +57,7 @@ var _window: CharacterWindow
 func _ready() -> void:
 	_apply_scale(maxf(MIN_DP, DisplayServer.screen_get_dpi() / 160.0))
 	%Wait.pressed.connect(wait_pressed.emit)
+	%CharacterButton.pressed.connect(func() -> void: open_window(_window.last_tab(), _character.cell))
 	_model.pressed.connect(_on_model_pressed)
 	_pause.pressed.connect(_on_pause_pressed)
 	%EventOk.pressed.connect(_on_event_ok_pressed)
@@ -228,8 +229,9 @@ func _apply_scale(dp: float) -> void:
 	_menu.theme = theme
 	for overlay: PanelContainer in [_menu, _event]:
 		overlay.add_theme_stylebox_override("panel", panel_style())
-	for button: Button in [%Wait, %EventOk, _model, _pause]:
+	for button: Button in [%CharacterButton, %Wait, %EventOk, _model, _pause]:
 		_style_button(button)
+	%CharacterButton.icon = icon("bag", 20.0, 2.0)
 
 
 func _style_button(button: Button) -> void:

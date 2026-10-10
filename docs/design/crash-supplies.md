@@ -36,8 +36,7 @@ The castaway starts with a few modern things from the plane. They give an easier
 
 | Item | When | Use |
 |---|---|---|
-| **A pile next to the crate**: clothes (t-shirts, underwear, in packs) and a few blankets | Day 1 | Clothes are **materials**: bandages, cordage, bedding. Blankets: warmth at night, bedding. Everything is **wet** and must be dried first, except **one blanket** dry enough to use at once |
-| **Suitcase** | Near the crash site | A **cache** at camp. Large item, and its **wheels are broken**, so it must be dragged |
+| **Suitcase** | Near the crash site | Holds **wet clothes** (t-shirts, underwear) and **a few blankets**, one of them dry. Clothes are **materials**: bandages, cordage, bedding; blankets give warmth at night and bedding; wet things must be dried first. Later a **cache** at camp. Its **wheels are broken**, so it must be dragged |
 | **Plane debris**: aluminium sheets, cables, seat belts | All over the shore | Sharp edges for cutting tools, belts as straps, cables as cord. Need work to use |
 | **First-aid kit** | Washes up **later** | Bandages, antiseptic wipes; a few uses |
 

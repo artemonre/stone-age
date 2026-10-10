@@ -73,6 +73,11 @@ func setup(hud: Hud, character: Character, world: World) -> void:
 	hide()
 
 
+## The tab shown last time, to reopen the window where the player left it.
+func last_tab() -> String:
+	return _tab
+
+
 func open(tab: String, cell: Vector2i) -> void:
 	_cell = cell
 	_selected = {}

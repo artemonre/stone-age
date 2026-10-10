@@ -165,10 +165,6 @@ func _show_action_menu(cell: Vector2i, actions: Array[String], title: String) ->
 
 func _on_action_chosen(id: String, cell: Vector2i) -> void:
 	GameClock.release("menu")
-	if id == "inventory":
-		_world.hide_marker()
-		_hud.open_window("inventory", _world.player.cell)
-		return
 	var plan := _world.plan_walk(_world.player, cell) if id == WALK_HERE else _world.plan_action(_world.player, cell, id)
 	if plan.is_empty():
 		_world.hide_marker()

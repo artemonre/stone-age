@@ -26,7 +26,6 @@
 	"sleep": { "label": "Sleep", "doing": "Sleeping", "icon": "sleep", "bubble": "sleep", "minutes": 480, "target": "self", "sleeping": true },
 	"clean_wound": { "label": "Clean a wound", "doing": "Cleaning the wound", "icon": "bottle", "minutes": 15, "target": "self", "special": "clean_wound" },
 	"bandage": { "label": "Bandage", "doing": "Bandaging", "icon": "clothes", "minutes": 10, "target": "self", "special": "bandage" },
-	"inventory": { "label": "Inventory", "icon": "bag", "minutes": 0, "target": "self", "special": "open_window" },
 
 	"eat": { "label": "Eat", "doing": "Eating", "icon": "food", "minutes": 5, "target": "item" },
 	"drink_item": { "label": "Drink", "doing": "Drinking", "icon": "drink", "minutes": 5, "target": "item" },

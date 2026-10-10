@@ -62,19 +62,16 @@
 			{ "id": "snack", "count": 4 },
 			{ "id": "life_vest" }
 		] },
-		{ "type": "suitcase", "cell": [3, 19], "storage": [] },
+		{ "type": "suitcase", "cell": [3, 19], "storage": [
+			{ "id": "clothes", "count": 6, "data": { "wet": true } },
+			{ "id": "blanket", "count": 2, "data": { "wet": true } },
+			{ "id": "blanket" }
+		] },
 		{ "type": "castaway", "cell": [3, 18],
 			"worn": { "head": "glasses", "body": "shirt", "layer": "life_vest", "legs": "jeans", "feet": "sneakers", "wrist": "watch" },
 			"carry": [ { "id": "phone", "data": { "battery": 100 } } ] }
 	],
 	"piles": [
-		{ "cell": [2, 17], "items": [
-			{ "id": "clothes", "count": 3, "data": { "wet": true } },
-			{ "id": "clothes", "count": 3, "data": { "wet": true } },
-			{ "id": "blanket", "data": { "wet": true } },
-			{ "id": "blanket", "data": { "wet": true } },
-			{ "id": "blanket" }
-		] },
 		{ "cell": [2, 16], "items": [ { "id": "aluminium_sheet" }, { "id": "seat_belt", "count": 2 } ] },
 		{ "cell": [1, 13], "items": [ { "id": "cable", "count": 2 }, { "id": "aluminium_sheet" } ] },
 		{ "cell": [4, 21], "items": [ { "id": "seat_belt" }, { "id": "cable" } ] }
