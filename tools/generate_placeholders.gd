@@ -18,6 +18,7 @@ const TILES := [
 	["dirt", "a8844f", "8c6c3c", "957443", "6b4a2a"],
 	["stone", "8f8f8f", "a8a8a8", "7a7a7a", "5e5e5e"],
 	["fresh_water", "4aa8c0", "8fd0e0", "3f95ad", "2a6f85"],
+	["cliff", "7d766c", "5e5850", "615a52", "4a4540"],
 ]
 
 const MAN := [

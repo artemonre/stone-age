@@ -14,7 +14,7 @@ Tropical castaway lessons: get **off the wet ground** (crabs, insects): a raised
 
 | | |
 |---|---|
-| Where | A hex next to a **tree** or a **cliff** of a mountain ([heights](heights.md)), with nothing else on it |
+| Where | A hex next to a **tree**, or at the **foot of a cliff** (on its face side, not on top of it) ([heights](heights.md)), with nothing else on it |
 | Materials | 1 log (the ridgepole), 6 branches, and **8 palm leaves or 1 aluminium sheet** for the roof |
 | Time | 3 hours, costs a lot of rest, small chance of a cut |
 | Gives | Rain doesn't cool or soak you inside; shade from the sun; **faster rest**; **dry storage** (things inside don't get wet) |

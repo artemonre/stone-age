@@ -17,12 +17,13 @@ const TERRAIN := {
 	"dirt": Vector2i(4, 0),
 	"stone": Vector2i(5, 0),
 	"fresh_water": Vector2i(6, 0),
+	"cliff": Vector2i(7, 0),
 }
-const IMPASSABLE_TERRAIN := ["water", "fresh_water"]
+const IMPASSABLE_TERRAIN := ["water", "fresh_water", "cliff"]
 
 ## Heights are in half-levels: 0 ground, 1 a slope, 2 a plateau one level up, and so on.
-## A step of one half-level is walkable; two or more is a cliff. Everything is drawn flat:
-## cliffs are rock walls drawn along the hex edges between the levels (docs/design/heights.md).
+## A step of one half-level is walkable. Mountains are ringed by cliff hexes (impassable rock)
+## whose face looks down to the lower side (docs/design/heights.md).
 const MAX_STEP := 1
 ## A hex raised at least this many half-levels above its neighbour counts as a mountain.
 const MOUNTAIN_HEIGHT := 2
@@ -164,9 +165,10 @@ func neighbors(cell: Vector2i) -> Array[Vector2i]:
 	return _ground.get_surrounding_cells(cell)
 
 
-## The same hex or a neighbouring one that can be reached (not across a cliff).
+## The same hex or a neighbouring one that can be reached. A cliff can be touched from
+## any side; anything else needs a walkable step.
 func is_near(a: Vector2i, b: Vector2i) -> bool:
-	return a == b or (b in neighbors(a) and can_step(a, b))
+	return a == b or (b in neighbors(a) and (can_step(a, b) or terrain_at(b) == "cliff"))
 
 
 func terrain_at(cell: Vector2i) -> String:
@@ -202,23 +204,39 @@ func shelter_at(cell: Vector2i) -> MapObject:
 	return obj if obj and obj.type == "lean_to" else null
 
 
-## A lean-to leans on a tree or a mountain (a cliff wall rising next to it).
+## A lean-to leans on a tree, or on the face of a cliff: at its foot, below it.
 func has_shelter_support(cell: Vector2i) -> bool:
 	for c in neighbors(cell):
 		var obj := object_at(c)
-		if (obj and obj.type == "tree") or height(c) - height(cell) >= MOUNTAIN_HEIGHT:
+		if obj and obj.type == "tree":
+			return true
+		if is_cliff_face(c, cell):
 			return true
 	return false
 
 
-## The hex edges where a cliff stands: [{low, high}] for every pair of neighbouring hexes
-## whose heights differ by a cliff (the wall faces the low side).
-func cliff_edges() -> Array:
+## The cliff at `cliff` shows its face towards `cell`: the cell is below it.
+func is_cliff_face(cliff: Vector2i, cell: Vector2i) -> bool:
+	return terrain_at(cliff) == "cliff" and terrain_at(cell) != "cliff" and height(cell) < height(cliff)
+
+
+## For drawing: every cliff hex with the neighbours its face looks down to and the
+## neighbours its top joins. [{cell, face: [cells], top: [cells]}]
+func cliff_sides() -> Array:
 	var result := []
-	for cell: Vector2i in _heights:
+	for cell: Vector2i in _terrain:
+		if terrain_at(cell) != "cliff":
+			continue
+		var face: Array[Vector2i] = []
+		var top: Array[Vector2i] = []
 		for side in neighbors(cell):
-			if _terrain.has(side) and height(cell) - height(side) > MAX_STEP:
-				result.append({low = side, high = cell})
+			if not _terrain.has(side) or terrain_at(side) == "cliff":
+				continue
+			if height(side) < height(cell):
+				face.append(side)
+			else:
+				top.append(side)
+		result.append({cell = cell, face = face, top = top})
 	return result
 
 
@@ -252,6 +270,8 @@ func describe(cell: Vector2i) -> String:
 		key = "pile"
 	var text := key.replace("_", " ")
 	text = text.left(1).to_upper() + text.substr(1)
+	if key == "cliff":
+		return text
 	if is_mountain(cell):
 		return "Mountain  ·  " + text.to_lower()
 	if height(cell) > 0:
