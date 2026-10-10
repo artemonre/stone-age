@@ -26,6 +26,10 @@ var _dirty := true
 var _since_rebuild := 0.0
 var _content: VBoxContainer
 var _tab_buttons := {}
+## The item actions pop up next to the selected item: this panel, and the cell it belongs to.
+var _popup: PanelContainer
+var _scroll: ScrollContainer
+var _anchor: Button
 var _paused: Label
 
 
@@ -68,6 +72,7 @@ func setup(hud: Hud, character: Character, world: World) -> void:
 	header.add_child(close_button)
 
 	var scroll := ScrollContainer.new()
+	_scroll = scroll
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	root.add_child(scroll)
@@ -75,6 +80,19 @@ func setup(hud: Hud, character: Character, world: World) -> void:
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_content.add_theme_constant_override("separation", hud.px(8))
 	scroll.add_child(_content)
+	scroll.get_v_scroll_bar().value_changed.connect(func(_v: float) -> void: _place_popup())
+	_content.mouse_filter = Control.MOUSE_FILTER_PASS
+	_content.gui_input.connect(_on_background_input)
+
+	_popup = PanelContainer.new()
+	_popup.top_level = true
+	var style := hud.panel_style()
+	style.bg_color = Color(0.17, 0.2, 0.26, 0.98)
+	style.set_border_width_all(hud.px(1))
+	style.border_color = Color(1.0, 0.9, 0.6, 0.6)
+	_popup.add_theme_stylebox_override("panel", style)
+	_popup.hide()
+	add_child(_popup)
 
 	character.stats_changed.connect(func() -> void: _dirty = true)
 	world.storage_changed.connect(func() -> void: _dirty = true)
@@ -95,6 +113,7 @@ func open(tab: String, cell: Vector2i) -> void:
 
 
 func close() -> void:
+	_popup.hide()
 	hide()
 	GameClock.release("window")
 	closed.emit()
@@ -110,6 +129,7 @@ func _process(delta: float) -> void:
 func _show_tab(tab: String) -> void:
 	_tab = tab
 	_selected = {}
+	_popup.hide()
 	for t: String in _tab_buttons:
 		_tab_buttons[t].button_pressed = t == tab
 	_rebuild()
@@ -123,11 +143,12 @@ func _rebuild() -> void:
 	for child in _content.get_children():
 		_content.remove_child(child)
 		child.queue_free()
+	_anchor = null
 	if _tab == "body":
 		_build_body()
 	else:
 		_build_inventory()
-	_build_selection()
+	_update_popup.call_deferred()
 
 
 # --- Body tab -----------------------------------------------------------------
@@ -307,18 +328,25 @@ func _cell_grid() -> GridContainer:
 	return grid
 
 
-# --- Selected item ---------------------------------------------------------------
+# --- Selected item: its actions pop up next to it ------------------------------------
 
-func _build_selection() -> void:
-	if _selected.is_empty():
+func _update_popup() -> void:
+	if _selected.is_empty() or _anchor == null or not is_instance_valid(_anchor):
+		_popup.hide()
 		return
-	_content.add_child(HSeparator.new())
-	_content.add_child(_title(Data.stack_name(_selected.stack)))
+	for child in _popup.get_children():
+		_popup.remove_child(child)
+		child.queue_free()
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", _hud.px(6))
+	_popup.add_child(box)
+	box.add_child(_title(Data.stack_name(_selected.stack)))
 	var options := _world.rules.item_actions(_character, _selected)
 	var grid := GridContainer.new()
-	grid.columns = mini(4, maxi(1, options.size()))
+	grid.columns = mini(3, maxi(1, options.size()))
 	grid.add_theme_constant_override("h_separation", _hud.px(8))
-	_content.add_child(grid)
+	grid.add_theme_constant_override("v_separation", _hud.px(8))
+	box.add_child(grid)
 	for option: Dictionary in options:
 		var button := _button(option.label if option.enabled else "%s\n%s" % [option.label, option.reason], option.tool)
 		button.disabled = not option.enabled
@@ -327,11 +355,40 @@ func _build_selection() -> void:
 		var sel := _selected
 		button.pressed.connect(func() -> void: _on_item_action(id, sel))
 		grid.add_child(button)
+	_popup.show()
+	_popup.reset_size()
+	_place_popup.call_deferred()
+
+
+## Right below the selected cell, or above it when there is no room below; inside the window.
+func _place_popup() -> void:
+	if not _popup.visible or _anchor == null or not is_instance_valid(_anchor):
+		return
+	var cell := _anchor.get_global_rect()
+	var area := _scroll.get_global_rect()
+	var size := _popup.get_combined_minimum_size()
+	size.x = minf(maxf(size.x, _hud.px(200)), area.size.x)
+	_popup.size = size
+	var gap := _hud.px(4)
+	var x := clampf(cell.get_center().x - size.x / 2.0, area.position.x, area.end.x - size.x)
+	var y := cell.end.y + gap
+	if y + size.y > area.end.y:
+		y = cell.position.y - gap - size.y
+	y = clampf(y, area.position.y, area.end.y - size.y)
+	_popup.global_position = Vector2(x, y).round()
+
+
+## Tapping an empty spot in the window closes the actions.
+func _on_background_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and not _selected.is_empty():
+		_selected = {}
+		_rebuild()
 
 
 func _on_item_action(id: String, sel: Dictionary) -> void:
 	var task := _world.rules.item_action(_character, id, sel)
 	_selected = {}
+	_popup.hide()
 	if not task.is_empty():
 		close()
 		task_requested.emit(task)
@@ -375,11 +432,15 @@ func _slot_button(s: Variant, sel: Dictionary, show_count := true) -> Button:
 				button.modulate = Color(0.65, 0.78, 1.0)
 		if not sel.is_empty() and not _selected.is_empty() and is_same(_selected.stack, s):
 			button.modulate = Color(1.0, 0.95, 0.6)
+			if _anchor == null:
+				_anchor = button
 	else:
 		button.disabled = sel.is_empty() or sel.get("stack") == null
 	if not sel.is_empty() and s is Dictionary:
 		button.pressed.connect(func() -> void:
-			_selected = sel
+			# Tapping the selected item again closes its actions.
+			var same: bool = not _selected.is_empty() and is_same(_selected.stack, s) and _selected.where == sel.where
+			_selected = {} if same else sel
 			_rebuild())
 	return button
 
