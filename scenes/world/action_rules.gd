@@ -507,7 +507,7 @@ func _eat(ch: Character, stack: Dictionary) -> void:
 	if not ch.owns(stack):
 		return
 	var def := Data.item(stack.id)
-	ch.body.restore(def.eat)
+	ch.body.eat(float(def.eat.food))
 	if def.get("raw", false):
 		_risk(ch, RAW_FOOD_RISK, "stomach", "Raw food... your stomach doesn't like it.")
 	ch.use_one(stack)
@@ -518,7 +518,8 @@ func _drink_item(ch: Character, stack: Dictionary) -> void:
 		return
 	var def := Data.item(stack.id)
 	if def.has("drink"):
-		ch.body.restore(def.drink)
+		ch.body.restore({water = def.drink.get("water", 0.0)})
+		ch.body.eat(float(def.drink.get("food", 0.0)))
 		ch.use_one(stack)
 		if def.has("becomes"):
 			_give(ch, Data.stack(def.becomes))

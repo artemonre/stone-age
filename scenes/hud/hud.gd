@@ -298,9 +298,14 @@ func _update_bars() -> void:
 func _update_condition_icons() -> void:
 	for child in _conditions.get_children():
 		child.queue_free()
+	var icons: Array[String] = []
+	if _character.body.hunger() != Body.Hunger.FED:
+		icons.append("food")
 	for c in _character.body.conditions:
+		icons.append(Data.conditions[c.type].icon)
+	for name in icons:
 		var button := TextureButton.new()
-		button.texture_normal = icon(Data.conditions[c.type].icon, 20.0, 2.0)
+		button.texture_normal = icon(name, 20.0, 2.0)
 		button.pressed.connect(func() -> void: open_window("body", _character.cell))
 		_conditions.add_child(button)
 

@@ -175,7 +175,24 @@ func _build_body() -> void:
 	var health := "Immortal" if body.immortal else "Health %d" % roundi(body.health)
 	_content.add_child(_label("%s   ·   Feeling %s" % [health, body.temperature_name()]))
 	_content.add_child(_title("Conditions"))
-	if body.conditions.is_empty():
+	var stage := body.hunger()
+	if stage != Body.Hunger.FED:
+		var hunger: Dictionary = Body.HUNGER[stage]
+		var hunger_row := HBoxContainer.new()
+		hunger_row.add_theme_constant_override("separation", _hud.px(8))
+		var icon := TextureRect.new()
+		icon.texture = _hud.icon("food", 24.0, 0.0)
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		hunger_row.add_child(icon)
+		var text := VBoxContainer.new()
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		text.add_child(_label(hunger.name))
+		var hint := _label(hunger.hint, 12)
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text.add_child(hint)
+		hunger_row.add_child(text)
+		_content.add_child(hunger_row)
+	if body.conditions.is_empty() and stage == Body.Hunger.FED:
 		_content.add_child(_label("No injuries or illness."))
 	for c in body.conditions:
 		_content.add_child(_condition_row(c))

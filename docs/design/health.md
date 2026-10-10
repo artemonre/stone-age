@@ -16,6 +16,23 @@ Four needs drain over time. Each has its own time scale, following the "rule of 
 - A need at its limit becomes a **need state** that damages health: *heatstroke*, *hypothermia*, *dehydration*, *starvation*, *exhaustion*. These are not separate conditions; they are what an empty (or overflowing) bar means.
 - Body temperature is one bar for both modes: heat is the main danger in Castaway, cold in Stone Age life.
 
+## Hunger
+
+The food bar's first half empties in about **1 day**, the second half in about **3 more days**. After that, the days without food count.
+
+| Stage | When | Effects | Eating fills |
+|---|---|---|---|
+| Fed | Food bar above half | — | 100% |
+| **Hungry** | Food bar below half (~day 1) | Mostly just disturbing: an icon and a message | 90% |
+| **Very hungry** | Food bar empty (~day 4) | Weak: hard work costs 1.5× rest, the body feels colder, health drops slowly (0.15/h). **Sleep still heals** ("sleeping over hunger"); resting awake doesn't | 80% |
+| **Starving** | 3 days later (~1 week) | Health drops faster (0.35/h) and **nothing heals**, not even sleep | 70% |
+| Death | 3 weeks without food | Whatever the health (not in X-man mode). From full health, starving kills around day 17–18 | |
+
+- Any food counts (a snack too); eating anything resets the days without food.
+- Hunger shows as a condition icon next to the health bar and in the Body tab.
+
+Real-world background: hunger pangs are worst in the first 1–3 days, then fade; weakness, feeling cold and slow healing follow; after about a week the body breaks down muscle; about three weeks is the classic limit (it varies a lot).
+
 ## Health
 
 - **Health** decides life and death. Need states and conditions damage it.

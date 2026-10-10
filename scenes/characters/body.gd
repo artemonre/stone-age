@@ -16,7 +16,26 @@ const HOT_LIMIT := 85.0
 
 ## Water empties in about 3 days, food in about a week, rest after about 40 hours awake.
 const WATER_PER_HOUR := 100.0 / 72.0
-const FOOD_PER_HOUR := 100.0 / 168.0
+## Hunger (docs/design/health.md): the first half of the food bar empties in about a day,
+## the second half in about three more. Then the days without food count: very hungry from
+## the empty bar, starving STARVING_AFTER hours later, death after STARVE_DEATH hours (three
+## weeks without food in all).
+const FOOD_FIRST_HALF_HOURS := 24.0
+const FOOD_SECOND_HALF_HOURS := 72.0
+const STARVING_AFTER := 72.0
+const STARVE_DEATH := 408.0
+enum Hunger { FED, HUNGRY, VERY_HUNGRY, STARVING }
+const HUNGER := [
+	{},
+	{name = "Hungry", hint = "Eat something soon.", filling = 0.9},
+	{name = "Very hungry", hint = "Weak: hard work tires you more, you feel the cold, health slowly drops. Sleep still heals.", filling = 0.8},
+	{name = "Starving", hint = "Health drops fast and nothing heals. Eat now.", filling = 0.7},
+]
+## Health lost per hour while very hungry and while starving.
+const HUNGER_DAMAGE := {2: 0.15, 3: 0.35}
+## Very hungry and starving: hard work costs this much more rest, the body feels this much colder.
+const WEAK_REST := 1.5
+const WEAK_COLD := 5.0
 const REST_PER_HOUR := 100.0 / 40.0
 const SLEEP_GAIN := 12.5
 const REST_GAIN := 6.0
@@ -24,7 +43,7 @@ const REST_GAIN := 6.0
 const HARD_WORK_WATER := 2.0
 
 ## Health damage per hour from a need at its limit.
-const DAMAGE := {water = 4.0, food = 1.0, rest = 1.5, temperature = 4.0}
+const DAMAGE := {water = 4.0, rest = 1.5, temperature = 4.0}
 const HEAL_RESTING := 3.0
 const HEAL_SLEEPING := 4.0
 ## Needs must stay above this (and temperature inside comfort) for rest to heal.
@@ -46,6 +65,8 @@ var health := 100.0
 ## X-man mode: no health at all, nothing can kill. Everything else works as usual.
 var immortal := false
 var dead := false
+## Hours with an empty food bar since the last meal.
+var starve_hours := 0.0
 ## [{type, severity, location, hours, cleaned, bandaged, infected}]
 var conditions: Array[Dictionary] = []
 
@@ -62,11 +83,18 @@ func tick(minutes: float, ctx: Dictionary) -> void:
 	var hours := minutes / 60.0
 	var resting: bool = ctx.get("resting", false) or ctx.get("sleeping", false)
 
-	var target: float = ctx.get("target_temperature", COMFORT)
+	var stage_before := hunger()
+	var weak := stage_before >= Hunger.VERY_HUNGRY
+	var target: float = ctx.get("target_temperature", COMFORT) - (WEAK_COLD if weak else 0.0)
 	needs.temperature = move_toward(needs.temperature, target, TEMPERATURE_RATE * hours)
 	var work: float = HARD_WORK_WATER if ctx.get("hard", false) else 1.0
 	needs.water = maxf(0.0, needs.water - WATER_PER_HOUR * work * _multiplier("water_multiplier") * _heat_factor() * hours)
-	needs.food = maxf(0.0, needs.food - FOOD_PER_HOUR * hours)
+	var per_hour := 50.0 / (FOOD_FIRST_HALF_HOURS if needs.food > 50.0 else FOOD_SECOND_HALF_HOURS)
+	needs.food = maxf(0.0, needs.food - per_hour * hours)
+	if needs.food <= 0.0:
+		starve_hours += hours
+	if hunger() != stage_before:
+		_on_hunger_changed()
 	if ctx.get("sleeping", false):
 		needs.rest = minf(100.0, needs.rest + SLEEP_GAIN * ctx.get("rest_bonus", 1.0) * hours)
 	elif ctx.get("resting", false):
@@ -76,9 +104,11 @@ func tick(minutes: float, ctx: Dictionary) -> void:
 
 	# Health damage per hour, by source, so a death has a cause.
 	var damage := {}
-	for need: String in ["water", "food", "rest"]:
+	for need: String in ["water", "rest"]:
 		if needs[need] <= 0.0:
 			damage[need] = DAMAGE[need]
+	if HUNGER_DAMAGE.has(hunger()):
+		damage.food = HUNGER_DAMAGE[hunger()]
 	if needs.temperature <= COLD_LIMIT:
 		damage.cold = DAMAGE.temperature
 	elif needs.temperature >= HOT_LIMIT:
@@ -86,13 +116,20 @@ func tick(minutes: float, ctx: Dictionary) -> void:
 	damage.merge(_tick_conditions(hours, resting))
 	if immortal or dead:
 		return
+	if starve_hours >= STARVE_DEATH:
+		dead = true
+		died.emit(CAUSES.food)
+		return
 	var total := 0.0
 	for source: String in damage:
 		total += damage[source]
 	health -= total * hours
 
-	if resting and conditions.is_empty() and _needs_fine():
-		health += (HEAL_SLEEPING if ctx.get("sleeping", false) else HEAL_RESTING) * hours
+	# Very hungry: only sleep heals ("sleeping over hunger"); starving: nothing heals.
+	var sleeping: bool = ctx.get("sleeping", false)
+	var can_heal := hunger() < Hunger.VERY_HUNGRY or (hunger() == Hunger.VERY_HUNGRY and sleeping)
+	if resting and can_heal and conditions.is_empty() and _needs_fine():
+		health += (HEAL_SLEEPING if sleeping else HEAL_RESTING) * hours
 	health = clampf(health, 0.0, 100.0)
 	if health <= 0.0:
 		dead = true
@@ -105,13 +142,14 @@ func tick(minutes: float, ctx: Dictionary) -> void:
 
 
 func to_save() -> Dictionary:
-	return {needs = needs, health = health, conditions = conditions, immortal = immortal}
+	return {needs = needs, health = health, conditions = conditions, immortal = immortal, starve_hours = starve_hours}
 
 
 func from_save(data: Dictionary) -> void:
 	needs = data.needs
 	health = data.health
 	immortal = data.get("immortal", false)
+	starve_hours = float(data.get("starve_hours", 0.0))
 	conditions.clear()
 	for c: Dictionary in data.conditions:
 		conditions.append(c)
@@ -126,9 +164,43 @@ func _cause(damage: Dictionary) -> String:
 	return CAUSES.get(worst, "your injuries")
 
 
+## Pays for an action; a very hungry body tires faster.
 func spend(costs: Dictionary) -> void:
 	for need: String in costs:
-		needs[need] = clampf(needs[need] - float(costs[need]), 0.0, 100.0)
+		var cost := float(costs[need])
+		if need == "rest" and hunger() >= Hunger.VERY_HUNGRY:
+			cost *= WEAK_REST
+		needs[need] = clampf(needs[need] - cost, 0.0, 100.0)
+
+
+## Eats food worth `amount`; a hungry body takes a little less from it.
+func eat(amount: float) -> void:
+	var stage := hunger()
+	var filling: float = HUNGER[stage].get("filling", 1.0)
+	needs.food = clampf(needs.food + amount * filling, 0.0, 100.0)
+	if needs.food > 0.0:
+		starve_hours = 0.0
+	if hunger() != stage:
+		_on_hunger_changed()
+
+
+func hunger() -> Hunger:
+	if needs.food > 50.0:
+		return Hunger.FED
+	if needs.food > 0.0:
+		return Hunger.HUNGRY
+	return Hunger.STARVING if starve_hours >= STARVING_AFTER else Hunger.VERY_HUNGRY
+
+
+func _on_hunger_changed() -> void:
+	match hunger():
+		Hunger.HUNGRY:
+			message.emit("You're hungry.")
+		Hunger.VERY_HUNGRY:
+			message.emit("You're very hungry. You feel weak and cold.")
+		Hunger.STARVING:
+			message.emit("You're starving. Eat something, now.")
+	conditions_changed.emit()
 
 
 func restore(gains: Dictionary) -> void:
@@ -213,7 +285,7 @@ func temperature_name() -> String:
 
 
 func _needs_fine() -> bool:
-	return needs.water > HEAL_NEEDS_ABOVE and needs.food > HEAL_NEEDS_ABOVE \
+	return needs.water > HEAL_NEEDS_ABOVE \
 		and needs.temperature > 35.0 and needs.temperature < 65.0
 
 
