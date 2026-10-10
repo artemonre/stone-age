@@ -141,7 +141,7 @@ func worn_and_hand_stacks() -> Array:
 func wears_wet_clothes() -> bool:
 	for slot in ["body", "legs"]:
 		var s = inventory.worn.get(slot)
-		if s != null and s.data.get("wet", false):
+		if s != null and Data.wetness(s) > 0:
 			return true
 	return false
 

@@ -9,6 +9,8 @@ const WATER_NAMES := {
 	"boiled": "boiled water",
 }
 
+const WET_NAMES := ["dry", "damp", "soaked"]
+
 var items := {}
 var actions := {}
 var conditions := {}
@@ -33,29 +35,65 @@ func stack(id: String, count := 1, data := {}) -> Dictionary:
 	return {id = id, count = count, data = data.duplicate(true)}
 
 
-## Stacks merge only when they are the same item in the same state.
+## Stacks merge only when they are the same item in the same state. Keys starting with "_"
+## are progress (drying, getting wet) and don't keep stacks apart.
 func stackable(a: Dictionary, b: Dictionary) -> bool:
-	return a.id == b.id and a.data == b.data
+	return a.id == b.id and _state(a.data) == _state(b.data)
+
+
+## How wet a stack is: 0 dry, 1 damp, 2 soaked. (Old saves and maps used true for soaked.)
+func wetness(s: Dictionary) -> int:
+	var wet = s.data.get("wet", 0)
+	if wet is bool:
+		return 2 if wet else 0
+	return int(wet)
+
+
+func set_wetness(s: Dictionary, level: int) -> void:
+	if level <= 0:
+		s.data.erase("wet")
+	else:
+		s.data.wet = level
 
 
 func max_stack(id: String) -> int:
 	return int(item(id).get("stack", 1))
 
 
-## The display name of a stack, with its state: "Water bottle (boiled water)", "Clothes (wet)".
+## The display name of a stack, with its state: "Water bottle (boiled water)",
+## "Blanket (soaked · dry in ~3 h)", "Branches (damp · getting wet)".
 func stack_name(s: Dictionary) -> String:
 	var def := item(s.id)
 	var text: String = def.get("name", s.id)
 	var data: Dictionary = s.get("data", {})
 	if def.has("capacity"):
 		text += " (%s)" % WATER_NAMES.get(data.get("water", ""), "empty")
-	if data.get("wet", false):
-		text += " (wet)"
+	var wet := wetness(s)
+	if wet > 0 or data.has("_wetting"):
+		var state: String = WET_NAMES[wet]
+		if data.has("_wetting") and wet < 2:
+			state += " · getting wet"
+		elif data.has("_eta"):
+			state += " · dry in ~%d h" % maxi(1, ceili(float(data._eta) / 60.0))
+		text += " (%s)" % state
 	if data.has("uses"):
 		text += " (%d uses)" % int(data.uses)
 	if data.has("battery"):
 		text += " (battery %d%%)" % int(data.battery)
 	return text
+
+
+func _state(data: Dictionary) -> Dictionary:
+	var result := {}
+	for key: String in data:
+		if not key.begins_with("_"):
+			result[key] = data[key]
+	if result.has("wet"):
+		var wet = result.wet
+		result.wet = (2 if wet else 0) if wet is bool else int(wet)
+		if result.wet == 0:
+			result.erase("wet")
+	return result
 
 
 func _load(path: String) -> Dictionary:

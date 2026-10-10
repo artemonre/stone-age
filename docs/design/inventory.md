@@ -52,6 +52,22 @@ Keeping piles is cheap: a pile is a small data entry, and only visible piles are
 - **Calculated lazily**: a pile stores when it was dropped and how fast it decays. Nothing is simulated between visits; the remaining amount is calculated when the hex is seen or reached.
 - **One pile per hex** (holding several stacks) keeps the map and the UI tidy.
 
+### Wetness
+
+Things that can get wet have three levels: **dry → damp → soaked**.
+
+| Where | What happens |
+|---|---|
+| In the rain (on the ground, in hands, worn outside a shelter) | Damp after 30 min, soaked 2 h later |
+| In the sun (daytime, no rain) | One level drier every 1.5 h |
+| Next to a burning fire | One level drier every 30 min |
+| Inside a lean-to | One level drier every 4 h, even in rain |
+| Crate, suitcase, pockets | Nothing changes |
+
+- The item name shows the progress: *Blanket (soaked · dry in ~3 h)*, *Branches (damp · getting wet)*. Wet items are tinted blue in the window, stronger when soaked.
+- A **burning fire** takes **damp** wood (burning 70% as long) but not soaked wood. **Lighting** a fire and **bedding** need dry materials.
+- Wet clothes cool the body; for now damp and soaked cool the same.
+
 ### How much storage holds
 
 Space depends on item size: **big things** (large and very large) are strictly limited, **small and medium** items less so (counted per item), **tiny** items are never limited. A pile on the ground takes anything.

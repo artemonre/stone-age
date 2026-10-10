@@ -65,9 +65,12 @@ const BEDDING := {
 	"grass": {name = "grass bedding", rest_bonus = 2.0, wear_per_day = 25.0, item = "tinder", count = 5},
 	"leaves": {name = "leaf bedding", rest_bonus = 1.75, wear_per_day = 8.0, item = "leaves", count = 6},
 }
-## Wet things dry in the sun after this many game minutes, faster next to a fire.
-const DRY_MINUTES := 180.0
-const DRY_MINUTES_BY_FIRE := 60.0
+## Wetness (docs/design/inventory.md): in the rain dry things get damp after RAIN_TO_DAMP
+## game minutes and soaked after RAIN_TO_SOAKED more. Drying goes back one level at a time:
+## minutes per level in the sun, next to a fire, and inside a lean-to (slowly, even in rain).
+const RAIN_TO_DAMP := 30.0
+const RAIN_TO_SOAKED := 120.0
+const DRY_PER_LEVEL := {sun = 90.0, fire = 30.0, shelter = 240.0}
 
 const SEA_COLOR := Color(0.165, 0.353, 0.627)
 const RAIN_TINT := Color(0.72, 0.78, 0.88)
@@ -442,6 +445,7 @@ func _on_ticked(minutes: float) -> void:
 	_burn_fires(minutes)
 	_wear_shelters(minutes)
 	_weather_on_piles(minutes)
+	_weather_in_shelters(minutes)
 	if player:
 		_weather_on_character(player, minutes)
 	_check_washups()
@@ -484,16 +488,16 @@ func build_lean_to(cell: Vector2i, roof: String) -> void:
 		obj.texture = LEAN_TO_METAL
 
 
-## Rain soaks piles, the sun dries them, materials decay. Piles are few and cheap to update.
+## Rain soaks piles, the sun dries them, materials decay; things in a lean-to dry slowly.
+## Piles are few and cheap to update.
 func _weather_on_piles(minutes: float) -> void:
-	var sunny := not Weather.raining and GameClock.hour() > 7.0 and GameClock.hour() < 18.0
 	for cell: Vector2i in _piles.keys():
 		var storage: Storage = _piles[cell].storage
-		var by_fire := lit_fire_near(cell) != null
+		var where := _weather_at(cell, false)
 		var changed := false
 		for s in storage.stacks:
 			s.age += minutes
-			changed = _wet_or_dry(s, minutes, sunny, by_fire) or changed
+			changed = _wet_or_dry(s, minutes, where) or changed
 			var days := float(Data.item(s.id).get("decay_days", 0.0))
 			if days > 0.0 and s.age >= days * GameClock.MINUTES_PER_DAY:
 				s.count = 0
@@ -503,34 +507,80 @@ func _weather_on_piles(minutes: float) -> void:
 
 
 func _weather_on_character(character: Character, minutes: float) -> void:
-	if Weather.raining and shelter_at(character.cell):
-		return
-	var sunny := not Weather.raining and GameClock.hour() > 7.0 and GameClock.hour() < 18.0
-	var by_fire := lit_fire_near(character.cell) != null
+	var where := _weather_at(character.cell, shelter_at(character.cell) != null)
 	var changed := false
 	for s in character.worn_and_hand_stacks():
-		changed = _wet_or_dry(s, minutes, sunny, by_fire) or changed
+		changed = _wet_or_dry(s, minutes, where) or changed
 	if changed:
 		character.inventory.changed.emit()
 
 
-## Returns true if the stack became wet or dry.
-func _wet_or_dry(s: Dictionary, minutes: float, sunny: bool, by_fire: bool) -> bool:
+## Things kept in a lean-to dry slowly (or by a fire next to it); the crate and suitcase keep
+## things as they are.
+func _weather_in_shelters(minutes: float) -> void:
+	for cell: Vector2i in _objects:
+		var obj: MapObject = _objects[cell]
+		if obj.type != "lean_to":
+			continue
+		var where := "fire" if lit_fire_near(cell) else "shelter"
+		var changed := false
+		for s in obj.storage.stacks:
+			changed = _wet_or_dry(s, minutes, where) or changed
+		if changed:
+			obj.storage.changed.emit()
+
+
+## What the weather does on a hex right now: "rain", "fire", "sun", "shelter" or "" (nothing).
+func _weather_at(cell: Vector2i, sheltered: bool) -> String:
+	var sunny := not Weather.raining and GameClock.hour() > 7.0 and GameClock.hour() < 18.0
+	if lit_fire_near(cell):
+		return "fire"
+	if sheltered:
+		return "shelter"
+	if Weather.raining:
+		return "rain"
+	return "sun" if sunny else ""
+
+
+## Makes a stack wetter or drier; keeps the progress (and the time left to dry) in data keys
+## starting with "_". Returns true if its wetness level changed.
+func _wet_or_dry(s: Dictionary, minutes: float, where: String) -> bool:
 	if not Data.item(s.id).get("wets", false):
 		return false
-	if Weather.raining:
-		if not s.data.get("wet", false):
-			s.data.wet = true
-			s.data.erase("drying")
+	var level := Data.wetness(s)
+	if where == "rain":
+		s.data.erase("_drying")
+		s.data.erase("_eta")
+		if level >= 2:
+			s.data.erase("_wetting")
+			return false
+		var wetting := float(s.data.get("_wetting", 0.0)) + minutes
+		var needed := RAIN_TO_DAMP if level == 0 else RAIN_TO_SOAKED
+		if wetting >= needed:
+			Data.set_wetness(s, level + 1)
+			s.data.erase("_wetting")
 			return true
+		s.data._wetting = wetting
 		return false
-	if s.data.get("wet", false) and (sunny or by_fire):
-		s.data.drying = float(s.data.get("drying", 0.0)) + minutes
-		if s.data.drying >= (DRY_MINUTES_BY_FIRE if by_fire else DRY_MINUTES):
-			s.data.erase("wet")
-			s.data.erase("drying")
-			return true
-	return false
+	s.data.erase("_wetting")
+	if level == 0 or not DRY_PER_LEVEL.has(where):
+		s.data.erase("_eta")
+		return false
+	var step: float = DRY_PER_LEVEL[where]
+	var drying := float(s.data.get("_drying", 0.0)) + minutes
+	var changed := false
+	if drying >= step:
+		level -= 1
+		Data.set_wetness(s, level)
+		drying = 0.0
+		changed = true
+	if level == 0:
+		s.data.erase("_drying")
+		s.data.erase("_eta")
+	else:
+		s.data._drying = drying
+		s.data._eta = level * step - drying
+	return changed
 
 
 func _check_washups() -> void:

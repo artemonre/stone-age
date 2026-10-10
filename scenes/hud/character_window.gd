@@ -368,8 +368,11 @@ func _slot_button(s: Variant, sel: Dictionary, show_count := true) -> Button:
 		if show_count and int(s.count) > 1:
 			button.text = str(int(s.count))
 			button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		if s.data.get("wet", false):
-			button.modulate = Color(0.75, 0.85, 1.0)
+		match Data.wetness(s):
+			1:
+				button.modulate = Color(0.85, 0.92, 1.0)
+			2:
+				button.modulate = Color(0.65, 0.78, 1.0)
 		if not sel.is_empty() and not _selected.is_empty() and is_same(_selected.stack, s):
 			button.modulate = Color(1.0, 0.95, 0.6)
 	else:

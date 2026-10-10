@@ -12,6 +12,8 @@ const SUN_FIRE_CHANCE := 0.7
 const RAW_FOOD_RISK := 0.5
 const FIREPLACE_STONES := 4
 const FIREWOOD_PER_LOG := 6
+## Damp wood burns this much as long as dry wood.
+const DAMP_FUEL := 0.7
 const LEAN_TO_BRANCHES := 6
 const LEAN_TO_LEAVES := 8
 const REPAIR_ITEMS := 2
@@ -29,7 +31,12 @@ func _init(w: World) -> void:
 
 
 static func is_dry(s: Dictionary) -> bool:
-	return not s.data.get("wet", false)
+	return Data.wetness(s) == 0
+
+
+## A burning fire takes damp wood too, not soaked.
+static func is_burnable(s: Dictionary) -> bool:
+	return Data.wetness(s) <= 1
 
 
 static func is_container(s: Dictionary) -> bool:
@@ -116,11 +123,11 @@ func missing(ch: Character, id: String, cell: Vector2i) -> String:
 			if _available(ch, cell, "tinder", is_dry) < 1 or _available(ch, cell, "branches", is_dry) < 2:
 				return "needs tinder and 2 branches"
 		"add_branches":
-			if _available(ch, cell, "branches", is_dry) < 1:
-				return "needs dry branches"
+			if _available(ch, cell, "branches", is_burnable) < 1:
+				return "needs branches that aren't soaked"
 		"add_firewood":
-			if _available(ch, cell, "firewood", is_dry) < 1:
-				return "needs dry firewood"
+			if _available(ch, cell, "firewood", is_burnable) < 1:
+				return "needs firewood that isn't soaked"
 		"boil_water":
 			if not _has(ch, cell, is_boilable):
 				return "needs a can with water"
@@ -251,13 +258,18 @@ func finish(ch: Character, task: Dictionary) -> void:
 			_light_fire(ch, task.target)
 		"fuel":
 			var fuel: String = task.fuel
+			# Dry wood first; damp wood burns shorter.
+			var minutes := float(Data.item(fuel).fuel_minutes)
 			if _consume(ch, task.target, fuel, 1, is_dry):
-				world.light_fire(world.object_at(task.target), float(Data.item(fuel).fuel_minutes))
+				world.light_fire(world.object_at(task.target), minutes)
+			elif _consume(ch, task.target, fuel, 1, is_burnable):
+				world.light_fire(world.object_at(task.target), minutes * DAMP_FUEL)
+				world.message.emit("The damp wood hisses and smokes, but it burns.")
 		"warm_up":
 			ch.body.restore({temperature = 10.0})
 			for s in ch.worn_stacks():
-				s.data.erase("wet")
-				s.data.erase("drying")
+				for key in ["wet", "_drying", "_wetting", "_eta"]:
+					s.data.erase(key)
 			ch.inventory.changed.emit()
 		"boil":
 			var entry := ch.inventory.find(is_boilable)
