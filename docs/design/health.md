@@ -76,7 +76,7 @@ Notes:
 ## UI
 
 - **Always on screen**: health and the four needs.
-- **Active conditions** show as **small icons next to the health bar** (for example a red drop for bleeding), so a problem is never missed. Tapping one opens the character window.
+- **Active conditions** show as **small icons above the health bar** (for example a red drop for bleeding), so a problem is never missed. Tapping one opens the character window.
 - **Character window**: conditions in detail (severity, cause, what helps), plus the [inventory](inventory.md).
 - To check after building: how much screen space is left.
 

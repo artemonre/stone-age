@@ -75,7 +75,6 @@ func setup(character: Character, world: World) -> void:
 	_character = character
 	_world = world
 	_bars.health = _make_bar("heart", NEED_COLORS.health, _health_row)
-	_health_row.move_child(_conditions, -1)
 	for need: String in NEEDS:
 		_bars[need] = _make_bar(need if need != "water" else "drink", NEED_COLORS.get(need, Color.WHITE), _needs)
 	character.stats_changed.connect(_update_bars)
@@ -303,6 +302,8 @@ func _update_condition_icons() -> void:
 		icons.append("food")
 	for c in _character.body.conditions:
 		icons.append(Data.conditions[c.type].icon)
+	# The row of condition icons sits above the health bar, and takes no room when empty.
+	_conditions.visible = not icons.is_empty()
 	for name in icons:
 		var button := TextureButton.new()
 		button.texture_normal = icon(name, 20.0, 2.0)
