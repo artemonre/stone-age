@@ -9,7 +9,7 @@ Four needs drain over time. Each has its own time scale, following the "rule of 
 | Need | Drains from | Restored by |
 |---|---|---|
 | **Body temperature** | Two-sided: *too hot* (sun, heat, hard work at noon) and *too cold* (rain, wet clothes, wind at night, winter) | Shade, water, fire, shelter, dry clothes |
-| **Water** | Time, heat, hard work, stomach illness | Drinking safe water |
+| **Water** | Time, heat, **hard work** (walking, chopping, splitting, building, friction fire: twice as fast), stomach illness | Drinking safe water |
 | **Food** | Time, hard work | Eating |
 | **Rest** | Being awake, hard work | Sleeping, resting |
 

@@ -99,7 +99,7 @@ func command(path: Array, action := {}) -> void:
 		_update_busy()
 		return
 	for step in path:
-		_queue.append({kind = "walk", to = step, minutes = WALK_MINUTES})
+		_queue.append({kind = "walk", to = step, minutes = WALK_MINUTES, hard = true})
 	if not action.is_empty():
 		_queue.append(action)
 	_update_busy()

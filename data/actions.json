@@ -1,7 +1,7 @@
 {
 	"gather_branches": { "label": "Gather branches", "doing": "Gathering branches", "icon": "hand", "bubble": "branches", "minutes": 30, "target": "object:tree", "gives": { "branches": 3 }, "costs": { "rest": 3 }, "injury": { "wound": 0.03 } },
 	"gather_leaves": { "label": "Gather leaves", "doing": "Gathering leaves", "icon": "hand", "bubble": "leaves", "minutes": 20, "target": "object:tree", "gives": { "leaves": 4 }, "costs": { "rest": 2 } },
-	"chop_tree": { "label": "Chop down", "doing": "Chopping", "icon": "axe", "bubble": "chop", "minutes": 240, "target": "object:tree", "costs": { "rest": 25 }, "injury": { "wound": 0.1, "deep_wound": 0.02 }, "special": "chop" },
+	"chop_tree": { "hard": true, "label": "Chop down", "doing": "Chopping", "icon": "axe", "bubble": "chop", "minutes": 240, "target": "object:tree", "costs": { "rest": 25 }, "injury": { "wound": 0.1, "deep_wound": 0.02 }, "special": "chop" },
 	"gather_stones": { "label": "Gather stones", "doing": "Gathering stones", "icon": "hand", "bubble": "stones", "minutes": 30, "target": "object:rock", "gives": { "stones": 2 }, "costs": { "rest": 4 } },
 	"gather_stones_cliff": { "label": "Gather stones", "doing": "Gathering stones", "icon": "hand", "bubble": "stones", "minutes": 30, "target": "terrain:cliff", "gives": { "stones": 2 }, "costs": { "rest": 4 } },
 	"gather_stones_here": { "label": "Gather stones", "doing": "Gathering stones", "icon": "hand", "bubble": "stones", "minutes": 30, "target": "self", "terrain": ["stone"], "gives": { "stones": 2 }, "costs": { "rest": 4 } },
@@ -13,19 +13,19 @@
 	"fill_sea": { "label": "Fill with seawater", "doing": "Filling", "icon": "bottle", "bubble": "bottle", "minutes": 5, "target": "terrain:water", "special": "fill", "water": "sea" },
 
 	"look_inside": { "label": "Look inside", "icon": "look", "minutes": 0, "target": "storage", "special": "open_window" },
-	"split_log": { "label": "Split a log", "doing": "Splitting wood", "icon": "axe", "bubble": "firewood", "minutes": 60, "target": "pile:logs", "costs": { "rest": 10 }, "injury": { "wound": 0.05 }, "special": "split" },
+	"split_log": { "hard": true, "label": "Split a log", "doing": "Splitting wood", "icon": "axe", "bubble": "firewood", "minutes": 60, "target": "pile:logs", "costs": { "rest": 10 }, "injury": { "wound": 0.05 }, "special": "split" },
 	"look_pile": { "label": "Look through", "icon": "look", "minutes": 0, "target": "pile", "stand_on": true, "special": "open_window" },
 	"drag_suitcase": { "label": "Drag it", "doing": "Grabbing the suitcase", "icon": "hand", "minutes": 2, "target": "object:suitcase", "special": "drag_object" },
 
-	"build_fireplace": { "label": "Build a fireplace", "doing": "Building a fireplace", "icon": "fireplace", "bubble": "fireplace", "minutes": 30, "target": "self", "costs": { "rest": 5 }, "special": "build_fireplace" },
-	"light_fire": { "label": "Light a fire", "doing": "Making fire", "icon": "hand", "bubble": "fire", "minutes": 30, "target": "fire_unlit", "costs": { "rest": 15 }, "special": "light_fire" },
+	"build_fireplace": { "hard": true, "label": "Build a fireplace", "doing": "Building a fireplace", "icon": "fireplace", "bubble": "fireplace", "minutes": 30, "target": "self", "costs": { "rest": 5 }, "special": "build_fireplace" },
+	"light_fire": { "hard": true, "label": "Light a fire", "doing": "Making fire", "icon": "hand", "bubble": "fire", "minutes": 30, "target": "fire_unlit", "costs": { "rest": 15 }, "special": "light_fire" },
 	"add_branches": { "label": "Add branches", "doing": "Feeding the fire", "icon": "branches", "minutes": 2, "target": "fire_lit", "special": "fuel", "fuel": "branches" },
 	"add_firewood": { "label": "Add firewood", "doing": "Feeding the fire", "icon": "firewood", "minutes": 2, "target": "fire_lit", "special": "fuel", "fuel": "firewood" },
 	"warm_up": { "label": "Warm up", "doing": "Warming up", "icon": "fire", "bubble": "fire", "minutes": 30, "target": "fire_lit", "special": "warm_up" },
 	"boil_water": { "label": "Boil water", "doing": "Boiling water", "icon": "can", "bubble": "boil", "minutes": 20, "target": "fire_lit", "special": "boil" },
 	"cook": { "label": "Cook", "doing": "Cooking", "icon": "fish", "bubble": "fish_cooked", "minutes": 30, "target": "fire_lit", "special": "cook" },
 
-	"build_lean_to": { "label": "Build a lean-to", "doing": "Building a lean-to", "icon": "shelter", "bubble": "shelter", "minutes": 180, "target": "self", "costs": { "rest": 30 }, "injury": { "wound": 0.05 }, "special": "build_lean_to" },
+	"build_lean_to": { "hard": true, "label": "Build a lean-to", "doing": "Building a lean-to", "icon": "shelter", "bubble": "shelter", "minutes": 180, "target": "self", "costs": { "rest": 30 }, "injury": { "wound": 0.05 }, "special": "build_lean_to" },
 	"repair_shelter": { "label": "Repair", "doing": "Repairing the shelter", "icon": "leaves", "bubble": "shelter", "minutes": 30, "target": "object:lean_to", "costs": { "rest": 5 }, "special": "repair" },
 	"bedding_grass": { "label": "Grass bedding", "doing": "Making a bed", "icon": "tinder", "bubble": "tinder", "minutes": 20, "target": "object:lean_to", "special": "bedding", "bedding": "grass" },
 	"bedding_leaves": { "label": "Leaf bedding", "doing": "Making a bed", "icon": "leaves", "bubble": "leaves", "minutes": 20, "target": "object:lean_to", "special": "bedding", "bedding": "leaves" },
@@ -38,5 +38,6 @@
 	"drink_item": { "label": "Drink", "doing": "Drinking", "icon": "drink", "minutes": 5, "target": "item" },
 	"focus_sunlight": { "label": "Focus sunlight", "doing": "Focusing sunlight", "icon": "glasses", "bubble": "fire", "minutes": 15, "target": "item", "costs": { "rest": 2 } },
 
+	"observe": { "label": "Observe", "doing": "Observing", "icon": "look", "minutes": 5, "target": "any", "from_afar": true, "special": "observe" },
 	"wait": { "label": "Wait", "doing": "Waiting", "icon": "wait", "bubble": "wait", "minutes": 60, "target": "none" }
 }

@@ -1,0 +1,22 @@
+{
+	"terrain": {
+		"grass": "Grassland. Dry grass makes good tinder.",
+		"grass_dark": "Dense green undergrowth near the trees.",
+		"sand": "Beach sand, hot in the midday sun. Things from the plane wash up on the shore.",
+		"dirt": "Bare earth.",
+		"stone": "Rocky ground. Loose stones lie around.",
+		"water": "The sea. Salty: drinking it makes thirst worse.",
+		"fresh_water": "A spring. Clear, cold water bubbles up between the rocks. Spring water is cleaner than a stream, but not safe for sure.",
+		"cliff": "A cliff: a wall of rock too steep to climb without tools. Stones can be picked from its foot, and its face is good to lean a shelter against."
+	},
+	"objects": {
+		"tree": "A tree. Branches and leaves can be gathered; with enough effort it could be chopped down.",
+		"rock": "A few stones on the ground, good for a fireplace.",
+		"crate": "A cargo crate from the plane.",
+		"suitcase": "A suitcase from the plane. Its wheels are broken: it has to be dragged.",
+		"fireplace": "A ring of stones for a fire.",
+		"lean_to": "Your lean-to: shelter from rain and sun, and a dry place for your things."
+	},
+	"mountain": "High up on the mountain. The view reaches far over the island.",
+	"slope": "A slope: the way up the mountain."
+}

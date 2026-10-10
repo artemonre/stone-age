@@ -8,6 +8,8 @@ signal message(text: String)
 signal storage_changed
 ## An action asks to show what is kept on a hex (the crate, a pile).
 signal window_requested(cell: Vector2i)
+## The character looked closely at a hex.
+signal observed(title: String, text: String)
 
 const TERRAIN := {
 	"grass": Vector2i(0, 0),
@@ -47,11 +49,21 @@ const OBJECTS := {
 }
 const FIRE_TEXTURE := preload("res://art/placeholder/fire.png")
 const FIRE_ANCHOR := Vector2(8, 10)
+## What lies on the ground looks like (docs/design/inventory.md):
+## - one big thing: that thing; two or more of the same: a pile of three of them;
+## - different big things: a big heap; only smaller things: a small heap;
+## - big and smaller things together: the big look with a small heap next to it.
 const PILE_LOOKS := {
-	"logs": [preload("res://art/placeholder/logs.png"), Vector2(9, 8)],
-	"debris": [preload("res://art/placeholder/debris.png"), Vector2(8, 8)],
-	"pile": [preload("res://art/placeholder/pile.png"), Vector2(7, 8)],
+	"heap": [preload("res://art/placeholder/pile.png"), Vector2(7, 8)],
+	"big_heap": [preload("res://art/placeholder/big_heap.png"), Vector2(11, 12)],
 }
+## Big things with their own looks: [one, a pile of several].
+const BIG_LOOKS := {
+	"logs": [[preload("res://art/placeholder/log_single.png"), Vector2(8, 6)], [preload("res://art/placeholder/logs.png"), Vector2(9, 8)]],
+	"aluminium_sheet": [[preload("res://art/placeholder/sheet_single.png"), Vector2(8, 6)], [preload("res://art/placeholder/sheets_pile.png"), Vector2(8, 8)]],
+}
+## Where the small heap lies when it shares a hex with big things.
+const SIDE_HEAP_OFFSET := Vector2(9, 3)
 const MAX_FUEL := 720.0
 const LEAN_TO_METAL := preload("res://art/placeholder/lean_to_metal.png")
 ## A shelter loses this much condition per game day; three times as much in rain.
@@ -295,6 +307,31 @@ func describe(cell: Vector2i) -> String:
 	return text
 
 
+## What looking closely at a hex tells: the terrain, what stands and lies there, and its state.
+func observe(cell: Vector2i) -> String:
+	var texts: Array[String] = []
+	var d := Data.descriptions
+	var obj := object_at(cell)
+	if obj:
+		texts.append(d.objects.get(obj.type, ""))
+		if obj.type == "fireplace":
+			texts.append("The fire will burn about %d more hours." % ceili(obj.fuel / 60.0) if obj.fuel > 0.0 else "No fire burns in it.")
+		elif obj.type == "lean_to":
+			texts.append("It is in %d%% condition." % roundi(obj.durability))
+	texts.append(d.terrain.get(terrain_at(cell), ""))
+	if is_mountain(cell) and terrain_at(cell) != "cliff":
+		texts.append(d.mountain)
+	elif height(cell) == 1:
+		texts.append(d.slope)
+	var pile := pile_at(cell)
+	if pile:
+		var names: Array[String] = []
+		for s in pile.storage.stacks:
+			names.append("%s%s" % [Data.stack_name(s), " ×%d" % int(s.count) if s.count > 1 else ""])
+		texts.append("On the ground: " + ", ".join(names) + ".")
+	return " ".join(texts.filter(func(t: String) -> bool: return not t.is_empty()))
+
+
 ## How far above the hex centre the thing on it reaches, in art pixels.
 func object_height(cell: Vector2i) -> float:
 	var obj := object_at(cell)
@@ -328,6 +365,8 @@ func plan_action(character: Character, cell: Vector2i, id: String) -> Dictionary
 	var action := rules.make_task(id, cell)
 	if Data.action(id).get("target") == "self":
 		action.target = start
+		return {path = [], action = action}
+	if Data.action(id).get("from_afar", false):
 		return {path = [], action = action}
 	if Data.action(id).get("stand_on", false):
 		if start == cell:
@@ -432,6 +471,7 @@ func body_context(character: Character) -> Dictionary:
 		resting = task.get("resting", false),
 		sleeping = task.get("sleeping", false),
 		rest_bonus = _rest_bonus(shelter, shade),
+		hard = task.get("hard", false),
 	}
 
 
@@ -766,12 +806,36 @@ func _update_pile_look(cell: Vector2i) -> void:
 	var pile := pile_at(cell)
 	if pile == null:
 		return
-	var look := "pile"
-	if pile.storage.count("logs") > 0:
-		look = "logs"
-	elif pile.storage.stacks.all(func(s: Dictionary) -> bool: return Data.item(s.id).get("debris", false)):
-		look = "debris"
-	pile.set_look(PILE_LOOKS[look][0], 1, PILE_LOOKS[look][1])
+	var big := {}
+	var small := false
+	for s in pile.storage.stacks:
+		if Storage.size_class(s.id) == "big":
+			big[s.id] = big.get(s.id, 0) + int(s.count)
+		else:
+			small = true
+	var look: Array = PILE_LOOKS.heap
+	if big.size() > 1:
+		look = PILE_LOOKS.big_heap
+	elif big.size() == 1:
+		var id: String = big.keys()[0]
+		var several: bool = big[id] > 1
+		if BIG_LOOKS.has(id):
+			look = BIG_LOOKS[id][1 if several else 0]
+		else:
+			look = PILE_LOOKS.big_heap
+	pile.set_look(look[0], 1, look[1])
+	# Smaller things next to big ones: a small heap beside them.
+	var side := pile.get_node_or_null("SideHeap") as Sprite2D
+	if not big.is_empty() and small:
+		if side == null:
+			side = Sprite2D.new()
+			side.name = "SideHeap"
+			side.texture = PILE_LOOKS.heap[0]
+			side.centered = false
+			side.offset = -PILE_LOOKS.heap[1] + SIDE_HEAP_OFFSET
+			pile.add_child(side)
+	elif side:
+		side.queue_free()
 
 
 func _update_fire_look(obj: MapObject) -> void:

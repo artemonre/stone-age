@@ -14,12 +14,14 @@ const WET_NAMES := ["dry", "damp", "soaked"]
 var items := {}
 var actions := {}
 var conditions := {}
+var descriptions := {}
 
 
 func _init() -> void:
 	items = _load("res://data/items.json")
 	actions = _load("res://data/actions.json")
 	conditions = _load("res://data/conditions.json")
+	descriptions = _load("res://data/descriptions.json")
 
 
 func item(id: String) -> Dictionary:

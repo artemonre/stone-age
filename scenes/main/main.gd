@@ -18,6 +18,8 @@ const ZOOM_STEP := 2
 const WALK_HERE := "walk_here"
 ## Autosave once per game hour and whenever the app is left.
 const AUTOSAVE_MINUTES := 60.0
+## Holding a finger this long (seconds) is a long press: the hex's menu, with Observe.
+const LONG_PRESS := 0.45
 
 var _zoom := 4
 var _pressed := false
@@ -30,6 +32,7 @@ var _multi_touch := false
 var _pinch_start := 0.0
 var _pinch_done := false
 var _since_save := 0.0
+var _press_time := 0
 
 @onready var _world: World = $World
 @onready var _camera: Camera2D = $Camera
@@ -44,6 +47,7 @@ func _ready() -> void:
 	_hud.setup(_world.player, _world)
 	_hud.task_requested.connect(func(task: Dictionary) -> void: _world.player.command([], task))
 	_world.window_requested.connect(func(cell: Vector2i) -> void: _hud.open_window("inventory", cell))
+	_world.observed.connect(func(title: String, text: String) -> void: _hud.show_event(title, text))
 	_hud.wait_pressed.connect(_on_wait_pressed)
 	_hud.action_chosen.connect(_on_action_chosen)
 	_hud.menu_closed.connect(func() -> void:
@@ -144,10 +148,11 @@ func _on_mouse_button(event: InputEventMouseButton) -> void:
 				_pressed = true
 				_dragging = false
 				_press_position = event.position
+				_press_time = Time.get_ticks_msec()
 			elif _pressed:
 				_pressed = false
 				if not _dragging and not _multi_touch:
-					_tap(event.position)
+					_tap(event.position, Time.get_ticks_msec() - _press_time >= LONG_PRESS * 1000.0)
 
 
 func _finger_distance() -> float:
@@ -155,7 +160,9 @@ func _finger_distance() -> float:
 	return (points[0] as Vector2).distance_to(points[1])
 
 
-func _tap(screen_position: Vector2) -> void:
+## A tap walks to a plain hex or opens the menu of a hex with actions; a long press always
+## opens the menu (Observe is in every hex's menu).
+func _tap(screen_position: Vector2, long_press := false) -> void:
 	if _hud.is_menu_open():
 		_close_action_menu()
 		return
@@ -169,7 +176,8 @@ func _tap(screen_position: Vector2) -> void:
 		_show_action_menu(cell, own, "You")
 		return
 	var actions := _world.rules.cell_actions(cell)
-	if not actions.is_empty():
+	var only_observe := actions.size() == 1 and actions[0] == "observe"
+	if long_press or not only_observe:
 		if _world.is_passable(cell):
 			actions.push_front(WALK_HERE)
 		_show_action_menu(cell, actions, _world.describe(cell))

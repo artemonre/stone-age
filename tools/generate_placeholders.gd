@@ -218,7 +218,10 @@ func _init() -> void:
 	_save(_fireplace(), "fireplace.png")
 	_save(_pile(), "pile.png")
 	_save(_logs(), "logs.png")
-	_save(_debris(), "debris.png")
+	_save(_log_single(), "log_single.png")
+	_save(_sheet_single(), "sheet_single.png")
+	_save(_sheets_pile(), "sheets_pile.png")
+	_save(_big_heap(), "big_heap.png")
 	_save(_suitcase(), "suitcase.png")
 	_save(_figure(), "figure.png")
 	_save(_lean_to(false), "lean_to.png")
@@ -460,15 +463,51 @@ func _logs() -> Image:
 	return img
 
 
-## Plane debris: aluminium bits, 16x10.
-func _debris() -> Image:
+## One log lying on the ground, 16x8.
+func _log_single() -> Image:
+	var img := Image.create(16, 8, false, Image.FORMAT_RGBA8)
+	_shadow(img, 8, 6, 7)
+	_px(img, 2, 3, Color("8a5a2c"), 11, 3)
+	_px(img, 2, 3, Color("a8763c"), 11, 1)
+	_px(img, 2, 5, Color("5b3a1e"), 11, 1)
+	_px(img, 12, 3, Color("d9b67a"), 2, 3)
+	_px(img, 13, 4, Color("8a5a2c"))
+	return img
+
+
+## One aluminium sheet lying flat, 16x8.
+func _sheet_single() -> Image:
+	var img := Image.create(16, 8, false, Image.FORMAT_RGBA8)
+	_shadow(img, 8, 6, 7)
+	for y in 4:
+		_px(img, 2 + y, 2 + y, Color("c8c8c8") if y > 0 else Color("e8e8e8"), 10, 1)
+	_px(img, 5, 6, Color("8a8a8a"), 10, 1)
+	return img
+
+
+## Three aluminium sheets stacked, 16x10.
+func _sheets_pile() -> Image:
 	var img := Image.create(16, 10, false, Image.FORMAT_RGBA8)
 	_shadow(img, 8, 8, 7)
-	_px(img, 2, 5, Color("c8c8c8"), 7, 3)
-	_px(img, 3, 4, Color("e0e0e0"), 4, 1)
-	_px(img, 9, 3, Color("a8a8a8"), 5, 4)
-	_px(img, 10, 6, Color("5e5e5e"), 4, 1)
-	_px(img, 6, 2, Color("1e1e1e"), 1, 3)
+	for layer in 3:
+		var top := 6 - layer * 2
+		for y in 3:
+			_px(img, 2 + y + layer, top + y, Color("d8d8d8") if y == 0 else Color("b8b8b8"), 9, 1)
+		_px(img, 4 + layer, top + 3, Color("7a7a7a"), 9, 1)
+	return img
+
+
+## A big heap of mixed big things: logs, sheets, wreckage, 22x14.
+func _big_heap() -> Image:
+	var img := Image.create(22, 14, false, Image.FORMAT_RGBA8)
+	_shadow(img, 11, 12, 10)
+	_px(img, 2, 8, Color("8a5a2c"), 12, 3)
+	_px(img, 13, 8, Color("d9b67a"), 2, 3)
+	_px(img, 7, 5, Color("c8c8c8"), 12, 3)
+	_px(img, 7, 5, Color("e8e8e8"), 12, 1)
+	_px(img, 4, 3, Color("6b4a2a"), 9, 3)
+	_px(img, 12, 2, Color("2f4f8a"), 6, 4)
+	_px(img, 3, 11, Color("5b3a1e"), 16, 1)
 	return img
 
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b4b1bfbskblma"
-path="res://.godot/imported/debris.png-0b19bf0b542b7d377230997c26c76844.ctex"
+uid="uid://doi2wea8xisd8"
+path="res://.godot/imported/sheets_pile.png-0a0ed6399a1d5585daf6d4e250fb8471.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/placeholder/debris.png"
-dest_files=["res://.godot/imported/debris.png-0b19bf0b542b7d377230997c26c76844.ctex"]
+source_file="res://art/placeholder/sheets_pile.png"
+dest_files=["res://.godot/imported/sheets_pile.png-0a0ed6399a1d5585daf6d4e250fb8471.ctex"]
 
 [params]
 

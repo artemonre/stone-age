@@ -79,6 +79,8 @@ func cell_actions(cell: Vector2i) -> Array[String]:
 			ok = obj != null and obj.type == "fireplace" and obj.fuel > 0.0
 		elif target == "fire_unlit":
 			ok = obj != null and obj.type == "fireplace" and obj.fuel <= 0.0
+		elif target == "any":
+			ok = world.terrain_at(cell) != ""
 		if ok:
 			result.append(id)
 	return result
@@ -210,6 +212,8 @@ func finish(ch: Character, task: Dictionary) -> void:
 		_give(ch, Data.stack(item, int(task.gives[item])))
 	_injuries(ch, task.get("injury", {}))
 	match task.get("special", id):
+		"observe":
+			world.observed.emit(world.describe(task.target), world.observe(task.target))
 		"chop":
 			world.remove_object(task.target)
 			world.drop(task.target, Data.stack("logs", 2))

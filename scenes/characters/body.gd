@@ -20,6 +20,8 @@ const FOOD_PER_HOUR := 100.0 / 168.0
 const REST_PER_HOUR := 100.0 / 40.0
 const SLEEP_GAIN := 12.5
 const REST_GAIN := 6.0
+## Hard physical work (walking, chopping, building) makes you thirsty this much faster.
+const HARD_WORK_WATER := 2.0
 
 ## Health damage per hour from a need at its limit.
 const DAMAGE := {water = 4.0, food = 1.0, rest = 1.5, temperature = 4.0}
@@ -55,14 +57,15 @@ func _init() -> void:
 	_rng.randomize()
 
 
-## ctx: {target_temperature, resting, sleeping, rest_bonus}
+## ctx: {target_temperature, resting, sleeping, rest_bonus, hard}
 func tick(minutes: float, ctx: Dictionary) -> void:
 	var hours := minutes / 60.0
 	var resting: bool = ctx.get("resting", false) or ctx.get("sleeping", false)
 
 	var target: float = ctx.get("target_temperature", COMFORT)
 	needs.temperature = move_toward(needs.temperature, target, TEMPERATURE_RATE * hours)
-	needs.water = maxf(0.0, needs.water - WATER_PER_HOUR * _multiplier("water_multiplier") * _heat_factor() * hours)
+	var work: float = HARD_WORK_WATER if ctx.get("hard", false) else 1.0
+	needs.water = maxf(0.0, needs.water - WATER_PER_HOUR * work * _multiplier("water_multiplier") * _heat_factor() * hours)
 	needs.food = maxf(0.0, needs.food - FOOD_PER_HOUR * hours)
 	if ctx.get("sleeping", false):
 		needs.rest = minf(100.0, needs.rest + SLEEP_GAIN * ctx.get("rest_bonus", 1.0) * hours)

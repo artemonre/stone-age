@@ -51,6 +51,7 @@ Keeping piles is cheap: a pile is a small data entry, and only visible piles are
 - **By wildlife nearby**: open food piles are raided by the animals living around that hex (crabs on the beach, birds, wild pigs in the jungle), so food can vanish long before it would rot.
 - **Calculated lazily**: a pile stores when it was dropped and how fast it decays. Nothing is simulated between visits; the remaining amount is calculated when the hex is seen or reached.
 - **One pile per hex** (holding several stacks) keeps the map and the UI tidy.
+- **How a pile looks**: one big thing shows as that thing; two or more of the same big thing as a pile of three; different big things as a big heap; only smaller things as a small heap; big and smaller things together as the big look with a small heap next to it.
 
 ### Wetness
 
