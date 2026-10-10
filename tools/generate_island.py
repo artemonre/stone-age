@@ -98,6 +98,28 @@ for cell in cells:
             and patches(*pixel(*cell)) > 0.72:
         terrain[cell] = "sand"
 
+# A wide beach along the south and south-east coast: 3 hexes in the middle of that stretch,
+# 2 towards its ends. Measured as hex distance from the sea.
+to_sea = {cell: 0 for cell in cells if terrain[cell] == "water"}
+queue = deque(to_sea)
+while queue:
+    cell = queue.popleft()
+    for n in neighbors(*cell):
+        if n not in to_sea:
+            to_sea[n] = to_sea[cell] + 1
+            queue.append(n)
+WIDE_BEACH_FROM, WIDE_BEACH_TO = 15.0, 120.0 # degrees, 0 = east, 90 = south
+for cell in cells:
+    if terrain[cell] == "water":
+        continue
+    x, y = pixel(*cell)
+    angle = math.degrees(math.atan2(y - cy, x - cx))
+    if WIDE_BEACH_FROM <= angle <= WIDE_BEACH_TO:
+        middle_of_stretch = (WIDE_BEACH_FROM + WIDE_BEACH_TO) / 2
+        width = 3 if abs(angle - middle_of_stretch) < (WIDE_BEACH_TO - WIDE_BEACH_FROM) / 4 else 2
+        if to_sea[cell] <= width:
+            terrain[cell] = "sand"
+
 # Forests and bare patches inland.
 for cell in cells:
     if terrain[cell] != "grass":

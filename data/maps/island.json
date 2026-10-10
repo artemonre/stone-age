@@ -14,19 +14,19 @@
 		"wwwwwwwwwwwwwwwwwwwwwww",
 		"wwwwwwwwwwwwwwwwwwwwwww",
 		"wwwwwwwwsssssswwwwwwwww",
-		"wwwwwwwsssggrcccwwwwwww",
+		"wwwwwwwsssgrgcccwwwwwww",
 		"wwwwwwwsgssccrrrcwwwwww",
-		"wwwwwwsggdcrrrrrcwwwwww",
-		"wwwwwssgrdcrrrrrccwwwww",
-		"wwwwwsddddcrrrrrrcwwwww",
-		"wwwwwsdgrrcrrrrrrrcwwww",
-		"wwwwsgggrgcrrrrrrrccwww",
-		"wwwwsgggrrcrrfrrrrrcwww",
+		"wwwwwwsggrcrrrrrcwwwwww",
+		"wwwwwssggdcrrrrrccwwwww",
+		"wwwwwsddrdcrrrrrrcwwwww",
+		"wwwwwsdgdrcrrrrrrrcwwww",
+		"wwwwsgggggcrrrrrrrccwww",
+		"wwwwsggggrcrrfrrrrrcwww",
 		"wwwssgggghcgrrrrrrrcwww",
-		"wwwsddgggrrhccrrrrrcwww",
-		"wwwsddgghhhhrrccrccssww",
-		"wwsddgghhhhhhhrhcggrsww",
-		"wwsgghhhhhhhhhhrggggsww",
+		"wwwsddgggrrrccrrrrrcwww",
+		"wwwsddgghhhrrhccrccssww",
+		"wwsddgghhhhhhhrrcgggsww",
+		"wwsgghhhhhhhhhrrggrgsww",
 		"wwshhhhhhhhhhhggggggsww",
 		"wwshhhhhhhhhhgggggggsww",
 		"wwshhhhhhhhghggdgggdsww",
@@ -34,20 +34,20 @@
 		"wwshhhhhhhggggggghdssww",
 		"wwshhhhhhhggggggghhswww",
 		"wwshhhhhhhgggggggggswww",
-		"wwsghhhhhhhggggggggswww",
-		"wwsggghhhhhggggggggswww",
-		"wwsgggghhhhggggggggswww",
-		"wwssghghhhhggggggggswww",
-		"wwwsshhhhhhgggggggsswww",
-		"wwwshhhhhggggghhgggswww",
-		"wwwshhhhgggdgghhddgswww",
-		"wwwshhhhgggddghhddgswww",
-		"wwwwshhhggggggddgggswww",
-		"wwwwshhhggggggggghswwww",
-		"wwwwsshggggggggggsswwww",
-		"wwwwwshggggggggggswwwww",
-		"wwwwwwssgggdggggswwwwww",
-		"wwwwwwwwssgdgggsswwwwww",
+		"wwsghhhhhhhgggggggsswww",
+		"wwsggghhhhhgggggggsswww",
+		"wwsgggghhhhgggggggsswww",
+		"wwssghghhhhgggggggsswww",
+		"wwwsshhhhhhggggggssswww",
+		"wwwshhhhhggggghhgssswww",
+		"wwwshhhhgggggdhhgssswww",
+		"wwwshhhhdggggdhgdssswww",
+		"wwwwshhhhhggggggsssswww",
+		"wwwwsghhhhgggggsssswwww",
+		"wwwwssshhhgggggsssswwww",
+		"wwwwwssshhggggsssswwwww",
+		"wwwwwwssssgsssssswwwwww",
+		"wwwwwwwwssssssssswwwwww",
 		"wwwwwwwwwwssssswwwwwwww",
 		"wwwwwwwwwwwwwwwwwwwwwww"
 	],
@@ -98,633 +98,612 @@
 	"water_risk": 0.1,
 	"objects": [
 		{
-			"type": "rock",
-			"cell": [
-				12,
-				4
-			]
-		},
-		{
 			"type": "tree",
 			"cell": [
-				14,
+				13,
 				5
 			]
 		},
 		{
 			"type": "tree",
 			"cell": [
-				7,
+				12,
 				6
 			]
 		},
 		{
-			"type": "rock",
+			"type": "tree",
+			"cell": [
+				15,
+				6
+			]
+		},
+		{
+			"type": "tree",
 			"cell": [
 				8,
 				7
 			]
 		},
 		{
-			"type": "tree",
+			"type": "rock",
 			"cell": [
-				11,
-				7
+				8,
+				8
 			]
 		},
 		{
 			"type": "tree",
 			"cell": [
-				13,
-				9
+				11,
+				8
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				11,
+				10
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				12,
+				10
 			]
 		},
 		{
 			"type": "tree",
 			"cell": [
 				14,
-				9
+				10
 			]
 		},
 		{
 			"type": "tree",
 			"cell": [
-				15,
-				9
+				4,
+				13
 			]
 		},
 		{
 			"type": "tree",
 			"cell": [
-				5,
-				12
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				9,
-				12
+				14,
+				13
 			]
 		},
 		{
 			"type": "tree",
 			"cell": [
 				16,
-				12
+				13
 			]
 		},
 		{
 			"type": "tree",
 			"cell": [
 				18,
-				12
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				5,
 				13
 			]
 		},
 		{
 			"type": "tree",
 			"cell": [
-				6,
-				13
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				10,
+				4,
 				14
 			]
 		},
 		{
-			"type": "rock",
+			"type": "tree",
 			"cell": [
-				14,
+				13,
+				14
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				7,
 				15
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				15,
-				15
-			]
-		},
-		{
-			"type": "rock",
-			"cell": [
-				19,
-				15
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				8,
-				16
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				9,
-				16
-			]
-		},
-		{
-			"type": "rock",
-			"cell": [
-				15,
-				16
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				4,
-				17
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				7,
-				17
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				8,
-				17
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				9,
-				17
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				3,
-				18
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				4,
-				18
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				5,
-				18
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				9,
-				18
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				11,
-				18
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				12,
-				18
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				18,
-				18
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				5,
-				19
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				6,
-				19
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				7,
-				19
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				9,
-				19
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				4,
-				20
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				5,
-				20
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				6,
-				20
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				7,
-				20
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				8,
-				20
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				9,
-				20
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				10,
-				20
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				14,
-				20
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				4,
-				21
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				5,
-				21
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				6,
-				21
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				9,
-				21
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				12,
-				21
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				17,
-				21
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				4,
-				22
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				5,
-				22
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				14,
-				22
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				3,
-				23
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				4,
-				23
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				6,
-				23
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				7,
-				23
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				8,
-				23
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				9,
-				23
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				5,
-				24
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				6,
-				24
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				9,
-				24
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				10,
-				24
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				7,
-				25
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				8,
-				25
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				9,
-				25
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				10,
-				25
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				8,
-				26
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				9,
-				26
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				14,
-				26
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				5,
-				27
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				7,
-				27
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				16,
-				27
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				7,
-				28
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				8,
-				28
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				9,
-				28
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				5,
-				29
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				6,
-				29
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				7,
-				29
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				17,
-				29
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				5,
-				30
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				6,
-				30
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				10,
-				30
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				14,
-				30
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				7,
-				31
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				14,
-				31
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				15,
-				31
 			]
 		},
 		{
 			"type": "tree",
 			"cell": [
 				13,
+				15
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				7,
+				16
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				8,
+				16
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				9,
+				16
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				10,
+				16
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				11,
+				16
+			]
+		},
+		{
+			"type": "rock",
+			"cell": [
+				18,
+				16
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				7,
+				17
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				9,
+				17
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				10,
+				17
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				11,
+				17
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				13,
+				17
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				6,
+				18
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				7,
+				18
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				8,
+				18
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				10,
+				18
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				12,
+				18
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				3,
+				19
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				4,
+				19
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				5,
+				19
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				7,
+				19
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				10,
+				19
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				3,
+				20
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				6,
+				20
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				14,
+				20
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				15,
+				20
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				3,
+				21
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				4,
+				21
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				6,
+				21
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				9,
+				21
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				3,
+				22
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				4,
+				22
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				5,
+				22
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				6,
+				22
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				8,
+				22
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				7,
+				23
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				9,
+				23
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				13,
+				23
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				5,
+				24
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				7,
+				24
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				9,
+				24
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				10,
+				24
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				6,
+				25
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				7,
+				25
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				8,
+				25
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				9,
+				25
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				10,
+				25
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				7,
+				26
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				5,
+				27
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				6,
+				27
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				9,
+				27
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				11,
+				27
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				5,
+				28
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				6,
+				28
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				15,
+				28
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				4,
+				29
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				7,
+				29
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				8,
+				29
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				4,
+				30
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				6,
+				30
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				7,
+				30
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				14,
+				30
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				6,
+				31
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				7,
+				31
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				14,
+				31
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				15,
+				31
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				7,
 				32
 			]
 		},
 		{
 			"type": "tree",
 			"cell": [
-				13,
+				9,
+				32
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				8,
 				33
 			]
 		},
 		{
 			"type": "tree",
 			"cell": [
-				17,
+				9,
 				33
+			]
+		},
+		{
+			"type": "tree",
+			"cell": [
+				7,
+				34
 			]
 		},
 		{
@@ -744,22 +723,8 @@
 		{
 			"type": "tree",
 			"cell": [
-				15,
+				9,
 				35
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				10,
-				36
-			]
-		},
-		{
-			"type": "tree",
-			"cell": [
-				11,
-				36
 			]
 		},
 		{
@@ -809,8 +774,8 @@
 		{
 			"type": "suitcase",
 			"cell": [
-				4,
-				34
+				5,
+				33
 			],
 			"storage": [
 				{
@@ -876,8 +841,8 @@
 		},
 		{
 			"cell": [
-				7,
-				36
+				3,
+				27
 			],
 			"items": [
 				{
@@ -891,8 +856,8 @@
 		},
 		{
 			"cell": [
-				2,
-				27
+				9,
+				37
 			],
 			"items": [
 				{
@@ -905,8 +870,8 @@
 		},
 		{
 			"cell": [
-				10,
-				38
+				12,
+				37
 			],
 			"items": [
 				{
@@ -916,7 +881,7 @@
 		},
 		{
 			"cell": [
-				12,
+				11,
 				38
 			],
 			"items": [
