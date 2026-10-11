@@ -249,12 +249,14 @@ func _condition_row(c: Dictionary) -> Control:
 		title = "%s   ·   %s   ·   %s" % [def.name, c.location, Body.severity_name(c.severity)]
 	text.add_child(_label(title))
 	var trend := _label(Body.trend_text(c), 12)
-	trend.add_theme_color_override("font_color", Color(1.0, 0.6, 0.5) if float(c.get("rate", 0.0)) > 0.0 else Color(0.7, 0.95, 0.7))
+	trend.add_theme_color_override("font_color", Color(0.7, 0.95, 0.7) if float(c.get("rate", 0.0)) < 0.0 else Color(1.0, 0.6, 0.5))
 	text.add_child(trend)
 	var status := []
 	if c.type in ["wound", "deep_wound"]:
 		status.append("cleaned" if c.cleaned else "not cleaned")
 		status.append("bandaged" if c.bandaged else "not bandaged")
+	elif c.type in Body.FRACTURES:
+		status.append("splinted" if c.bandaged else "not splinted")
 	var hint: String = def.hint
 	if not status.is_empty():
 		hint = ", ".join(status).capitalize().left(1) + ", ".join(status).substr(1) + ". " + hint

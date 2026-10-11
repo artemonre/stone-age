@@ -102,6 +102,8 @@ func self_actions(ch: Character) -> Array[String]:
 				offered = not ch.body.wounds("cleaned").is_empty()
 			"bandage":
 				offered = not ch.body.wounds("bandaged").is_empty()
+			"splint":
+				offered = not ch.body.unsplinted().is_empty()
 			"build_fireplace", "build_lean_to":
 				offered = world.object_at(ch.cell) == null
 		if offered:
@@ -140,6 +142,11 @@ func missing(ch: Character, id: String, cell: Vector2i) -> String:
 			if not _has(ch, cell, has_water):
 				return "needs water"
 		"bandage":
+			if _available(ch, cell, "clothes") < 1 and _available(ch, cell, "first_aid_kit") < 1:
+				return "needs cloth"
+		"splint":
+			if _available(ch, cell, "branches") < 1:
+				return "needs a branch"
 			if _available(ch, cell, "clothes") < 1 and _available(ch, cell, "first_aid_kit") < 1:
 				return "needs cloth"
 		"drag_suitcase":
@@ -295,6 +302,8 @@ func finish(ch: Character, task: Dictionary) -> void:
 			_clean_wound(ch)
 		"bandage":
 			_bandage(ch, task.target)
+		"splint":
+			_splint(ch, task.target)
 		"eat":
 			_eat(ch, task.stack)
 		"drink_item":
@@ -552,11 +561,17 @@ func _clean_wound(ch: Character) -> void:
 		return
 	var water: String = entry.stack.data.water
 	_empty_one(ch, entry.stack)
+	var unwrapped := false
 	for c in ch.body.wounds("cleaned"):
 		c.cleaned = true
+		# A bandaged wound is washed with the bandage off: it needs a new one.
+		if c.bandaged:
+			c.bandaged = false
+			unwrapped = true
 	ch.inventory.changed.emit()
 	ch.body.conditions_changed.emit()
-	world.message.emit("Seawater stings, but the wound is clean." if water == "sea" else "The wound is clean.")
+	var text := "Seawater stings, but the wound is clean." if water == "sea" else "The wound is clean."
+	world.message.emit(text + (" Bandage it again." if unwrapped else ""))
 
 
 ## Empties one container of a stack: the others keep their water.
@@ -577,6 +592,26 @@ func _bandage(ch: Character, cell: Vector2i) -> void:
 	if open.is_empty():
 		return
 	open.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.type == "deep_wound" and b.type != "deep_wound")
+	if not _use_dressing(ch, cell):
+		return
+	open[0].bandaged = true
+	ch.body.conditions_changed.emit()
+	world.message.emit("Bandaged.")
+
+
+## A branch tied along the broken bone with cloth.
+func _splint(ch: Character, cell: Vector2i) -> void:
+	var broken := ch.body.unsplinted()
+	if broken.is_empty() or _available(ch, cell, "branches") < 1 or not _use_dressing(ch, cell):
+		return
+	_consume(ch, cell, "branches", 1)
+	broken[0].bandaged = true
+	ch.body.conditions_changed.emit()
+	world.message.emit("Splinted.")
+
+
+## Uses a bandage from the first-aid kit, or a piece of clothing; false if there is neither.
+func _use_dressing(ch: Character, cell: Vector2i) -> bool:
 	if _available(ch, cell, "first_aid_kit") > 0:
 		_equip(ch, cell, func(s: Dictionary) -> bool: return s.id == "first_aid_kit")
 		var kit := ch.inventory.find(func(s: Dictionary) -> bool: return s.id == "first_aid_kit")
@@ -585,11 +620,8 @@ func _bandage(ch: Character, cell: Vector2i) -> void:
 			if kit.stack.data.uses <= 0:
 				ch.inventory.remove_at(kit.row, kit.index)
 			ch.inventory.changed.emit()
-	elif not _consume(ch, cell, "clothes", 1):
-		return
-	open[0].bandaged = true
-	ch.body.conditions_changed.emit()
-	world.message.emit("Bandaged.")
+		return true
+	return _consume(ch, cell, "clothes", 1)
 
 
 func _light_fire(ch: Character, cell: Vector2i) -> void:

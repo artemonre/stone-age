@@ -220,9 +220,17 @@ func bring_to_hand(row: String, index: int) -> Array:
 func set_blocked_hands(n: int) -> Array:
 	blocked_hands = n
 	var displaced := []
-	if n > 0:
-		# Clears the second hand, or the first too if it needed both (a large item, an armful).
-		displaced.append_array(_clear_hand(1))
+	var h: Array = slots.hands
+	if n > 0 and h[1] != null:
+		if h[1] is String:
+			# A large item or an armful needs both hands: it falls.
+			displaced.append(remove_at("hands", 0))
+		elif h[0] == null:
+			# One thing in the broken arm's hand: the good hand takes it.
+			h[0] = h[1]
+			h[1] = null
+		else:
+			displaced.append(remove_at("hands", 1))
 	changed.emit()
 	return displaced
 

@@ -64,6 +64,7 @@ const CAUSES := {
 }
 
 const LOCATIONS := ["head", "body", "left arm", "right arm", "left leg", "right leg"]
+const FRACTURES := ["fracture_arm", "fracture_leg"]
 
 var needs := {temperature = COMFORT, water = 100.0, food = 100.0, rest = 100.0}
 var health := 100.0
@@ -273,6 +274,15 @@ func wounds(needing: String) -> Array[Dictionary]:
 	return result
 
 
+## Broken bones without a splint (a splint is kept as "bandaged", the injury's treatment).
+func unsplinted() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for c in conditions:
+		if c.type in FRACTURES and not c.bandaged:
+			result.append(c)
+	return result
+
+
 func is_bleeding() -> bool:
 	for c in conditions:
 		if Data.conditions[c.type].has("bleed_per_hour") and not c.bandaged:
@@ -324,7 +334,7 @@ static func trend_text(c: Dictionary) -> String:
 	if rate > 0.0:
 		return "getting worse"
 	if rate == 0.0:
-		return "not changing"
+		return "not healing" if Data.conditions[c.type].get("injury", false) else "not changing"
 	var hours := float(c.severity) / -rate
 	if hours >= 48.0:
 		return "getting better · about %d days left" % roundi(hours / 24.0)
@@ -364,6 +374,9 @@ func _tick_conditions(hours: float, resting: bool, hard: bool) -> Dictionary:
 			damage[c.type] = damage.get(c.type, 0.0) + hurt
 
 		var can_heal: bool = not (def.get("heals_only_bandaged", false) and not c.bandaged)
+		# Injuries heal only with rest or treatment (a bandage, a splint); fastest with both.
+		if def.get("injury", false) and not resting and not c.bandaged:
+			can_heal = false
 		if def.has("heal_needs_water") and needs.water < float(def.heal_needs_water):
 			can_heal = false
 		var change := 0.0
@@ -372,7 +385,7 @@ func _tick_conditions(hours: float, resting: bool, hard: bool) -> Dictionary:
 				change -= float(def.heal_good)
 			else:
 				change -= float(def.get("heal_resting" if resting and def.has("heal_resting") else "heal", 0.0))
-			if c.bandaged:
+			if c.bandaged and resting:
 				change *= 1.5
 		if change == 0.0:
 			change += float(def.get("worsen", 0.0))

@@ -41,6 +41,7 @@ func _ready() -> void:
 	_bubble.hide()
 	add_child(_bubble)
 	body.message.connect(message.emit)
+	body.conditions_changed.connect(_check_hands)
 	body.conditions_changed.connect(stats_changed.emit)
 	body.died.connect(func(_cause: String) -> void: command([]))
 	inventory.changed.connect(stats_changed.emit)
@@ -60,10 +61,11 @@ func to_save() -> Dictionary:
 func from_save(data: Dictionary) -> void:
 	cell = Vector2i(data.cell[0], data.cell[1])
 	position = _world.cell_to_position(cell)
-	body.from_save(data.body)
+	# The inventory first: loading the body checks the hands against a broken arm.
 	inventory.slots = data.slots
 	inventory.worn = data.worn
-	inventory.blocked_hands = body.blocked_hands()
+	inventory.blocked_hands = 0
+	body.from_save(data.body)
 	fire_practice = int(data.get("fire_practice", 0))
 	inventory.changed.emit()
 
@@ -151,16 +153,21 @@ func knows_time() -> bool:
 	return inventory.is_worn("watch")
 
 
+## A broken arm drops what that hand held, right when it happens.
+func _check_hands() -> void:
+	if body.blocked_hands() == inventory.blocked_hands:
+		return
+	var displaced := inventory.set_blocked_hands(body.blocked_hands())
+	_world.drop_all(cell, displaced)
+	if not displaced.is_empty():
+		message.emit("You drop what you were holding: you can't hold it with a broken arm.")
+
+
 func _on_ticked(minutes: float) -> void:
 	if body.dead:
 		return
 	body.tick(minutes, _world.body_context(self))
 	_drain_phone(minutes)
-	if body.blocked_hands() != inventory.blocked_hands:
-		var displaced := inventory.set_blocked_hands(body.blocked_hands())
-		_world.drop_all(cell, displaced)
-		if not displaced.is_empty():
-			message.emit("You can't hold that with a broken arm.")
 	stats_changed.emit()
 	var left := minutes
 	while left > 0.0 and is_busy():

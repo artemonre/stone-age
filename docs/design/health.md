@@ -55,14 +55,16 @@ Every condition works the same way, so there is one mechanic to build and to lea
 
 | Condition | Cause | Main effect | Treatment |
 |---|---|---|---|
-| **Wound** (small / deep) | Cuts, falls, animals | Small: minor. Deep: **bleeding**, fast health drain | Clean + bandage, rest. Deep: bandage with pressure *right away* |
+| **Wound** (small / deep) | Cuts, falls, animals | Small: minor. Deep: **bleeding**, fast health drain | Clean, then bandage; rest. Deep: wash quickly and bandage, it bleeds until bandaged. Washing a bandaged wound takes the bandage off (a new one is needed) |
 | **Infection** | A wound left uncleaned | Fever, health drain; can kill | Clean (or boiled) water, rest |
-| **Fracture** (arm / leg) | Falls, accidents | Arm: **one hand slot blocked**. Leg: **much slower walking**, no dragging or heavy carrying | Splint; a crutch for a leg; long rest |
+| **Fracture** (arm / leg) | Falls, accidents | Arm: **one hand slot blocked**. Leg: **much slower walking**, no dragging or heavy carrying | Splint (a branch and cloth); long rest. A crutch for a leg later |
 | **Stomach illness** | Raw or spoiled food, unsafe water | **Water drains 3× faster** (vomiting, diarrhoea). Heals in about **1 day** with good care (water and rest above half, no hard work; easy actions are fine), about 2 days otherwise. Catching it again adds half a day, up to **2 days** at most | Safe water, rest, no hard work |
 | **Poisoned** (toxin / venom) | Toxic plants and mushrooms, venomous animals | Health drain by severity; some sources are deadly | Rest, water; hot water for some venoms |
 
 Notes:
 - **Deep wounds are survivable**, even alone, if the bleeding is stopped at once and the wound stays clean. Stone Age skeletons show people survived terrible injuries (the Neanderthal Shanidar 1 lived for years with a crushed skull, a blind eye and a withered arm, cared for by others).
+- **Injuries (wounds, fractures) never heal on their own**: they need **rest** or **treatment** (a bandage, a splint). Treatment alone heals slowly, rest alone faster, both fastest (1.5×). With neither they are "not healing". A deep wound doesn't heal at all until bandaged. Illnesses (stomach, poison, infection) follow their own rules.
+- A broken arm drops what that hand held the moment it happens; a single item moves to the good hand if it is free.
 - **No open fractures.** Healed fractures are common in Stone Age skeletons.
 - **Infection is a consequence**, not a cause: any uncleaned wound can turn into one. Before antibiotics, infected wounds were among the biggest killers.
 - **Stomach illness is the main real castaway illness**; the danger is dehydration. Links to containers with unknown contents ([inventory](inventory.md)) and to [water safety and treatment](water.md).
