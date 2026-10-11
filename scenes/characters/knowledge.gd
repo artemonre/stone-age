@@ -96,6 +96,8 @@ func _holds(condition: String, ch: Character, world: World) -> bool:
 			return knows(parts[1])
 		"missed":
 			return int(ch.practice.get(parts[1], 0)) >= int(parts[2])
+		"caught":
+			return int(ch.practice.get(parts[1] + "_hits", 0)) >= int(parts[2])
 		"raining":
 			return Weather.raining
 		"in_water":

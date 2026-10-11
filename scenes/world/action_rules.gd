@@ -1427,6 +1427,8 @@ func _spear_fish(ch: Character, cell: Vector2i) -> void:
 	if _rng.randf() < chance and world.take_resource(cell, "fish", 1) > 0:
 		_give(ch, Data.stack("raw_fish"))
 		world.message.emit("Got one! A fish wriggles on the spear.")
+		ch.practice["fishing_hits"] = int(ch.practice.get("fishing_hits", 0)) + 1
+		ch.knowledge.check(ch, world)
 	else:
 		ch.practice["fishing"] = tries + 1
 		world.message.emit("The fish were quicker this time. It gets easier with practice.")
