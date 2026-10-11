@@ -59,8 +59,8 @@ Completed. The open decision points below are revisited after testing on the pho
 
 **Done when:** you can walk around a hex island, act, and watch day turn into night.
 
-## M2: Survival core
-Built. Numbers are first guesses, to be tuned while playing.
+## M2: Survival core ✅
+Completed. Numbers are first guesses, to be tuned while playing.
 
 - [x] Needs: body temperature (too hot or too cold), water, food, rest. Each drains over time; a need at its limit damages health ([design](docs/design/health.md))
 - [x] **Health** and **conditions** with one shared mechanic (severity, worsens untreated, improves with treatment and rest). Start set: wound, infection, fracture, stomach illness, poisoned
@@ -68,7 +68,7 @@ Built. Numbers are first guesses, to be tuned while playing.
 - [x] Character window: **Body** tab (body figure with worn items and injuries; slots head, body, body second layer, legs, feet, wrist) and **Inventory** tab ([design](docs/design/inventory.md))
 - [x] Inventory: sizes tiny / small / medium / large / very large; one item per hand or an armful in both hands; pockets from the jeans; dragged slot; storage on hexes (piles, the crate, the suitcase), tools moving into a hand, decay of materials ([design](docs/design/inventory.md))
 - [x] Water: containers with known or unknown contents; boiling in metal containers from day one ([design](docs/design/water.md))
-- [x] Actions with time costs and requirements: gather stones and tinder, build a fireplace, friction fire (chance-based, practice helps), feed the fire, boil, cook, warm up, rest, sleep, clean and bandage wounds, eat, drink, drag ([design](docs/design/actions.md))
+- [x] Actions with time costs and requirements: gather stones and tinder, build a fireplace, friction fire (chance-based, practice helps), feed the fire, boil, cook, warm up, rest, sleep, clean and bandage wounds, splint broken bones, eat, drink, drag, split stacks ([design](docs/design/actions.md))
 - [x] Fire: make it, feed it (branches or firewood split from logs), it burns out (faster in rain)
 - [x] The hidden sunlight fire with the glasses
 - [x] Shelter v1: lean-to next to a tree or at the foot of a cliff (a log, 6 branches, 8 leaves or an aluminium sheet). Keeps rain off, gives shade, dry storage, faster rest; grass or leaf bedding; wears out, can be repaired, collapses ([design](docs/design/shelter.md))
