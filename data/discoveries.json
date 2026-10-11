@@ -13,8 +13,21 @@
 	"spear": {
 		"name": "Spear", "topic": "food", "start": "theory",
 		"idea": "A long sharp stick to catch fish in the shallows.",
-		"how": "Rub a point onto a straight branch on a rough stone.",
-		"make": { "action": "make_spear", "uses": { "branches": 1 }, "tools": ["edge"], "gives": { "spear": 1 } }
+		"how": "Carve a point onto a straight branch with a sharp edge. Fishing blunts it; sharpen it again.",
+		"make": { "action": "make_spear", "uses": { "branches": 1 }, "tools": ["blade"], "gives": { "spear": 1 } }
+	},
+	"sharp_edge": {
+		"name": "Sharp edge", "topic": "tools", "start": "unknown", "actions": ["knap_stone", "break_shard"],
+		"opens_when": [["hold:stones"], ["hold:aluminium_sheet"]],
+		"idea": "Something that cuts.",
+		"how": "Strike one stone with another until a sharp flake comes off. Or bend a corner of the aluminium sheet back and forth until a shard breaks off."
+	},
+	"stone_axe": {
+		"name": "Stone axe", "topic": "tools", "start": "idea",
+		"opens_when": [["hold:sharp_stone"]],
+		"idea": "A tool to chop trees and split logs.",
+		"how": "Lash a sharp stone into a split branch with rope or cloth strips. Chopping dulls it and loosens the handle: sharpen it on a stone, and fit a new handle when it breaks.",
+		"make": { "action": "make_axe", "uses": { "sharp_stone": 1, "branches": 1 }, "lashing": true, "gives": { "stone_axe": 1 } }
 	},
 	"bundle_bag": {
 		"name": "Bundle bag", "topic": "clothing", "start": "idea", "actions": ["tie_bag"],

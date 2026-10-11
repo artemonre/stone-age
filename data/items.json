@@ -21,7 +21,10 @@
 	"coconut_meat": { "name": "Coconut meat", "icon": "coconut_meat", "size": "small", "stack": 4, "eat": { "food": 15 }, "decay_days": 3 },
 	"coconut_shell": { "name": "Coconut shell", "icon": "shell", "size": "small", "stack": 6 },
 	"husk": { "name": "Coconut husk", "icon": "husk", "size": "small", "stack": 6, "wets": true },
-	"spear": { "name": "Spear", "icon": "spear", "size": "medium" },
+	"spear": { "name": "Spear", "icon": "spear", "size": "medium", "tool": "spear" },
+	"sharp_stone": { "name": "Sharp stone", "icon": "sharp_stone", "size": "small", "stack": 4, "blade": true },
+	"aluminium_shard": { "name": "Aluminium shard", "icon": "shard", "size": "small", "stack": 4, "blade": true },
+	"stone_axe": { "name": "Stone axe", "icon": "axe", "size": "medium", "tool": "axe", "handle": true },
 
 	"clothes": { "name": "Clothes", "icon": "clothes", "size": "medium", "stack": 6, "wets": true, "tears_to": 4, "ties_to": "bundle_bag" },
 	"blanket": { "name": "Blanket", "icon": "blanket", "size": "medium", "stack": 3, "wets": true, "warmth": 15, "tears_to": 6 },

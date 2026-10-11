@@ -10,6 +10,9 @@ const WATER_NAMES := {
 }
 
 const WET_NAMES := ["dry", "damp", "soaked"]
+## A tool below this sharpness is dull, a handle below this firmness is loose (docs/design/discoveries.md).
+const DULL_BELOW := 50.0
+const LOOSE_BELOW := 50.0
 
 var items := {}
 var actions := {}
@@ -105,6 +108,12 @@ func stack_name(s: Dictionary) -> String:
 		text += " (%d%%)" % ceili(100.0 * (1.0 - float(data.get("used", 0.0)) / float(def.lasts_steps)))
 	if data.has("battery"):
 		text += " (%s)" % phone_state(s)
+	if def.has("tool"):
+		var state: Array[String] = ["sharp" if float(data.get("sharp", 100.0)) >= DULL_BELOW else ("dull" if def.tool == "axe" else "blunt")]
+		if def.get("handle", false):
+			var handle := float(data.get("handle", 100.0))
+			state.append("broken handle" if handle <= 0.0 else ("loose handle" if handle < LOOSE_BELOW else "firm handle"))
+		text += " (%s)" % " · ".join(state)
 	return text
 
 

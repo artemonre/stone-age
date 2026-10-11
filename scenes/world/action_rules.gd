@@ -27,6 +27,11 @@ const BAREFOOT_CUT := {stone = 0.01, sand = 0.003}
 const BAREFOOT_CUT_ELSEWHERE := 0.001
 const WRAP_STRIPS := 3
 const SANDAL_LEAVES := 4
+## A dull or loose tool takes this much longer (both: twice as long). A blunt spear misses more.
+const DULL_SLOWER := 1.5
+const BLUNT_SPEAR := 0.6
+## Lashing: one piece of rope, or this many cloth strips.
+const LASHING_STRIPS := 2
 ## Coconuts brought down by one climb.
 const CLIMB_COCONUTS := 3
 ## Spear fishing: the chance to catch a fish grows with every miss.
@@ -138,6 +143,9 @@ func self_actions(ch: Character) -> Array[String]:
 
 ## Why an action can't be done right now; empty if it can.
 func missing(ch: Character, id: String, cell: Vector2i) -> String:
+	var tool: String = Data.action(id).get("tool", "")
+	if not tool.is_empty() and _usable_tool(ch, cell, tool).is_empty():
+		return "needs %s" % ("an axe" if tool == "axe" else "a " + tool)
 	match id:
 		"gather_tinder":
 			if Weather.raining:
@@ -187,8 +195,6 @@ func missing(ch: Character, id: String, cell: Vector2i) -> String:
 			if world.resource_left(cell, Data.action(id).resource) <= 0:
 				return "none left here for now"
 		"spear_fish":
-			if _available(ch, cell, "spear") < 1:
-				return "needs a spear"
 			if world.resource_left(cell, "fish") <= 0:
 				return "no fish here right now"
 		"build_lean_to":
@@ -238,8 +244,62 @@ func start(ch: Character, task: Dictionary) -> void:
 			_equip(ch, cell, is_boilable)
 		"clean_wound":
 			_equip(ch, cell, has_water)
-		"spear_fish":
-			_equip(ch, cell, func(s: Dictionary) -> bool: return s.id == "spear")
+	if task.has("tool"):
+		# The tool goes into a hand; a dull or loose one makes the work slower.
+		var best := _usable_tool(ch, cell, task.tool)
+		if not best.is_empty():
+			_equip(ch, cell, func(s: Dictionary) -> bool: return is_same(s, best))
+			task.minutes *= tool_slowness(best)
+
+
+## How much longer work takes with this tool.
+static func tool_slowness(s: Dictionary) -> float:
+	var def := Data.item(s.id)
+	if def.get("tool") != "axe":
+		return 1.0
+	var slower := 1.0
+	if float(s.data.get("sharp", 100.0)) < Data.DULL_BELOW:
+		slower += DULL_SLOWER - 1.0
+	if float(s.data.get("handle", 100.0)) < Data.LOOSE_BELOW:
+		slower += DULL_SLOWER - 1.0
+	return slower
+
+
+## The best tool of a kind carried or at hand that still works (a broken handle doesn't).
+func _usable_tool(ch: Character, cell: Vector2i, kind: String) -> Dictionary:
+	var best := {}
+	var stacks: Array = ch.inventory.entries().map(func(e: Dictionary) -> Dictionary: return e.stack)
+	for storage in _storages_at_hand(ch, cell):
+		stacks.append_array(storage.stacks)
+	for s: Dictionary in stacks:
+		var def := Data.item(s.id)
+		if def.get("tool") != kind or float(s.data.get("handle", 100.0)) <= 0.0:
+			continue
+		if best.is_empty() or tool_slowness(s) < tool_slowness(best) \
+				or float(s.data.get("sharp", 100.0)) > float(best.data.get("sharp", 100.0)):
+			best = s
+	return best
+
+
+## Heavy work dulls the edge and loosens the handle; light work costs nothing.
+func _wear_tool(ch: Character, task: Dictionary) -> void:
+	var s := _usable_tool(ch, ch.cell, task.tool)
+	if s.is_empty():
+		return
+	var name: String = Data.item(s.id).name.to_lower()
+	var wear: Dictionary = task.wear
+	var sharp_before := float(s.data.get("sharp", 100.0))
+	s.data.sharp = maxf(0.0, sharp_before - float(wear.get("sharp", 0.0)))
+	if sharp_before >= Data.DULL_BELOW and s.data.sharp < Data.DULL_BELOW:
+		world.message.emit("The %s is getting %s: sharpen it." % [name, "dull" if task.tool == "axe" else "blunt"])
+	if Data.item(s.id).get("handle", false):
+		var before := float(s.data.get("handle", 100.0))
+		s.data.handle = maxf(0.0, before - float(wear.get("handle", 0.0)))
+		if s.data.handle <= 0.0:
+			world.message.emit("The %s handle broke! The head is fine: fit a new handle." % name)
+		elif before >= Data.LOOSE_BELOW and s.data.handle < Data.LOOSE_BELOW:
+			world.message.emit("The %s head is getting loose." % name)
+	ch.inventory.changed.emit()
 
 
 ## Called when a task's time is up: applies its effects.
@@ -259,6 +319,8 @@ func finish(ch: Character, task: Dictionary) -> void:
 	for item: String in task.get("gives", {}):
 		_give(ch, Data.stack(item, int(task.gives[item])))
 	_injuries(ch, task.get("injury", {}))
+	if task.has("wear"):
+		_wear_tool(ch, task)
 	match task.get("special", id):
 		"observe":
 			world.observed.emit(world.describe(task.target), world.observe(task.target))
@@ -317,6 +379,27 @@ func finish(ch: Character, task: Dictionary) -> void:
 				_put_on_feet(ch, Data.stack("palm_sandals"))
 		"make":
 			_make(ch, task.recipe)
+		"knap_stone":
+			if ch.owns(task.stack) and int(task.stack.count) >= 2:
+				ch.use_one(task.stack)
+				_made(ch, id)
+				_give(ch, Data.stack("sharp_stone"))
+				world.message.emit("A sharp flake of stone: it cuts.")
+		"break_shard":
+			if ch.owns(task.stack):
+				_made(ch, id)
+				_give(ch, Data.stack("aluminium_shard"))
+				world.message.emit("A shard of aluminium with a sharp edge.")
+		"sharpen":
+			if ch.owns(task.stack):
+				task.stack.data.sharp = 100.0
+				ch.inventory.changed.emit()
+				world.message.emit("Sharp again.")
+		"new_handle":
+			if ch.owns(task.stack) and _consume(ch, ch.cell, "branches", 1) and _use_lashing(ch):
+				task.stack.data.handle = 100.0
+				ch.inventory.changed.emit()
+				world.message.emit("A new handle, lashed tight.")
 		"chop":
 			world.remove_object(task.target)
 			world.drop(task.target, Data.stack("logs", 2))
@@ -430,6 +513,17 @@ func item_actions(ch: Character, sel: Dictionary) -> Array:
 				result.append(_option("open_coconut", "Open", "stones", _has_edge(ch), "needs a stone"))
 			if def.has("tears_to"):
 				result.append(_option("tear_strips", "Tear into strips", "strips"))
+			if s.id == "stones":
+				result.append(_option("knap_stone", "Knap a sharp edge", "sharp_stone", int(s.count) >= 2, "needs 2 stones"))
+			if s.id == "aluminium_sheet":
+				result.append(_option("break_shard", "Break off a shard", "shard"))
+			if def.has("tool") and float(s.data.get("sharp", 100.0)) < 100.0:
+				var with_stone: bool = def.tool == "axe"
+				var can := _available(ch, ch.cell, "stones") > 0 if with_stone else _has_blade(ch)
+				result.append(_option("sharpen", "Sharpen", "stones", can, "needs a stone" if with_stone else "needs a sharp edge"))
+			if def.get("handle", false) and float(s.data.get("handle", 100.0)) < 100.0:
+				var can := _available(ch, ch.cell, "branches") > 0 and _has_lashing(ch)
+				result.append(_option("new_handle", "New handle", "branches", can, "needs a branch and rope or 2 cloth strips"))
 			if def.has("ties_to"):
 				result.append(_option("tie_bag", "Tie into a bag", "bundle"))
 			if def.has("unties_to"):
@@ -499,7 +593,7 @@ func item_action(ch: Character, id: String, sel: Dictionary) -> Dictionary:
 		var entry := ch.inventory.find(func(s: Dictionary) -> bool: return is_same(s, stack))
 		sel = {where = "carried", row = entry.row, index = entry.index, stack = stack, cell = sel.cell}
 	match id:
-		"eat", "drink_item", "focus_sunlight", "open_coconut", "tear_strips", "tie_bag", "make_wraps", "weave_sandals":
+		"eat", "drink_item", "focus_sunlight", "open_coconut", "knap_stone", "break_shard", "sharpen", "new_handle", "tear_strips", "tie_bag", "make_wraps", "weave_sandals":
 			return make_item_task(id, sel.stack, ch.cell)
 		"untie":
 			var s := ch.inventory.remove_at(sel.row, sel.index)
@@ -720,10 +814,12 @@ func recipe_needs(ch: Character, id: String) -> Array:
 		var need := int(make.uses[item])
 		var have := _available(ch, ch.cell, item)
 		result.append({label = "%s %d/%d" % [Data.item(item).name.to_lower(), mini(have, need), need], icon = Data.item(item).icon, ok = have >= need})
+	if make.get("lashing", false):
+		result.append({label = "rope, or %d cloth strips" % LASHING_STRIPS, icon = "cable", ok = _has_lashing(ch)})
 	for tool: String in make.get("tools", []):
 		match tool:
-			"edge":
-				result.append({label = "a stone to work it", icon = "stones", ok = _has_edge(ch)})
+			"blade":
+				result.append({label = "a sharp edge to work it", icon = "sharp_stone", ok = _has_blade(ch)})
 	return result
 
 
@@ -743,6 +839,8 @@ func _make(ch: Character, id: String) -> void:
 			return
 	for item: String in make.get("uses", {}):
 		_consume(ch, ch.cell, item, int(make.uses[item]))
+	if make.get("lashing", false):
+		_use_lashing(ch)
 	for item: String in make.gives:
 		_give(ch, Data.stack(item, int(make.gives[item])))
 	ch.knowledge.advance(id, Knowledge.State.MADE)
@@ -783,9 +881,29 @@ func on_step(ch: Character, cell: Vector2i) -> void:
 	ch.inventory.changed.emit()
 
 
-## A stone to crack things open or rub a point onto a stick (later: any sharp edge).
+## A stone or a sharp edge to crack a coconut open.
 func _has_edge(ch: Character) -> bool:
-	return _available(ch, ch.cell, "stones") > 0 or _available(ch, ch.cell, "aluminium_sheet") > 0
+	return _available(ch, ch.cell, "stones") > 0 or _has_blade(ch)
+
+
+## Something that cuts: a sharp stone, an aluminium shard.
+func _has_blade(ch: Character) -> bool:
+	return _has(ch, ch.cell, func(s: Dictionary) -> bool: return Data.item(s.id).get("blade", false))
+
+
+## Rope to lash with (the crash cable, a seat belt), or cloth strips.
+func _has_lashing(ch: Character) -> bool:
+	return _has(ch, ch.cell, is_rope) or _available(ch, ch.cell, "cloth_strips") >= LASHING_STRIPS
+
+
+## Uses cloth strips if there are enough (rope is worth keeping), else a piece of rope.
+func _use_lashing(ch: Character) -> bool:
+	if _consume(ch, ch.cell, "cloth_strips", LASHING_STRIPS):
+		return true
+	for id: String in Data.items:
+		if Data.item(id).get("rope", false) and _consume(ch, ch.cell, id, 1):
+			return true
+	return false
 
 
 ## Cracked on a stone: the water is drunk right away, the meat, shell halves and husk are kept.
@@ -804,6 +922,9 @@ func _open_coconut(ch: Character, stack: Dictionary) -> void:
 func _spear_fish(ch: Character, cell: Vector2i) -> void:
 	var tries := int(ch.practice.get("fishing", 0))
 	var chance := minf(FISH_MAX_CHANCE, FISH_BASE_CHANCE + FISH_PRACTICE_BONUS * tries)
+	var spear := _usable_tool(ch, cell, "spear")
+	if not spear.is_empty() and float(spear.data.get("sharp", 100.0)) < Data.DULL_BELOW:
+		chance *= BLUNT_SPEAR
 	if _rng.randf() < chance and world.take_resource(cell, "fish", 1) > 0:
 		_give(ch, Data.stack("raw_fish"))
 		world.message.emit("Got one! A fish wriggles on the spear.")

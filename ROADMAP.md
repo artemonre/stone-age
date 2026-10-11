@@ -96,7 +96,7 @@ Agreed in discussion: [design](docs/design/discoveries.md).
 - [x] Feet: sneakers wear out; barefoot risks cuts; palm sandals and foot wraps
 - [ ] Carriers: bundle bag, then a palm-leaf basket ([design](docs/design/inventory.md))
 - [ ] Other containers on the fire: plastic bottle over embers, bamboo, coconut shell, stone boiling ([design](docs/design/water.md))
-- [ ] Tools: sharp edge (stone or aluminium), stone axe; chopping and splitting need an axe. Wear only from heavy work, head and handle wear separately, dull means slower, not broken
+- [x] Tools: sharp edge (stone or aluminium), stone axe; chopping and splitting need an axe. Wear only from heavy work, head and handle wear separately, dull means slower, not broken
 
 **Done when:** you can live on island food with home-made tools, and the first discoveries open one after another, each with a codex entry.
 
