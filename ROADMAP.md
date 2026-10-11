@@ -83,7 +83,7 @@ Completed. Numbers are first guesses, to be tuned while playing.
 **Done when:** you can survive (or fail) several in-game days on the island.
 
 ## M3: Discovery system, tools and food
-Agreed in discussion: [design](docs/design/discoveries.md).
+Built, being play-tested: [design](docs/design/discoveries.md). Numbers are first guesses.
 
 - [x] 🔶 **Castaway discovery tree**: a minimum set (bag, cloth strips, sharp edge, cordage, spear, stone axe, climbing loop, coconuts, shell bowl, rain catcher, sandals and foot wraps, basket, smoking fish)
 - [x] Data-driven discoveries with four states: unknown, idea, theory, made. Fire, shelter, spear, axe and bag are free; the rest open on triggers (an ingredient in hand, the first rain...) (the system is shared with Part 2, the content is per mode)
@@ -91,11 +91,11 @@ Agreed in discussion: [design](docs/design/discoveries.md).
 - [x] Crafting: item pop-up actions, a Make tab for recipes (no ideas there), buildings in the hex menu
 - [x] Palm trees on the coast: palm leaves, coconuts (rarely fallen, or climbed with a rope loop), palm logs
 - [x] Food: coconuts (opened on a stone: water, meat, shell halves, husk), crabs and shellfish gathered on the shore (they run out and come back), spear fishing (practice helps), cooking a whole batch at once. Live animals stay in M4
-- [ ] Smoking and drying fish
+- [x] Smoking and drying fish
 - [x] Clothes: torn into cloth strips (bandages, splint ties, foot wraps, lashing) or tied into a bundle bag worn on the shoulder
 - [x] Feet: sneakers wear out; barefoot risks cuts; palm sandals and foot wraps
-- [ ] Carriers: bundle bag, then a palm-leaf basket ([design](docs/design/inventory.md))
-- [ ] Other containers on the fire: plastic bottle over embers, bamboo, coconut shell, stone boiling ([design](docs/design/water.md))
+- [x] Carriers: bundle bag, then a palm-leaf basket ([design](docs/design/inventory.md))
+- [x] Other containers on the fire: plastic bottle over embers, bamboo, coconut shell, stone boiling ([design](docs/design/water.md))
 - [x] Tools: sharp edge (stone or aluminium), stone axe; chopping and splitting need an axe. Wear only from heavy work, head and handle wear separately, dull means slower, not broken
 
 **Done when:** you can live on island food with home-made tools, and the first discoveries open one after another, each with a codex entry.

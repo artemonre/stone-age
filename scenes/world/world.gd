@@ -47,6 +47,7 @@ const OBJECTS := {
 	"suitcase": {texture = preload("res://art/placeholder/suitcase.png"), anchor = Vector2(7, 11), storage = {big = 0, items = 10}},
 	"fireplace": {texture = preload("res://art/placeholder/fireplace.png"), anchor = Vector2(8, 10)},
 	"lean_to": {texture = preload("res://art/placeholder/lean_to.png"), anchor = Vector2(15, 21), storage = {big = 4, items = 20}},
+	"rain_catcher": {texture = preload("res://art/placeholder/rain_catcher.png"), anchor = Vector2(9, 12)},
 	"castaway": {texture = preload("res://art/placeholder/castaway.png"), anchor = Vector2(6, 12)},
 }
 const FIRE_TEXTURE := preload("res://art/placeholder/fire.png")
@@ -105,6 +106,12 @@ const RESOURCES := {
 	shellfish = {max = 3, regrow_hours = 24.0},
 	fish = {max = 2, regrow_hours = 12.0},
 }
+
+## A rain catcher holds up to CATCHER_MAX water, gains CATCHER_RAIN an hour in rain and
+## loses CATCHER_SUN an hour to the sun.
+const CATCHER_MAX := 150.0
+const CATCHER_RAIN := 40.0
+const CATCHER_SUN := 3.0
 
 const SEA_COLOR := Color(0.165, 0.353, 0.627)
 const RAIN_TINT := Color(0.72, 0.78, 0.88)
@@ -373,6 +380,8 @@ func describe(cell: Vector2i) -> String:
 	var obj := object_at(cell)
 	if obj and obj.type == "fireplace":
 		return "Fire  ·  %d h left" % ceili(obj.fuel / 60.0) if obj.fuel > 0.0 else "Fireplace"
+	if obj and obj.type == "rain_catcher":
+		return "Rain catcher  ·  %s" % ("empty" if obj.water < 1.0 else "%d water" % floori(obj.water))
 	if obj and obj.type == "lean_to":
 		var text := "Lean-to  ·  %d%%" % roundi(obj.durability)
 		if not obj.bedding.is_empty():
@@ -407,6 +416,8 @@ func observe(cell: Vector2i) -> String:
 			texts.append("The fire will burn about %d more hours." % ceili(obj.fuel / 60.0) if obj.fuel > 0.0 else "No fire burns in it.")
 		elif obj.type == "lean_to":
 			texts.append("It is in %d%% condition." % roundi(obj.durability))
+		elif obj.type == "rain_catcher":
+			texts.append("It holds no water right now." if obj.water < 1.0 else "It holds about %d units of rainwater (a bottle takes 50)." % floori(obj.water))
 		elif obj.type == "palm":
 			texts.append(["No coconuts up there right now.", "One coconut hangs high up.", "%d coconuts hang high up." % obj.coconuts][mini(obj.coconuts, 2)])
 	texts.append(d.terrain.get(terrain_at(cell), ""))
@@ -601,6 +612,8 @@ func _on_ticked(minutes: float) -> void:
 	_weather_on_piles(minutes)
 	_weather_in_shelters(minutes)
 	_grow_coconuts(minutes)
+	_catch_rain(minutes)
+	_spoil_kept(minutes)
 	if player:
 		_weather_on_character(player, minutes)
 	_check_washups()
@@ -614,6 +627,50 @@ func _burn_fires(minutes: float) -> void:
 		if obj.fuel <= 0.0:
 			_update_fire_look(obj)
 			message.emit("The fire went out.")
+
+
+func _catch_rain(minutes: float) -> void:
+	var hours := minutes / 60.0
+	var sunny := not Weather.raining and GameClock.hour() > 7.0 and GameClock.hour() < 18.0
+	for obj: MapObject in _objects.values():
+		if obj.type != "rain_catcher":
+			continue
+		if Weather.raining:
+			obj.water = minf(CATCHER_MAX, obj.water + CATCHER_RAIN * hours)
+		elif sunny:
+			obj.water = maxf(0.0, obj.water - CATCHER_SUN * hours)
+
+
+## Food and materials go off in storage and in the hands too, not only on the ground.
+func _spoil_kept(minutes: float) -> void:
+	for obj: MapObject in _objects.values():
+		if obj.storage == null:
+			continue
+		var changed := false
+		for s in obj.storage.stacks:
+			s.age = float(s.get("age", 0.0)) + minutes
+			changed = _spoiled(s, float(s.age)) or changed
+		if changed:
+			obj.storage.prune()
+	if player == null:
+		return
+	for entry: Dictionary in player.inventory.entries():
+		var s: Dictionary = entry.stack
+		if float(Data.item(s.id).get("decay_days", 0.0)) <= 0.0:
+			continue
+		s.data._age = float(s.data.get("_age", 0.0)) + minutes
+		if _spoiled(s, float(s.data._age)):
+			player.inventory.remove_at(entry.row, entry.index)
+			player.inventory.normalize()
+			message.emit("The %s went bad." % Data.item(s.id).name.to_lower())
+
+
+func _spoiled(s: Dictionary, age: float) -> bool:
+	var days := float(Data.item(s.id).get("decay_days", 0.0))
+	if days > 0.0 and age >= days * GameClock.MINUTES_PER_DAY:
+		s.count = 0
+		return true
+	return false
 
 
 ## Palms ripen coconuts; now and then one falls to the ground.
@@ -811,7 +868,7 @@ func save_state() -> Dictionary:
 			storage = obj.storage.stacks if obj.storage else [],
 			fuel = obj.fuel, durability = obj.durability, roof = obj.roof,
 			bedding = obj.bedding, bedding_left = obj.bedding_left,
-			coconuts = obj.coconuts, growth = obj.growth,
+			coconuts = obj.coconuts, growth = obj.growth, water = obj.water,
 		})
 	var resources := []
 	for cell: Vector2i in _resources:
@@ -894,6 +951,7 @@ func _restore(saved: Dictionary) -> void:
 		obj.bedding_left = float(o.get("bedding_left", 0.0))
 		obj.coconuts = int(o.get("coconuts", 0))
 		obj.growth = float(o.get("growth", 0.0))
+		obj.water = float(o.get("water", 0.0))
 		for s: Dictionary in o.get("storage", []):
 			drop(obj_cell(obj), obj.storage.add(s))
 		if obj.type == "fireplace" and obj.fuel > 0.0:

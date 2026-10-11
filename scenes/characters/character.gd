@@ -52,6 +52,7 @@ func _ready() -> void:
 	inventory.changed.connect(stats_changed.emit)
 	inventory.changed.connect(_check_knowledge)
 	knowledge.changed.connect(_on_discovery)
+	Weather.changed.connect(func(_raining: bool) -> void: _check_knowledge())
 	knowledge.noticed.connect(func(id: String) -> void:
 		codex_message.emit("New in the codex: %s" % Data.codex.island[id].name, id))
 	GameClock.ticked.connect(_on_ticked)

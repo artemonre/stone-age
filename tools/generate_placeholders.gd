@@ -201,6 +201,10 @@ const MORE_ICONS := {
 	sandals = ["..........", "..........", "..........", "..G...G...", "...G.G....", "..GGGGGG..", ".wwwwwwww.", "..........", "..........", ".........."],
 	sharp_stone = ["..........", "..........", "......E...", ".....eE...", "....eeeE..", "...eeeeE..", "..eeeeeE..", ".EEEEEEE..", "..........", ".........."],
 	shard = ["..........", ".......m..", "......mM..", ".....mmM..", "....mmM...", "...mmM....", "..mmM.....", "..MM......", "..........", ".........."],
+	rope = ["..........", "...TTTT...", "..T....T..", ".T..TT..T.", ".T.T..T.T.", ".T..TT..T.", "..T....T..", "...TTTT...", "......T...", ".......T.."],
+	basket = ["..........", "...w..w...", "..w....w..", ".TTTTTTTT.", ".TwTwTwTT.", ".TTTTTTTT.", "..TwTwTw..", "..TTTTTT..", "..........", ".........."],
+	fish_smoked = ["..........", "..........", "......tt..", "..ttttttt.", "ttttttktt.", "..ttttttt.", "......tt..", "..........", "..........", ".........."],
+	catcher = ["..........", ".GGGGGGG..", "..GGGGGGG.", "...w...w..", "...w...w..", "..mbbbbm..", "..mbbbbm..", "...mmmm...", "..........", ".........."],
 	poison = ["..........", "..WWWWW...", ".WWWWWWW..", ".WkkWkkW..", ".WkkWkkW..", ".WWWkWWW..", "..WWWWW...", "..W.W.W...", "..........", ".........."],
 }
 const ICON_COLORS := {
@@ -243,6 +247,7 @@ func _init() -> void:
 	_save(_lean_to(false), "lean_to.png")
 	_save(_lean_to(true), "lean_to_metal.png")
 	_save(_palm(), "palm.png")
+	_save(_rain_catcher(), "rain_catcher.png")
 	_save(_icon(), "../../icon.png")
 	print("Placeholders written to ", OUT)
 	quit()
@@ -591,6 +596,20 @@ func _palm() -> Image:
 				_px(img, fx, fy + 1, Color("2f6b2a"))
 	for c in [[-2, 1], [1, 2], [-1, 3]]:
 		_px(img, top.x + c[0], top.y + c[1], Color("7a5a2c"), 2, 2)
+	return img
+
+
+## A rain catcher, 18x14: a slanted sheet of leaves on two sticks over a hollow of water.
+func _rain_catcher() -> Image:
+	var img := Image.create(18, 14, false, Image.FORMAT_RGBA8)
+	_shadow(img, 9, 12, 8)
+	_px(img, 3, 9, Color("6b4f30"), 12, 3)
+	_px(img, 4, 9, Color("3b7dd8"), 10, 2)
+	_px(img, 5, 9, Color("8fc0e8"), 3, 1)
+	_px(img, 4, 3, Color("6b4423"), 1, 7)
+	_px(img, 13, 1, Color("6b4423"), 1, 9)
+	for row in 4:
+		_px(img, 2 + row, 3 - row / 2 + row, Color("468f37") if row % 2 == 0 else Color("6fb84a"), 13 - row, 1)
 	return img
 
 

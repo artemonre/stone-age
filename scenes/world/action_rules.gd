@@ -32,6 +32,13 @@ const DULL_SLOWER := 1.5
 const BLUNT_SPEAR := 0.6
 ## Lashing: one piece of rope, or this many cloth strips.
 const LASHING_STRIPS := 2
+const ROPE_HUSKS := 2
+const STONE_BOIL_STONES := 3
+const SMOKE_BRANCHES := 2
+const CATCHER_BRANCHES := 2
+const CATCHER_LEAVES := 4
+## Water a drink from a rain catcher takes.
+const CATCHER_DRINK := 25.0
 ## Coconuts brought down by one climb.
 const CLIMB_COCONUTS := 3
 ## Spear fishing: the chance to catch a fish grows with every miss.
@@ -134,7 +141,7 @@ func self_actions(ch: Character) -> Array[String]:
 				offered = not ch.body.wounds("bandaged").is_empty()
 			"splint":
 				offered = not ch.body.unsplinted().is_empty()
-			"build_fireplace", "build_lean_to":
+			"build_fireplace", "build_lean_to", "build_rain_catcher":
 				offered = world.object_at(ch.cell) == null
 		if offered and _known(ch, id):
 			result.append(id)
@@ -143,6 +150,8 @@ func self_actions(ch: Character) -> Array[String]:
 
 ## Why an action can't be done right now; empty if it can.
 func missing(ch: Character, id: String, cell: Vector2i) -> String:
+	if id in ["build_fireplace", "build_lean_to", "build_rain_catcher"] and world.object_at(cell) != null:
+		return "something already stands here"
 	var tool: String = Data.action(id).get("tool", "")
 	if not tool.is_empty() and _usable_tool(ch, cell, tool).is_empty():
 		return "needs %s" % ("an axe" if tool == "axe" else "a " + tool)
@@ -166,8 +175,32 @@ func missing(ch: Character, id: String, cell: Vector2i) -> String:
 			if _available(ch, cell, "firewood", is_burnable) < 1:
 				return "needs firewood that isn't soaked"
 		"boil_water":
-			if not _has(ch, cell, is_boilable):
+			if not _has(ch, cell, _boilable(ch)):
 				return "needs a can with water"
+		"stone_boil":
+			if _available(ch, cell, "stones") < STONE_BOIL_STONES:
+				return "needs %d stones" % STONE_BOIL_STONES
+			if not _has(ch, cell, _untreated):
+				return "needs a container with water"
+		"smoke_fish":
+			if _available(ch, cell, "raw_fish") + _available(ch, cell, "cooked_fish") < 1:
+				return "needs fish"
+			if _available(ch, cell, "branches") < SMOKE_BRANCHES:
+				return "needs %d branches for a rack" % SMOKE_BRANCHES
+		"build_rain_catcher":
+			if _available(ch, cell, "branches") < CATCHER_BRANCHES \
+					or (_available(ch, cell, "leaves") < CATCHER_LEAVES and _available(ch, cell, "aluminium_sheet") < 1):
+				return "needs %d branches and %d leaves or a metal sheet" % [CATCHER_BRANCHES, CATCHER_LEAVES]
+		"drink_rain":
+			var catcher := world.object_at(cell)
+			if catcher and catcher.water < CATCHER_DRINK:
+				return "not enough water in it"
+		"fill_rain":
+			var catcher := world.object_at(cell)
+			if not _has(ch, cell, is_empty_container):
+				return "needs an empty container"
+			if catcher and catcher.water < 10.0:
+				return "not enough water in it"
 		"cook":
 			if _raw_food(ch, cell).is_empty():
 				return "needs raw food"
@@ -241,7 +274,7 @@ func start(ch: Character, task: Dictionary) -> void:
 		"fill":
 			_equip(ch, cell, is_empty_container)
 		"boil":
-			_equip(ch, cell, is_boilable)
+			_equip(ch, cell, _boilable(ch))
 		"clean_wound":
 			_equip(ch, cell, has_water)
 	if task.has("tool"):
@@ -349,6 +382,13 @@ func finish(ch: Character, task: Dictionary) -> void:
 			_spear_fish(ch, task.target)
 		"open_coconut":
 			_open_coconut(ch, task.stack)
+		"twist_rope":
+			if ch.owns(task.stack) and int(task.stack.count) >= ROPE_HUSKS:
+				task.stack.count -= ROPE_HUSKS - 1
+				ch.use_one(task.stack)
+				_made(ch, id)
+				_give(ch, Data.stack("rope"))
+				world.message.emit("A piece of rope, twisted from husk fibre.")
 		"tear_strips":
 			if ch.owns(task.stack):
 				var n := int(Data.item(task.stack.id).tears_to)
@@ -465,15 +505,47 @@ func finish(ch: Character, task: Dictionary) -> void:
 					s.data.erase(key)
 			ch.inventory.changed.emit()
 		"boil":
-			# Every can with water goes on the fire together.
-			var salty := false
+			_boil(ch)
+		"stone_boil":
+			var boiled := 0
 			for entry: Dictionary in ch.inventory.entries():
-				if is_boilable(entry.stack):
-					if entry.stack.data.water == "sea":
-						salty = true
-					else:
-						entry.stack.data.water = "boiled"
-			world.message.emit("Boiling doesn't take the salt out." if salty else "Boiled water: safe to drink.")
+				if _untreated(entry.stack):
+					entry.stack.data.water = "boiled"
+					boiled += 1
+			if boiled > 0:
+				_made(ch, id)
+				ch.inventory.changed.emit()
+				world.message.emit("The hot stones hiss: the water boils. Safe to drink.")
+		"smoke":
+			var n := 0
+			for fish: String in ["raw_fish", "cooked_fish"]:
+				var have := _available(ch, task.target, fish)
+				if have > 0 and _consume(ch, task.target, fish, have):
+					n += have
+			if n > 0 and _consume(ch, task.target, "branches", SMOKE_BRANCHES):
+				_made(ch, id)
+				_give(ch, Data.stack("smoked_fish", n))
+				world.message.emit("Smoked fish: it will keep for days.")
+		"build_catcher":
+			var roof := "leaves" if _available(ch, task.target, "leaves") >= CATCHER_LEAVES else "aluminium_sheet"
+			if _consume(ch, task.target, "branches", CATCHER_BRANCHES) \
+					and _consume(ch, task.target, roof, CATCHER_LEAVES if roof == "leaves" else 1):
+				world.add_object("rain_catcher", task.target)
+				_made(ch, id)
+				world.message.emit("A rain catcher. When it rains, it will fill.")
+		"drink_catcher":
+			var catcher := world.object_at(task.target)
+			if catcher:
+				var amount := minf(CATCHER_DRINK, catcher.water)
+				catcher.water -= amount
+				_drink(ch, "rain", amount)
+		"fill_catcher":
+			var catcher := world.object_at(task.target)
+			for entry: Dictionary in ch.inventory.entries():
+				var cap := float(Data.item(entry.stack.id).get("capacity", 0.0))
+				if catcher and is_empty_container(entry.stack) and catcher.water >= cap:
+					catcher.water -= cap
+					entry.stack.data.water = "rain"
 			ch.inventory.changed.emit()
 		"cook":
 			# All raw food of one kind at hand cooks together.
@@ -514,6 +586,8 @@ func item_actions(ch: Character, sel: Dictionary) -> Array:
 				result.append(_option("open_coconut", "Open", "stones", _has_edge(ch), "needs a stone"))
 			if def.has("tears_to"):
 				result.append(_option("tear_strips", "Tear into strips", "strips"))
+			if s.id == "husk":
+				result.append(_option("twist_rope", "Twist into rope", "rope", int(s.count) >= ROPE_HUSKS, "needs %d husks" % ROPE_HUSKS))
 			if s.id == "stones":
 				result.append(_option("knap_stone", "Knap a sharp edge", "sharp_stone", int(s.count) >= 2, "needs 2 stones"))
 			if s.id == "aluminium_sheet":
@@ -594,7 +668,7 @@ func item_action(ch: Character, id: String, sel: Dictionary) -> Dictionary:
 		var entry := ch.inventory.find(func(s: Dictionary) -> bool: return is_same(s, stack))
 		sel = {where = "carried", row = entry.row, index = entry.index, stack = stack, cell = sel.cell}
 	match id:
-		"eat", "drink_item", "focus_sunlight", "open_coconut", "knap_stone", "break_shard", "sharpen", "new_handle", "tear_strips", "tie_bag", "make_wraps", "weave_sandals":
+		"eat", "drink_item", "focus_sunlight", "open_coconut", "twist_rope", "knap_stone", "break_shard", "sharpen", "new_handle", "tear_strips", "tie_bag", "make_wraps", "weave_sandals":
 			return make_item_task(id, sel.stack, ch.cell)
 		"untie":
 			var s := ch.inventory.remove_at(sel.row, sel.index)
@@ -787,6 +861,52 @@ func _drink_item(ch: Character, stack: Dictionary) -> void:
 		return
 	_drink(ch, stack.data.water, float(def.capacity))
 	_empty_one(ch, stack)
+
+
+## What can go on the fire with water to boil: metal always; a plastic bottle or a coconut
+## shell once the character knows how (docs/design/water.md).
+func _boilable(ch: Character) -> Callable:
+	var others := ch.knowledge.knows("fire_containers")
+	return func(s: Dictionary) -> bool:
+		var def := Data.item(s.id)
+		var fits: bool = def.get("metal", false) or (others and def.has("fire_risk"))
+		return fits and s.data.get("water", "") in ["stream", "sea"]
+
+
+static func _untreated(s: Dictionary) -> bool:
+	return is_container(s) and s.data.get("water", "") == "stream"
+
+
+## Every container with water that can go on the fire goes on together. A bottle can melt,
+## a shell can crack: then the water is lost with it.
+func _boil(ch: Character) -> void:
+	var boilable := _boilable(ch)
+	var salty := false
+	var lost: Array[String] = []
+	var boiled := 0
+	for entry: Dictionary in ch.inventory.entries():
+		var s: Dictionary = entry.stack
+		if not boilable.call(s):
+			continue
+		var risk := float(Data.item(s.id).get("fire_risk", 0.0))
+		if risk > 0.0 and _rng.randf() < risk:
+			lost.append(Data.item(s.id).name.to_lower())
+			ch.use_one(s)
+			continue
+		if s.data.water == "sea":
+			salty = true
+		else:
+			s.data.water = "boiled"
+			boiled += 1
+			if risk > 0.0:
+				ch.knowledge.advance("fire_containers", Knowledge.State.MADE)
+	ch.inventory.changed.emit()
+	if not lost.is_empty():
+		world.message.emit("The %s gave way in the heat. The water is lost." % lost[0])
+	elif salty:
+		world.message.emit("Boiling doesn't take the salt out.")
+	elif boiled > 0:
+		world.message.emit("Boiled water: safe to drink.")
 
 
 ## The technology behind an action has been done at least once.

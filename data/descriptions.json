@@ -16,6 +16,7 @@
 		"crate": "A cargo crate from the plane.",
 		"suitcase": "A suitcase from the plane. Its wheels are broken: it has to be dragged.",
 		"fireplace": "A ring of stones for a fire.",
+		"rain_catcher": "Palm leaves or a metal sheet propped on branches, draining into a hollow.",
 		"lean_to": "Your lean-to: shelter from rain and sun, and a dry place for your things."
 	},
 	"food": {

@@ -6,7 +6,7 @@
 	"tinder": { "name": "Tinder", "icon": "tinder", "size": "tiny", "stack": 10, "wets": true, "decay_days": 3 },
 	"stones": { "name": "Stones", "icon": "stones", "size": "medium", "stack": 4 },
 
-	"water_bottle": { "name": "Water bottle", "icon": "bottle", "size": "medium", "stack": 4, "capacity": 50 },
+	"water_bottle": { "name": "Water bottle", "icon": "bottle", "size": "medium", "stack": 4, "capacity": 50, "fire_risk": 0.2 },
 	"drink_can": { "name": "Drink can", "icon": "can_full", "size": "small", "stack": 4, "drink": { "water": 20, "food": 3 }, "becomes": "can" },
 	"can": { "name": "Can", "icon": "can", "size": "small", "stack": 4, "capacity": 20, "metal": true },
 
@@ -19,8 +19,11 @@
 	"cooked_shellfish": { "name": "Cooked shellfish", "icon": "shellfish_cooked", "size": "small", "stack": 6, "eat": { "food": 8 }, "decay_days": 2 },
 	"coconut": { "name": "Coconut", "icon": "coconut", "size": "medium", "stack": 4, "opens_to": { "coconut_meat": 1, "coconut_shell": 2, "husk": 1 }, "open_water": 15 },
 	"coconut_meat": { "name": "Coconut meat", "icon": "coconut_meat", "size": "small", "stack": 4, "eat": { "food": 15 }, "decay_days": 3 },
-	"coconut_shell": { "name": "Coconut shell", "icon": "shell", "size": "small", "stack": 6 },
+	"coconut_shell": { "name": "Coconut shell", "icon": "shell", "size": "small", "stack": 6, "capacity": 10, "fire_risk": 0.1 },
 	"husk": { "name": "Coconut husk", "icon": "husk", "size": "small", "stack": 6, "wets": true },
+	"rope": { "name": "Rope", "icon": "rope", "size": "tiny", "stack": 4, "rope": true },
+	"basket": { "name": "Basket", "icon": "basket", "size": "medium", "wets": true, "wear": "shoulder", "bag_slots": 6, "bag_holds": ["tiny", "small", "medium"], "decay_days": 30 },
+	"smoked_fish": { "name": "Smoked fish", "icon": "fish_smoked", "size": "medium", "stack": 4, "eat": { "food": 25 }, "decay_days": 10 },
 	"spear": { "name": "Spear", "icon": "spear", "size": "medium", "tool": "spear" },
 	"sharp_stone": { "name": "Sharp stone", "icon": "sharp_stone", "size": "small", "stack": 4, "blade": true },
 	"aluminium_shard": { "name": "Aluminium shard", "icon": "shard", "size": "small", "stack": 4, "blade": true },

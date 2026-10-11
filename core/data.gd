@@ -7,6 +7,7 @@ const WATER_NAMES := {
 	"stream": "stream water, untreated",
 	"sea": "seawater",
 	"boiled": "boiled water",
+	"rain": "rainwater",
 }
 
 const WET_NAMES := ["dry", "damp", "soaked"]

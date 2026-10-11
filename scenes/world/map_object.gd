@@ -17,6 +17,8 @@ var bedding_left := 0.0
 ## A palm's coconuts up in the crown, and game minutes towards the next one ripening.
 var coconuts := 0
 var growth := 0.0
+## Water in a rain catcher, in the units containers hold (a bottle holds 50).
+var water := 0.0
 
 var _elapsed := 0.0
 

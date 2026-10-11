@@ -44,6 +44,11 @@
 			"text": "Salty: drinking it makes thirst worse. Good for washing wounds.",
 			"reality": "Seawater is about 3.5% salt, more than the kidneys can get rid of, so drinking it dehydrates the body faster than drinking nothing."
 		},
+		"rain_catcher": {
+			"name": "Rain catcher", "from": ["object:rain_catcher"],
+			"text": "Your rain catcher. It fills when it rains; in the sun the water slowly evaporates.",
+			"reality": "A square metre of roof catches a litre of water for every millimetre of rain."
+		},
 		"cliff": {
 			"name": "Cliffs", "from": ["terrain:cliff"],
 			"text": "Walls of rock around the mountain. Stones lie at their foot, and a lean-to can lean on them.",

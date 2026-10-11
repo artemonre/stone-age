@@ -1,6 +1,8 @@
 # Discoveries, tools and food (Castaway)
 
-Status: **agreed in discussion, not built** (M3). Numbers are first guesses.
+Status: **built** (M3), being play-tested. Numbers are first guesses.
+
+Built on top of the plan: rope also comes from twisting 2 coconut husks; coconut shell halves hold a little water; a plastic bottle (20% risk) or a shell (10%) can boil water on the embers once that is worked out, and stone boiling works in any container; the rain catcher is built on a hex (2 branches + 4 palm leaves or the sheet) and fills in rain; food now spoils in the hands and in storage too, not only on the ground.
 
 The goal is a **minimum**: enough to survive on the island for a long time, not a long crafting chain. *Cast Away* is the yardstick: Chuck lived four years on coconuts, crabs, fish, rainwater, a friction fire, a cave, a few sharp edges and rope.
 

@@ -1,79 +1,317 @@
 {
 	"_about": "Castaway technologies (docs/design/discoveries.md). start: the state at the start (unknown, idea, theory). opens_when: alternatives, each a list of conditions that must all hold, moving it to theory. actions: the actions it unlocks. make: a recipe for the Make tab.",
 	"fire": {
-		"name": "Fire", "topic": "fire", "start": "theory", "actions": ["build_fireplace", "light_fire"],
+		"name": "Fire",
+		"topic": "fire",
+		"start": "theory",
+		"actions": [
+			"build_fireplace",
+			"light_fire"
+		],
 		"idea": "Warmth, light, cooking and safe water.",
 		"how": "Build a ring of stones, then rub a hard stick against softer wood until the dust smoulders; feed the ember with tinder and branches.",
 		"reality": "Friction fire is one of the oldest ways to make fire. Rubbing wood on wood heats the dust to several hundred degrees until it smoulders into an ember, which tinder and breath turn into flame."
 	},
 	"lean_to": {
-		"name": "Lean-to", "topic": "shelter", "start": "theory", "actions": ["build_lean_to"],
+		"name": "Lean-to",
+		"topic": "shelter",
+		"start": "theory",
+		"actions": [
+			"build_lean_to"
+		],
 		"idea": "A roof against rain and sun.",
 		"how": "A log as a ridgepole against a tree or a cliff, branches leaned on it, palm leaves or a metal sheet on top.",
 		"reality": "The lean-to is the first shelter most survival schools teach. With its open side to a fire, the slanted roof reflects the heat back onto the sleeper."
 	},
 	"spear": {
-		"name": "Spear", "topic": "food", "start": "theory",
+		"name": "Spear",
+		"topic": "food",
+		"start": "theory",
 		"idea": "A long sharp stick to catch fish in the shallows.",
 		"how": "Carve a point onto a straight branch with a sharp edge. Fishing blunts it; sharpen it again.",
 		"reality": "Wooden spears are among the oldest known weapons: the ones found at Schöningen in Germany are hundreds of thousands of years old.",
-		"make": { "action": "make_spear", "uses": { "branches": 1 }, "tools": ["blade"], "gives": { "spear": 1 } }
+		"make": {
+			"action": "make_spear",
+			"uses": {
+				"branches": 1
+			},
+			"tools": [
+				"blade"
+			],
+			"gives": {
+				"spear": 1
+			}
+		}
 	},
 	"sharp_edge": {
-		"name": "Sharp edge", "topic": "tools", "start": "unknown", "actions": ["knap_stone", "break_shard"],
-		"opens_when": [["hold:stones"], ["hold:aluminium_sheet"]],
+		"name": "Sharp edge",
+		"topic": "tools",
+		"start": "unknown",
+		"actions": [
+			"knap_stone",
+			"break_shard"
+		],
+		"opens_when": [
+			[
+				"hold:stones"
+			],
+			[
+				"hold:aluminium_sheet"
+			]
+		],
 		"idea": "Something that cuts.",
 		"how": "Strike one stone with another until a sharp flake comes off. Or bend a corner of the aluminium sheet back and forth until a shard breaks off.",
 		"reality": "The oldest known stone tools, found at Lomekwi in Kenya, are about 3.3 million years old: older than our own species."
 	},
 	"stone_axe": {
-		"name": "Stone axe", "topic": "tools", "start": "idea",
-		"opens_when": [["hold:sharp_stone"]],
+		"name": "Stone axe",
+		"topic": "tools",
+		"start": "idea",
+		"opens_when": [
+			[
+				"hold:sharp_stone"
+			]
+		],
 		"idea": "A tool to chop trees and split logs.",
 		"how": "Lash a sharp stone into a split branch with rope or cloth strips. Chopping dulls it and loosens the handle: sharpen it on a stone, and fit a new handle when it breaks.",
 		"reality": "Stone axe heads hafted onto handles go back at least 45,000 years, in Australia. A stone axe fells a tree, but it takes several times longer than a steel one.",
-		"make": { "action": "make_axe", "uses": { "sharp_stone": 1, "branches": 1 }, "lashing": true, "gives": { "stone_axe": 1 } }
+		"make": {
+			"action": "make_axe",
+			"uses": {
+				"sharp_stone": 1,
+				"branches": 1
+			},
+			"lashing": true,
+			"gives": {
+				"stone_axe": 1
+			}
+		}
 	},
 	"bundle_bag": {
-		"name": "Bundle bag", "topic": "clothing", "start": "idea", "actions": ["tie_bag"],
-		"opens_when": [["hold:clothes"]],
+		"name": "Bundle bag",
+		"topic": "clothing",
+		"start": "idea",
+		"actions": [
+			"tie_bag"
+		],
+		"opens_when": [
+			[
+				"hold:clothes"
+			]
+		],
 		"idea": "Something to carry things in, with the hands free.",
 		"how": "Knot a piece of clothing into a bundle and sling it over the shoulder. It holds a few small things.",
 		"reality": "A cloth tied into a bundle, like the Japanese furoshiki or the hobo's bindle, has carried belongings for centuries."
 	},
 	"cloth_strips": {
-		"name": "Cloth strips", "topic": "clothing", "start": "unknown", "actions": ["tear_strips"],
-		"opens_when": [["hold:clothes"]],
+		"name": "Cloth strips",
+		"topic": "clothing",
+		"start": "unknown",
+		"actions": [
+			"tear_strips"
+		],
+		"opens_when": [
+			[
+				"hold:clothes"
+			]
+		],
 		"idea": "Clothes are worth more torn up.",
 		"how": "Tear clothes into strips: bandages, ties for a splint, wraps for the feet.",
 		"reality": "Torn cloth has bandaged wounds for as long as there has been cloth: a clean dressing keeps dirt out and helps stop bleeding."
 	},
 	"foot_wraps": {
-		"name": "Foot wraps", "topic": "clothing", "start": "unknown", "actions": ["make_wraps"],
-		"opens_when": [["hold:cloth_strips", "feet_worn"]],
+		"name": "Foot wraps",
+		"topic": "clothing",
+		"start": "unknown",
+		"actions": [
+			"make_wraps"
+		],
+		"opens_when": [
+			[
+				"hold:cloth_strips",
+				"feet_worn"
+			]
+		],
 		"idea": "Something to protect bare feet.",
 		"how": "Wrap three cloth strips around the feet. Quick to make, quick to wear out.",
 		"reality": "Foot wraps were worn instead of socks in many armies well into the 20th century."
 	},
 	"palm_sandals": {
-		"name": "Palm sandals", "topic": "clothing", "start": "unknown", "actions": ["weave_sandals"],
-		"opens_when": [["hold:leaves", "feet_worn"]],
+		"name": "Palm sandals",
+		"topic": "clothing",
+		"start": "unknown",
+		"actions": [
+			"weave_sandals"
+		],
+		"opens_when": [
+			[
+				"hold:leaves",
+				"feet_worn"
+			]
+		],
 		"idea": "Shoes from what the island gives.",
 		"how": "Weave four palm leaves into soles with straps. They last a few days.",
 		"reality": "Sandals woven from plant fibre are among the oldest known footwear: those found in Fort Rock Cave in Oregon are around 10,000 years old."
 	},
 	"opening_coconuts": {
-		"name": "Opening coconuts", "topic": "food", "start": "unknown", "actions": ["open_coconut"],
-		"opens_when": [["hold:coconut"]],
+		"name": "Opening coconuts",
+		"topic": "food",
+		"start": "unknown",
+		"actions": [
+			"open_coconut"
+		],
+		"opens_when": [
+			[
+				"hold:coconut"
+			]
+		],
 		"idea": "Water and food in a hard shell.",
 		"how": "Strip the husk and crack the nut on a stone. Drink the water first; the white meat is food, the shell halves and the husk are useful too.",
 		"reality": "A green coconut can hold half a litre of water or more, clean inside its shell. Islanders open coconuts by striking them on a stone or husking them on a sharpened stake."
 	},
 	"climbing_loop": {
-		"name": "Climbing loop", "topic": "food", "start": "unknown", "actions": ["climb_palm"],
-		"opens_when": [["hold:rope", "near:palm"]],
+		"name": "Climbing loop",
+		"topic": "food",
+		"start": "unknown",
+		"actions": [
+			"climb_palm"
+		],
+		"opens_when": [
+			[
+				"hold:rope",
+				"near:palm"
+			]
+		],
 		"idea": "A way up a palm trunk.",
 		"how": "Tie a loop of rope between the feet and grip the trunk with it, climbing like a caterpillar. Bring down several coconuts at once.",
 		"reality": "Coconut climbers across the tropics tie a loop of rope or cloth between their feet to grip the trunk, and can climb a tall palm in under a minute."
+	},
+	"cordage": {
+		"name": "Cordage",
+		"topic": "tools",
+		"start": "unknown",
+		"actions": [
+			"twist_rope"
+		],
+		"opens_when": [
+			[
+				"hold:husk"
+			]
+		],
+		"idea": "Rope from plants.",
+		"how": "Tease the coconut husk into fibres and twist two strands against each other into cord. Two husks make a piece of rope.",
+		"reality": "Coconut fibre rope, called coir, is still made today: it is tough and doesn't rot in salt water, which made it a favourite for ships' ropes and fishing nets."
+	},
+	"shell_bowl": {
+		"name": "Coconut shell bowl",
+		"topic": "water",
+		"start": "unknown",
+		"opens_when": [
+			[
+				"hold:coconut_shell"
+			]
+		],
+		"idea": "Something to hold water.",
+		"how": "Half a coconut shell holds a little water: fill it at the spring or under a rain catcher.",
+		"reality": "Coconut shell bowls, cups and ladles are used all over the tropics, and the shells make some of the best charcoal."
+	},
+	"fire_containers": {
+		"name": "Boiling without a pot",
+		"topic": "water",
+		"start": "unknown",
+		"opens_when": [
+			[
+				"hold:water_bottle",
+				"near_fire"
+			],
+			[
+				"hold:coconut_shell",
+				"near_fire"
+			]
+		],
+		"idea": "Making water safe without a metal pot.",
+		"how": "A plastic bottle or a coconut shell full of water can go on the embers, not in the flames: the water keeps it from burning. Sometimes it melts or cracks anyway.",
+		"reality": "Water boils at 100 °C, while plastic melts and a shell burns only higher, so as long as water fills the container and the flames don't touch the dry part, it survives."
+	},
+	"stone_boiling": {
+		"name": "Stone boiling",
+		"topic": "water",
+		"start": "unknown",
+		"actions": [
+			"stone_boil"
+		],
+		"opens_when": [
+			[
+				"hold:stones",
+				"hold_water",
+				"near_fire"
+			]
+		],
+		"idea": "Boiling water in anything.",
+		"how": "Heat three stones in the fire and drop them into the water: it boils in any container. Avoid stones from rivers or the sea, which can crack.",
+		"reality": "People boiled food and water with hot stones in bark, hide and wooden containers for thousands of years before pottery, and some peoples still did in recent centuries."
+	},
+	"rain_catcher": {
+		"name": "Rain catcher",
+		"topic": "water",
+		"start": "unknown",
+		"actions": [
+			"build_rain_catcher",
+			"drink_rain",
+			"fill_rain"
+		],
+		"opens_when": [
+			[
+				"raining",
+				"hold:container"
+			],
+			[
+				"raining",
+				"hold:aluminium_sheet"
+			]
+		],
+		"idea": "Catching the rain to drink.",
+		"how": "Prop palm leaves or the aluminium sheet on two branches so the rain runs into a hollow. Fill containers from it, or drink. Rainwater is safe.",
+		"reality": "Rain is among the cleanest natural water; on many small islands people still live mostly on rainwater caught from roofs."
+	},
+	"basket": {
+		"name": "Basket",
+		"topic": "clothing",
+		"start": "unknown",
+		"opens_when": [
+			[
+				"hold:leaves",
+				"knows:bundle_bag"
+			]
+		],
+		"idea": "A bigger carrier.",
+		"how": "Weave six palm leaves into a basket with a rope strap over the shoulder. It holds more than a bundle, bottles and fish too.",
+		"make": {
+			"action": "make_basket",
+			"uses": {
+				"leaves": 6
+			},
+			"lashing": true,
+			"gives": {
+				"basket": 1
+			}
+		},
+		"reality": "Basket weaving is older than pottery: imprints of woven fibres in clay are around 27,000 years old."
+	},
+	"smoking": {
+		"name": "Smoking fish",
+		"topic": "food",
+		"start": "unknown",
+		"actions": [
+			"smoke_fish"
+		],
+		"opens_when": [
+			[
+				"hold:raw_fish"
+			]
+		],
+		"idea": "Keeping fish from going bad.",
+		"how": "Hang fish on a rack of branches in the smoke of a low fire for a few hours. Smoked fish keeps for days instead of one.",
+		"reality": "Smoke dries fish and its compounds slow bacteria down: smoking is one of the oldest ways of keeping food, used wherever people fished."
 	}
 }
