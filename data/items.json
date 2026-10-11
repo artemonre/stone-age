@@ -23,12 +23,16 @@
 	"husk": { "name": "Coconut husk", "icon": "husk", "size": "small", "stack": 6, "wets": true },
 	"spear": { "name": "Spear", "icon": "spear", "size": "medium" },
 
-	"clothes": { "name": "Clothes", "icon": "clothes", "size": "medium", "stack": 6, "wets": true, "bandage": true },
-	"blanket": { "name": "Blanket", "icon": "blanket", "size": "medium", "stack": 3, "wets": true, "warmth": 15 },
+	"clothes": { "name": "Clothes", "icon": "clothes", "size": "medium", "stack": 6, "wets": true, "tears_to": 4, "ties_to": "bundle_bag" },
+	"blanket": { "name": "Blanket", "icon": "blanket", "size": "medium", "stack": 3, "wets": true, "warmth": 15, "tears_to": 6 },
+	"cloth_strips": { "name": "Cloth strips", "icon": "strips", "size": "tiny", "stack": 20, "wets": true },
+	"bundle_bag": { "name": "Bundle bag", "icon": "bundle", "size": "medium", "wets": true, "wear": "shoulder", "bag_slots": 4, "bag_holds": ["tiny", "small"], "unties_to": "clothes" },
+	"foot_wraps": { "name": "Foot wraps", "icon": "wraps", "size": "small", "wets": true, "wear": "feet", "lasts_steps": 300 },
+	"palm_sandals": { "name": "Palm sandals", "icon": "sandals", "size": "small", "wets": true, "wear": "feet", "lasts_steps": 600 },
 	"life_vest": { "name": "Life vest", "icon": "vest", "size": "medium", "stack": 2, "wear": "layer" },
-	"shirt": { "name": "Shirt", "icon": "shirt", "size": "medium", "wear": "body", "wets": true },
+	"shirt": { "name": "Shirt", "icon": "shirt", "size": "medium", "wear": "body", "wets": true, "tears_to": 4 },
 	"jeans": { "name": "Jeans", "icon": "jeans", "size": "medium", "wear": "legs", "pockets": 3, "wets": true },
-	"sneakers": { "name": "Sneakers", "icon": "sneakers", "size": "medium", "wear": "feet" },
+	"sneakers": { "name": "Sneakers", "icon": "sneakers", "size": "medium", "wear": "feet", "lasts_steps": 2500 },
 	"watch": { "name": "Watch", "icon": "watch", "size": "tiny", "wear": "wrist" },
 	"glasses": { "name": "Glasses", "icon": "glasses", "size": "tiny", "wear": "head" },
 	"phone": { "name": "Phone", "icon": "phone", "size": "tiny", "battery_per_day": 50 },
@@ -36,6 +40,6 @@
 	"aluminium_sheet": { "name": "Aluminium sheet", "icon": "sheet", "size": "large", "debris": true },
 	"cable": { "name": "Cable", "icon": "cable", "size": "tiny", "stack": 4, "debris": true, "rope": true },
 	"seat_belt": { "name": "Seat belt", "icon": "belt", "size": "tiny", "stack": 4, "debris": true, "rope": true },
-	"first_aid_kit": { "name": "First-aid kit", "icon": "kit", "size": "small", "bandage": true },
+	"first_aid_kit": { "name": "First-aid kit", "icon": "kit", "size": "small" },
 	"suitcase": { "name": "Suitcase", "icon": "suitcase", "size": "drag", "storage": 12 }
 }

@@ -80,6 +80,8 @@ func stack_name(s: Dictionary) -> String:
 		text += " (%s)" % state
 	if data.has("uses"):
 		text += " (%d uses)" % int(data.uses)
+	if def.has("lasts_steps"):
+		text += " (%d%%)" % ceili(100.0 * (1.0 - float(data.get("used", 0.0)) / float(def.lasts_steps)))
 	if data.has("battery"):
 		text += " (%s)" % phone_state(s)
 	return text

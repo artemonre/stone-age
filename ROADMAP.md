@@ -92,8 +92,8 @@ Agreed in discussion: [design](docs/design/discoveries.md).
 - [x] Palm trees on the coast: palm leaves, coconuts (rarely fallen, or climbed with a rope loop), palm logs
 - [x] Food: coconuts (opened on a stone: water, meat, shell halves, husk), crabs and shellfish gathered on the shore (they run out and come back), spear fishing (practice helps), cooking a whole batch at once. Live animals stay in M4
 - [ ] Smoking and drying fish
-- [ ] Clothes: torn into cloth strips (bandages, splint ties, foot wraps, lashing) or tied into a bundle bag worn on the shoulder
-- [ ] Feet: sneakers wear out; barefoot risks cuts; palm sandals and foot wraps
+- [x] Clothes: torn into cloth strips (bandages, splint ties, foot wraps, lashing) or tied into a bundle bag worn on the shoulder
+- [x] Feet: sneakers wear out; barefoot risks cuts; palm sandals and foot wraps
 - [ ] Carriers: bundle bag, then a palm-leaf basket ([design](docs/design/inventory.md))
 - [ ] Other containers on the fire: plastic bottle over embers, bamboo, coconut shell, stone boiling ([design](docs/design/water.md))
 - [ ] Tools: sharp edge (stone or aluminium), stone axe; chopping and splitting need an axe. Wear only from heavy work, head and handle wear separately, dull means slower, not broken

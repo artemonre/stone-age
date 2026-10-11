@@ -44,6 +44,10 @@
 	"drink_item": { "label": "Drink", "doing": "Drinking", "icon": "drink", "minutes": 5, "target": "item" },
 	"open_coconut": { "label": "Open", "doing": "Opening a coconut", "icon": "stones", "bubble": "coconut", "minutes": 15, "target": "item", "costs": { "rest": 2 } },
 	"make_spear": { "label": "Make a spear", "doing": "Sharpening a spear", "icon": "spear", "bubble": "spear", "minutes": 30, "target": "item", "costs": { "rest": 3 } },
+	"tear_strips": { "label": "Tear into strips", "doing": "Tearing cloth", "icon": "strips", "minutes": 10, "target": "item" },
+	"tie_bag": { "label": "Tie into a bag", "doing": "Tying a bag", "icon": "bundle", "minutes": 5, "target": "item" },
+	"make_wraps": { "label": "Wrap your feet", "doing": "Wrapping your feet", "icon": "wraps", "minutes": 10, "target": "item" },
+	"weave_sandals": { "label": "Weave sandals", "doing": "Weaving sandals", "icon": "sandals", "bubble": "sandals", "minutes": 40, "target": "item", "costs": { "rest": 2 } },
 	"focus_sunlight": { "label": "Focus sunlight", "doing": "Focusing sunlight", "icon": "glasses", "bubble": "fire", "minutes": 15, "target": "item", "costs": { "rest": 2 } },
 
 	"observe": { "label": "Observe", "doing": "Observing", "icon": "look", "minutes": 5, "target": "any", "from_afar": true, "special": "observe" },

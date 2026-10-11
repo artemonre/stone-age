@@ -8,9 +8,9 @@ signal closed
 ## A timed item action (eating, drinking...) for the character to perform.
 signal task_requested(task: Dictionary)
 
-const WEAR_LEFT := ["head", "body", "layer"]
+const WEAR_LEFT := ["head", "body", "layer", "shoulder"]
 const WEAR_RIGHT := ["wrist", "legs", "feet"]
-const WEAR_NAMES := {head = "Head", body = "Body", layer = "Over body", legs = "Legs", feet = "Feet", wrist = "Wrist"}
+const WEAR_NAMES := {head = "Head", body = "Body", layer = "Over body", legs = "Legs", feet = "Feet", wrist = "Wrist", shoulder = "Shoulder"}
 const ROW_NAMES := {hands = "Hands", pockets = "Pockets", bag = "Bag", dragged = "Dragged"}
 const REBUILD_EVERY := 0.25
 const DEBUG_CONDITIONS := ["wound", "deep_wound", "infection", "fracture_arm", "fracture_leg", "stomach", "poisoned"]

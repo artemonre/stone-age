@@ -227,6 +227,7 @@ func _finish() -> void:
 	if task.kind == "walk":
 		cell = task.to
 		position = _world.cell_to_position(cell)
+		_world.rules.on_step(self, cell)
 	else:
 		_world.rules.finish(self, task)
 	if _queue.is_empty():

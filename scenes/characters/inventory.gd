@@ -12,7 +12,7 @@ extends RefCounted
 signal changed
 
 const ROWS := ["hands", "pockets", "bag", "dragged"]
-const WEAR_SLOTS := ["head", "body", "layer", "legs", "feet", "wrist"]
+const WEAR_SLOTS := ["head", "body", "layer", "legs", "feet", "wrist", "shoulder"]
 ## Fills the second hand while the first holds a large item or an armful.
 const BOTH_HANDS := "both_hands"
 
@@ -119,12 +119,12 @@ func add(item: Dictionary) -> Dictionary:
 			slots.hands[1] = BOTH_HANDS
 			left.count -= 1
 	elif size == "tiny":
-		left = _fill(left, ["pockets", "hands", "bag"])
+		left = _fill(left, ["pockets", "hands"] + _bag_for(size))
 	else:
 		left = _to_hands(left)
 		if size == "small":
 			left = _one_per_slot(left, "pockets")
-		left = _fill(left, ["bag"])
+		left = _fill(left, _bag_for(size))
 	changed.emit()
 	return left
 
@@ -136,11 +136,11 @@ func stash(item: Dictionary) -> Dictionary:
 		return item
 	var left := item.duplicate(true)
 	if size == "tiny":
-		left = _fill(left, ["pockets", "bag"])
+		left = _fill(left, ["pockets"] + _bag_for(size))
 	else:
 		if size == "small":
 			left = _one_per_slot(left, "pockets")
-		left = _fill(left, ["bag"])
+		left = _fill(left, _bag_for(size))
 	changed.emit()
 	return left
 
@@ -275,6 +275,8 @@ func wear(item: Dictionary) -> Array:
 	worn[slot] = item
 	if slot == "legs":
 		displaced.append_array(_resize_pockets())
+	elif slot == "shoulder":
+		displaced.append_array(_resize_row("bag", "shoulder", "bag_slots"))
 	changed.emit()
 	return displaced
 
@@ -286,9 +288,14 @@ func take_off(slot: String) -> Array:
 		return []
 	worn.erase(slot)
 	var displaced := []
+	var emptied := []
 	if slot == "legs":
-		# What was in the pockets goes to the hands if it can, else to the ground.
-		for s: Dictionary in _resize_pockets():
+		emptied = _resize_pockets()
+	elif slot == "shoulder":
+		emptied = _resize_row("bag", "shoulder", "bag_slots")
+	if not emptied.is_empty():
+		# What was in the pockets or the bag goes to the hands if it can, else to the ground.
+		for s: Dictionary in emptied:
 			var rest := add(s)
 			if rest.count > 0:
 				displaced.append(rest)
@@ -399,10 +406,24 @@ func _clear_hand(i: int) -> Array:
 	return [left] if left.count > 0 else []
 
 
+## The bag row, if the bag worn takes things of this size (a bundle: only tiny and small).
+func _bag_for(size: String) -> Array:
+	var bag = worn.get("shoulder")
+	if bag == null or size not in Data.item(bag.id).get("bag_holds", []):
+		return []
+	return ["bag"]
+
+
 func _resize_pockets() -> Array:
-	var legs = worn.get("legs")
-	var n := int(Data.item(legs.id).get("pockets", 0)) if legs != null else 0
-	var list: Array = slots.pockets
+	return _resize_row("pockets", "legs", "pockets")
+
+
+## Makes a row as long as the worn item gives (jeans: pockets, a bag: its slots); returns
+## what no longer fits.
+func _resize_row(row: String, slot: String, key: String) -> Array:
+	var item = worn.get(slot)
+	var n := int(Data.item(item.id).get(key, 0)) if item != null else 0
+	var list: Array = slots[row]
 	var displaced := []
 	while list.size() > n:
 		var s = list.pop_back()

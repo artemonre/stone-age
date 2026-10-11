@@ -19,6 +19,14 @@ const LEAN_TO_LEAVES := 8
 const REPAIR_ITEMS := 2
 ## Condition a repair restores, in percent.
 const REPAIR_AMOUNT := 30.0
+## Footwear wears out with walking: a step on rock counts double, wet footwear wears faster.
+## Barefoot, a step can cut the foot (chance per step, by ground).
+const ROCKY_WEAR := 2.0
+const WET_WEAR := 1.5
+const BAREFOOT_CUT := {stone = 0.01, sand = 0.003}
+const BAREFOOT_CUT_ELSEWHERE := 0.001
+const WRAP_STRIPS := 3
+const SANDAL_LEAVES := 4
 ## Coconuts brought down by one climb.
 const CLIMB_COCONUTS := 3
 ## Spear fishing: the chance to catch a fish grows with every miss.
@@ -155,13 +163,13 @@ func missing(ch: Character, id: String, cell: Vector2i) -> String:
 			if not _has(ch, cell, has_water):
 				return "needs water"
 		"bandage":
-			if _available(ch, cell, "clothes") < 1 and _available(ch, cell, "first_aid_kit") < 1:
-				return "needs cloth"
+			if not _has_dressing(ch, cell):
+				return "needs a cloth strip or the first-aid kit"
 		"splint":
 			if _available(ch, cell, "branches") < 1:
 				return "needs a branch"
-			if _available(ch, cell, "clothes") < 1 and _available(ch, cell, "first_aid_kit") < 1:
-				return "needs cloth"
+			if not _has_dressing(ch, cell):
+				return "needs a cloth strip or the first-aid kit"
 		"drag_suitcase":
 			if ch.inventory.is_dragging():
 				return "already dragging"
@@ -273,6 +281,31 @@ func finish(ch: Character, task: Dictionary) -> void:
 			_spear_fish(ch, task.target)
 		"open_coconut":
 			_open_coconut(ch, task.stack)
+		"tear_strips":
+			if ch.owns(task.stack):
+				var n := int(Data.item(task.stack.id).tears_to)
+				ch.use_one(task.stack)
+				_give(ch, Data.stack("cloth_strips", n))
+				world.message.emit("Torn into %d strips: bandages, ties, wraps." % n)
+		"tie_bag":
+			if ch.owns(task.stack):
+				ch.use_one(task.stack)
+				var bag := Data.stack(Data.item(task.stack.id).ties_to)
+				if ch.inventory.worn.get("shoulder") == null:
+					world.drop_all(ch.cell, ch.inventory.wear(bag))
+					world.message.emit("Knotted into a bundle and slung over the shoulder. Your hands are free.")
+				else:
+					_give(ch, bag)
+		"make_wraps":
+			if ch.owns(task.stack) and int(task.stack.count) >= WRAP_STRIPS:
+				task.stack.count -= WRAP_STRIPS - 1
+				ch.use_one(task.stack)
+				_put_on_feet(ch, Data.stack("foot_wraps"))
+		"weave_sandals":
+			if ch.owns(task.stack) and int(task.stack.count) >= SANDAL_LEAVES:
+				task.stack.count -= SANDAL_LEAVES - 1
+				ch.use_one(task.stack)
+				_put_on_feet(ch, Data.stack("palm_sandals"))
 		"make_spear":
 			if ch.owns(task.stack) and _has_edge(ch):
 				ch.use_one(task.stack)
@@ -390,6 +423,16 @@ func item_actions(ch: Character, sel: Dictionary) -> Array:
 				result.append(_option("open_coconut", "Open", "stones", _has_edge(ch), "needs a stone"))
 			if s.id == "branches":
 				result.append(_option("make_spear", "Make a spear", "spear", _has_edge(ch), "needs a stone"))
+			if def.has("tears_to"):
+				result.append(_option("tear_strips", "Tear into strips", "strips"))
+			if def.has("ties_to"):
+				result.append(_option("tie_bag", "Tie into a bag", "bundle"))
+			if def.has("unties_to"):
+				result.append(_option("untie", "Untie", def.unties_to))
+			if s.id == "cloth_strips":
+				result.append(_option("make_wraps", "Wrap your feet", "wraps", int(s.count) >= WRAP_STRIPS, "needs %d strips" % WRAP_STRIPS))
+			if s.id == "leaves":
+				result.append(_option("weave_sandals", "Weave sandals", "sandals", int(s.count) >= SANDAL_LEAVES, "needs %d leaves" % SANDAL_LEAVES))
 			if s.id == "glasses" and _sun_fire_possible(ch):
 				result.append(_option("focus_sunlight", "Focus sunlight", "glasses"))
 			if s.data.has("battery"):
@@ -451,8 +494,11 @@ func item_action(ch: Character, id: String, sel: Dictionary) -> Dictionary:
 		var entry := ch.inventory.find(func(s: Dictionary) -> bool: return is_same(s, stack))
 		sel = {where = "carried", row = entry.row, index = entry.index, stack = stack, cell = sel.cell}
 	match id:
-		"eat", "drink_item", "focus_sunlight", "open_coconut", "make_spear":
+		"eat", "drink_item", "focus_sunlight", "open_coconut", "make_spear", "tear_strips", "tie_bag", "make_wraps", "weave_sandals":
 			return make_item_task(id, sel.stack, ch.cell)
+		"untie":
+			var s := ch.inventory.remove_at(sel.row, sel.index)
+			_give(ch, Data.stack(Data.item(s.id).unties_to, 1, {wet = s.data.wet} if s.data.has("wet") else {}))
 		"drop":
 			world.drop(ch.cell, ch.inventory.remove_at(sel.row, sel.index))
 		"phone_off":
@@ -643,6 +689,40 @@ func _drink_item(ch: Character, stack: Dictionary) -> void:
 	_empty_one(ch, stack)
 
 
+## New footwear goes straight on if the feet are bare, else into the hands.
+func _put_on_feet(ch: Character, item: Dictionary) -> void:
+	var name: String = Data.item(item.id).name.to_lower()
+	if ch.inventory.worn.get("feet") == null:
+		ch.inventory.wear(item)
+		world.message.emit("You put on the %s." % name)
+	else:
+		_give(ch, item)
+		world.message.emit("%s made." % Data.item(item.id).name)
+
+
+## Each step wears footwear out; a bare foot can be cut.
+func on_step(ch: Character, cell: Vector2i) -> void:
+	var feet = ch.inventory.worn.get("feet")
+	var terrain := world.terrain_at(cell)
+	var obj := world.object_at(cell)
+	var rocky := terrain == "stone" or (obj != null and obj.type == "rock")
+	if feet == null:
+		var chance: float = BAREFOOT_CUT.get(terrain, BAREFOOT_CUT_ELSEWHERE) * (2.0 if rocky and terrain != "stone" else 1.0)
+		if _rng.randf() < chance:
+			ch.body.add_condition("wound", ["left leg", "right leg"][_rng.randi() % 2])
+			world.message.emit("Ouch! You stepped on something sharp.")
+		return
+	var lasts := float(Data.item(feet.id).get("lasts_steps", 0.0))
+	if lasts <= 0.0:
+		return
+	var wear := (ROCKY_WEAR if rocky else 1.0) * (WET_WEAR if Data.wetness(feet) > 0 else 1.0)
+	feet.data.used = float(feet.data.get("used", 0.0)) + wear
+	if feet.data.used >= lasts:
+		ch.inventory.worn.erase("feet")
+		world.message.emit("Your %s fell apart. You're barefoot now." % Data.item(feet.id).name.to_lower())
+	ch.inventory.changed.emit()
+
+
 ## A stone to crack things open or rub a point onto a stick (later: any sharp edge).
 func _has_edge(ch: Character) -> bool:
 	return _available(ch, ch.cell, "stones") > 0 or _available(ch, ch.cell, "aluminium_sheet") > 0
@@ -726,7 +806,11 @@ func _splint(ch: Character, cell: Vector2i) -> void:
 	world.message.emit("Splinted.")
 
 
-## Uses a bandage from the first-aid kit, or a piece of clothing; false if there is neither.
+func _has_dressing(ch: Character, cell: Vector2i) -> bool:
+	return _available(ch, cell, "cloth_strips") > 0 or _available(ch, cell, "first_aid_kit") > 0
+
+
+## Uses a bandage from the first-aid kit, or a cloth strip; false if there is neither.
 func _use_dressing(ch: Character, cell: Vector2i) -> bool:
 	if _available(ch, cell, "first_aid_kit") > 0:
 		_equip(ch, cell, func(s: Dictionary) -> bool: return s.id == "first_aid_kit")
@@ -737,7 +821,7 @@ func _use_dressing(ch: Character, cell: Vector2i) -> bool:
 				ch.inventory.remove_at(kit.row, kit.index)
 			ch.inventory.changed.emit()
 		return true
-	return _consume(ch, cell, "clothes", 1)
+	return _consume(ch, cell, "cloth_strips", 1)
 
 
 func _light_fire(ch: Character, cell: Vector2i) -> void:
