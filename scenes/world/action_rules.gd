@@ -19,6 +19,12 @@ const LEAN_TO_LEAVES := 8
 const REPAIR_ITEMS := 2
 ## Condition a repair restores, in percent.
 const REPAIR_AMOUNT := 30.0
+## Coconuts brought down by one climb.
+const CLIMB_COCONUTS := 3
+## Spear fishing: the chance to catch a fish grows with every miss.
+const FISH_BASE_CHANCE := 0.3
+const FISH_PRACTICE_BONUS := 0.05
+const FISH_MAX_CHANCE := 0.7
 
 var world: World
 
@@ -37,6 +43,11 @@ static func is_dry(s: Dictionary) -> bool:
 ## A burning fire takes damp wood too, not soaked.
 static func is_burnable(s: Dictionary) -> bool:
 	return Data.wetness(s) <= 1
+
+
+## Rope, or something that does the job (the crash cable, a seat belt).
+static func is_rope(s: Dictionary) -> bool:
+	return Data.item(s.id).get("rope", false)
 
 
 static func is_container(s: Dictionary) -> bool:
@@ -81,6 +92,8 @@ func cell_actions(cell: Vector2i) -> Array[String]:
 			ok = obj != null and obj.type == "fireplace" and obj.fuel <= 0.0
 		elif target == "any":
 			ok = world.terrain_at(cell) != ""
+		elif target.begins_with("resource:"):
+			ok = world.resource_max(cell, target.substr(9)) > 0
 		if ok:
 			result.append(id)
 	return result
@@ -152,6 +165,20 @@ func missing(ch: Character, id: String, cell: Vector2i) -> String:
 		"drag_suitcase":
 			if ch.inventory.is_dragging():
 				return "already dragging"
+		"climb_palm":
+			if not _has(ch, cell, is_rope):
+				return "needs rope (a cable or a seat belt)"
+			var palm := world.object_at(cell)
+			if palm and palm.coconuts <= 0:
+				return "no coconuts up there"
+		"catch_crabs", "gather_shellfish":
+			if world.resource_left(cell, Data.action(id).resource) <= 0:
+				return "none left here for now"
+		"spear_fish":
+			if _available(ch, cell, "spear") < 1:
+				return "needs a spear"
+			if world.resource_left(cell, "fish") <= 0:
+				return "no fish here right now"
 		"build_lean_to":
 			if not world.has_shelter_support(cell):
 				return "needs a tree, or the foot of a cliff"
@@ -199,6 +226,8 @@ func start(ch: Character, task: Dictionary) -> void:
 			_equip(ch, cell, is_boilable)
 		"clean_wound":
 			_equip(ch, cell, has_water)
+		"spear_fish":
+			_equip(ch, cell, func(s: Dictionary) -> bool: return s.id == "spear")
 
 
 ## Called when a task's time is up: applies its effects.
@@ -221,6 +250,34 @@ func finish(ch: Character, task: Dictionary) -> void:
 	match task.get("special", id):
 		"observe":
 			world.observed.emit(world.describe(task.target), world.observe(task.target))
+		"chop_palm":
+			var palm := world.object_at(task.target)
+			var coconuts := palm.coconuts if palm else 0
+			world.remove_object(task.target)
+			world.drop(task.target, Data.stack("logs", 1))
+			world.drop(task.target, Data.stack("leaves", 6))
+			world.drop(task.target, Data.stack("coconut", coconuts))
+			world.message.emit("The palm is down: a log, leaves%s." % (" and its coconuts" if coconuts > 0 else ""))
+		"climb":
+			var palm := world.object_at(task.target)
+			var n := mini(CLIMB_COCONUTS, palm.coconuts) if palm else 0
+			if n > 0:
+				palm.coconuts -= n
+				world.drop(task.target, Data.stack("coconut", n))
+				world.message.emit("You climbed up with the rope around your feet. %d coconuts thud to the ground." % n)
+		"gather_food":
+			var n := world.take_resource(task.target, task.resource, int(task.take))
+			if n > 0:
+				_give(ch, Data.stack(task.item, n))
+		"spear_fish":
+			_spear_fish(ch, task.target)
+		"open_coconut":
+			_open_coconut(ch, task.stack)
+		"make_spear":
+			if ch.owns(task.stack) and _has_edge(ch):
+				ch.use_one(task.stack)
+				_give(ch, Data.stack("spear"))
+				world.message.emit("A sharpened stick: a spear for fishing.")
 		"chop":
 			world.remove_object(task.target)
 			world.drop(task.target, Data.stack("logs", 2))
@@ -295,9 +352,11 @@ func finish(ch: Character, task: Dictionary) -> void:
 			world.message.emit("Boiling doesn't take the salt out." if salty else "Boiled water: safe to drink.")
 			ch.inventory.changed.emit()
 		"cook":
+			# All raw food of one kind at hand cooks together.
 			var raw := _raw_food(ch, task.target)
-			if not raw.is_empty() and _consume(ch, task.target, raw, 1):
-				_give(ch, Data.stack(Data.item(raw).cooks_to))
+			var n := _available(ch, task.target, raw) if not raw.is_empty() else 0
+			if n > 0 and _consume(ch, task.target, raw, n):
+				_give(ch, Data.stack(Data.item(raw).cooks_to, n))
 		"clean_wound":
 			_clean_wound(ch)
 		"bandage":
@@ -327,6 +386,10 @@ func item_actions(ch: Character, sel: Dictionary) -> Array:
 				result.append(_option("drink_item", "Drink", "drink"))
 			if def.has("wear"):
 				result.append(_option("put_on", "Put on", def.icon))
+			if def.has("opens_to"):
+				result.append(_option("open_coconut", "Open", "stones", _has_edge(ch), "needs a stone"))
+			if s.id == "branches":
+				result.append(_option("make_spear", "Make a spear", "spear", _has_edge(ch), "needs a stone"))
 			if s.id == "glasses" and _sun_fire_possible(ch):
 				result.append(_option("focus_sunlight", "Focus sunlight", "glasses"))
 			if s.data.has("battery"):
@@ -354,6 +417,9 @@ func item_actions(ch: Character, sel: Dictionary) -> Array:
 				result.append(_option("drink_item", "Drink", "drink", reachable, "too far away"))
 			if def.has("wear"):
 				result.append(_option("put_on", "Put on", def.icon, reachable, "too far away"))
+			if def.has("opens_to"):
+				var can_open := reachable and _has_edge(ch)
+				result.append(_option("open_coconut", "Open", "stones", can_open, "too far away" if not reachable else "needs a stone"))
 			result.append(_option("take", "Take", "hand", reachable, "too far away"))
 			if int(s.count) >= 2:
 				var storage: Storage = sel.get("storage", world.storage_at(sel.cell))
@@ -385,7 +451,7 @@ func item_action(ch: Character, id: String, sel: Dictionary) -> Dictionary:
 		var entry := ch.inventory.find(func(s: Dictionary) -> bool: return is_same(s, stack))
 		sel = {where = "carried", row = entry.row, index = entry.index, stack = stack, cell = sel.cell}
 	match id:
-		"eat", "drink_item", "focus_sunlight":
+		"eat", "drink_item", "focus_sunlight", "open_coconut", "make_spear":
 			return make_item_task(id, sel.stack, ch.cell)
 		"drop":
 			world.drop(ch.cell, ch.inventory.remove_at(sel.row, sel.index))
@@ -523,7 +589,9 @@ func _injuries(ch: Character, chances: Dictionary) -> void:
 	for type: String in chances:
 		if _rng.randf() < float(chances[type]):
 			var c := ch.body.add_condition(type)
-			if type == "deep_wound":
+			if type in Body.FRACTURES:
+				world.message.emit("You fell! Your %s is broken." % c.location)
+			elif type == "deep_wound":
 				world.message.emit("A deep cut on your %s! You're bleeding." % c.location)
 			else:
 				world.message.emit("You cut your %s." % c.location)
@@ -573,6 +641,34 @@ func _drink_item(ch: Character, stack: Dictionary) -> void:
 		return
 	_drink(ch, stack.data.water, float(def.capacity))
 	_empty_one(ch, stack)
+
+
+## A stone to crack things open or rub a point onto a stick (later: any sharp edge).
+func _has_edge(ch: Character) -> bool:
+	return _available(ch, ch.cell, "stones") > 0 or _available(ch, ch.cell, "aluminium_sheet") > 0
+
+
+## Cracked on a stone: the water is drunk right away, the meat, shell halves and husk are kept.
+func _open_coconut(ch: Character, stack: Dictionary) -> void:
+	if not ch.owns(stack) or not _has_edge(ch):
+		return
+	var def := Data.item(stack.id)
+	ch.use_one(stack)
+	ch.body.restore({water = float(def.get("open_water", 0.0))})
+	for id: String in def.opens_to:
+		_give(ch, Data.stack(id, int(def.opens_to[id])))
+	world.message.emit("Cracked open. You drink the sweet coconut water.")
+
+
+func _spear_fish(ch: Character, cell: Vector2i) -> void:
+	var tries := int(ch.practice.get("fishing", 0))
+	var chance := minf(FISH_MAX_CHANCE, FISH_BASE_CHANCE + FISH_PRACTICE_BONUS * tries)
+	if _rng.randf() < chance and world.take_resource(cell, "fish", 1) > 0:
+		_give(ch, Data.stack("raw_fish"))
+		world.message.emit("Got one! A fish wriggles on the spear.")
+	else:
+		ch.practice["fishing"] = tries + 1
+		world.message.emit("The fish were quicker this time. It gets easier with practice.")
 
 
 func _clean_wound(ch: Character) -> void:

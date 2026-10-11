@@ -14,6 +14,9 @@ var durability := 100.0
 var roof := ""
 var bedding := ""
 var bedding_left := 0.0
+## A palm's coconuts up in the crown, and game minutes towards the next one ripening.
+var coconuts := 0
+var growth := 0.0
 
 var _elapsed := 0.0
 

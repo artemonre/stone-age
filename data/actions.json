@@ -1,6 +1,11 @@
 {
 	"gather_branches": { "label": "Gather branches", "doing": "Gathering branches", "icon": "hand", "bubble": "branches", "minutes": 30, "target": "object:tree", "gives": { "branches": 3 }, "costs": { "rest": 3 }, "injury": { "wound": 0.03 } },
-	"gather_leaves": { "label": "Gather leaves", "doing": "Gathering leaves", "icon": "hand", "bubble": "leaves", "minutes": 20, "target": "object:tree", "gives": { "leaves": 4 }, "costs": { "rest": 2 } },
+	"gather_leaves": { "label": "Gather leaves", "doing": "Gathering palm leaves", "icon": "hand", "bubble": "leaves", "minutes": 20, "target": "object:palm", "gives": { "leaves": 4 }, "costs": { "rest": 2 } },
+	"climb_palm": { "hard": true, "label": "Climb for coconuts", "doing": "Climbing the palm", "icon": "climb", "bubble": "coconut", "minutes": 30, "target": "object:palm", "costs": { "rest": 8 }, "injury": { "wound": 0.05, "fracture_leg": 0.01 }, "special": "climb" },
+	"chop_palm": { "hard": true, "label": "Chop down", "doing": "Chopping", "icon": "axe", "bubble": "chop", "minutes": 180, "target": "object:palm", "costs": { "rest": 20 }, "injury": { "wound": 0.1, "deep_wound": 0.02 }, "special": "chop_palm" },
+	"catch_crabs": { "label": "Catch crabs", "doing": "Catching crabs", "icon": "hand", "bubble": "crab", "minutes": 30, "target": "resource:crabs", "costs": { "rest": 3 }, "special": "gather_food", "resource": "crabs", "item": "raw_crab", "take": 2 },
+	"gather_shellfish": { "label": "Gather shellfish", "doing": "Gathering shellfish", "icon": "hand", "bubble": "shellfish", "minutes": 30, "target": "resource:shellfish", "costs": { "rest": 3 }, "injury": { "wound": 0.03 }, "special": "gather_food", "resource": "shellfish", "item": "raw_shellfish", "take": 3 },
+	"spear_fish": { "label": "Spear fish", "doing": "Fishing", "icon": "spear", "bubble": "fish", "minutes": 45, "target": "resource:fish", "costs": { "rest": 5 }, "special": "spear_fish" },
 	"chop_tree": { "hard": true, "label": "Chop down", "doing": "Chopping", "icon": "axe", "bubble": "chop", "minutes": 240, "target": "object:tree", "costs": { "rest": 25 }, "injury": { "wound": 0.1, "deep_wound": 0.02 }, "special": "chop" },
 	"gather_stones": { "label": "Gather stones", "doing": "Gathering stones", "icon": "hand", "bubble": "stones", "minutes": 30, "target": "object:rock", "gives": { "stones": 2 }, "costs": { "rest": 4 } },
 	"gather_stones_cliff": { "label": "Gather stones", "doing": "Gathering stones", "icon": "hand", "bubble": "stones", "minutes": 30, "target": "terrain:cliff", "gives": { "stones": 2 }, "costs": { "rest": 4 } },
@@ -37,6 +42,8 @@
 
 	"eat": { "label": "Eat", "doing": "Eating", "icon": "food", "minutes": 5, "target": "item" },
 	"drink_item": { "label": "Drink", "doing": "Drinking", "icon": "drink", "minutes": 5, "target": "item" },
+	"open_coconut": { "label": "Open", "doing": "Opening a coconut", "icon": "stones", "bubble": "coconut", "minutes": 15, "target": "item", "costs": { "rest": 2 } },
+	"make_spear": { "label": "Make a spear", "doing": "Sharpening a spear", "icon": "spear", "bubble": "spear", "minutes": 30, "target": "item", "costs": { "rest": 3 } },
 	"focus_sunlight": { "label": "Focus sunlight", "doing": "Focusing sunlight", "icon": "glasses", "bubble": "fire", "minutes": 15, "target": "item", "costs": { "rest": 2 } },
 
 	"observe": { "label": "Observe", "doing": "Observing", "icon": "look", "minutes": 5, "target": "any", "from_afar": true, "special": "observe" },

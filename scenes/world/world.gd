@@ -39,6 +39,8 @@ const SEE_THROUGH_WIDTH := 18.0
 ## anchor: the pixel in the texture that stands on the hex centre.
 const OBJECTS := {
 	"tree": {texture = preload("res://art/placeholder/tree.png"), anchor = Vector2(12, 30), blocks = true},
+	# A palm's trunk is thin: you can walk past it.
+	"palm": {texture = preload("res://art/placeholder/palm.png"), anchor = Vector2(13, 34)},
 	# Stones lying around are small: you can walk over them.
 	"rock": {texture = preload("res://art/placeholder/rock.png"), anchor = Vector2(6, 8)},
 	"crate": {texture = preload("res://art/placeholder/crate.png"), anchor = Vector2(6, 9), storage = {big = 1, items = 12}},
@@ -85,6 +87,25 @@ const RAIN_TO_DAMP := 30.0
 const RAIN_TO_SOAKED := 120.0
 const DRY_PER_LEVEL := {fire = 30.0, sun = 90.0, air = 180.0, shelter = 240.0}
 
+## Coconuts (docs/design/discoveries.md): a palm ripens one every PALM_GROW_DAYS up to
+## PALM_MAX in its crown. Now and then one falls: somewhere on the island, every
+## FALL_MIN_DAYS to FALL_MAX_DAYS.
+const PALM_MAX := 4
+const PALM_START := 3
+const PALM_GROW_DAYS := 3.0
+const FALL_MIN_DAYS := 2.0
+const FALL_MAX_DAYS := 4.0
+## How close a falling coconut is heard, in hexes.
+const FALL_HEARD := 5
+## Food on the shore: how much a hex holds at most and how many hours one more takes to
+## come back. Crabs live on the beach by the water, shellfish in the sea along rocky shores,
+## fish in the shallow water along any shore.
+const RESOURCES := {
+	crabs = {max = 3, regrow_hours = 12.0},
+	shellfish = {max = 3, regrow_hours = 24.0},
+	fish = {max = 2, regrow_hours = 12.0},
+}
+
 const SEA_COLOR := Color(0.165, 0.353, 0.627)
 const RAIN_TINT := Color(0.72, 0.78, 0.88)
 
@@ -112,6 +133,11 @@ var _terrain := {}
 var _objects := {}
 var _piles := {}
 var _washups := []
+## Shore food taken from hexes: {cell: {kind: {left, at}}}; hexes not listed are full.
+var _resources := {}
+## Game minute when the next coconut falls.
+var _next_fall := -1.0
+var _rng := RandomNumberGenerator.new()
 var _map_signature := ""
 ## Trees, for turning them see-through.
 var _tall: Array[Node2D] = []
@@ -126,6 +152,7 @@ var _astar := AStar2D.new()
 
 
 func _ready() -> void:
+	_rng.randomize()
 	_load_map(map_path, SaveGame.load_data())
 	_build_paths()
 	$Cliffs.build(self)
@@ -208,13 +235,73 @@ func is_passable(cell: Vector2i) -> bool:
 	return obj == null or not OBJECTS[obj.type].get("blocks", false)
 
 
-## A tree on this hex or next to it gives shade.
+## A tree or a palm on this hex or next to it gives shade.
 func has_shade(cell: Vector2i) -> bool:
 	for c in [cell] + neighbors(cell):
 		var obj := object_at(c)
-		if obj and obj.type == "tree":
+		if obj and obj.type in ["tree", "palm"]:
 			return true
 	return false
+
+
+## Steps between two hexes, ignoring what is in the way.
+func hex_distance(a: Vector2i, b: Vector2i) -> int:
+	var ac := _cube(a)
+	var bc := _cube(b)
+	return maxi(maxi(absi(ac.x - bc.x), absi(ac.y - bc.y)), absi(ac.z - bc.z))
+
+
+func _cube(cell: Vector2i) -> Vector3i:
+	var z := cell.y - (cell.x - (cell.x & 1)) / 2
+	return Vector3i(cell.x, -cell.x - z, z)
+
+
+# --- Shore food ---------------------------------------------------------------
+
+## How much of a kind of food a hex can hold (0: none lives there).
+func resource_max(cell: Vector2i, kind: String) -> int:
+	var t := terrain_at(cell)
+	var near_water := false
+	var near_land := false
+	var near_rocks := false
+	for n in neighbors(cell):
+		var nt := terrain_at(n)
+		if nt == "water":
+			near_water = true
+		elif not nt.is_empty():
+			near_land = true
+			var obj := object_at(n)
+			if nt in ["stone", "cliff"] or (obj and obj.type == "rock"):
+				near_rocks = true
+	match kind:
+		"crabs":
+			return RESOURCES.crabs.max if t == "sand" and near_water else 0
+		"shellfish":
+			return RESOURCES.shellfish.max if t == "water" and near_rocks else 0
+		"fish":
+			return RESOURCES.fish.max if t == "water" and near_land else 0
+	return 0
+
+
+## How much is there now: what was left, plus what came back since.
+func resource_left(cell: Vector2i, kind: String) -> int:
+	var most := resource_max(cell, kind)
+	var taken: Dictionary = _resources.get(cell, {}).get(kind, {})
+	if most == 0 or taken.is_empty():
+		return most
+	var hours := (GameClock.minutes - float(taken.at)) / 60.0
+	return mini(most, int(taken.left) + int(hours / float(RESOURCES[kind].regrow_hours)))
+
+
+## Takes up to `amount`; returns how many were taken.
+func take_resource(cell: Vector2i, kind: String, amount: int) -> int:
+	var left := resource_left(cell, kind)
+	var n := mini(amount, left)
+	if n > 0:
+		if not _resources.has(cell):
+			_resources[cell] = {}
+		_resources[cell][kind] = {left = left - n, at = GameClock.minutes}
+	return n
 
 
 func shelter_at(cell: Vector2i) -> MapObject:
@@ -226,7 +313,7 @@ func shelter_at(cell: Vector2i) -> MapObject:
 func has_shelter_support(cell: Vector2i) -> bool:
 	for c in neighbors(cell):
 		var obj := object_at(c)
-		if obj and obj.type == "tree":
+		if obj and obj.type in ["tree", "palm"]:
 			return true
 		if is_cliff_face(c, cell):
 			return true
@@ -291,6 +378,8 @@ func describe(cell: Vector2i) -> String:
 		if not obj.bedding.is_empty():
 			text += "  ·  %s" % BEDDING[obj.bedding].name
 		return text
+	if obj and obj.type == "palm":
+		return "Coconut palm"
 	var key: String = obj.type if obj else terrain_at(cell)
 	if key == "water":
 		key = "sea"
@@ -318,11 +407,16 @@ func observe(cell: Vector2i) -> String:
 			texts.append("The fire will burn about %d more hours." % ceili(obj.fuel / 60.0) if obj.fuel > 0.0 else "No fire burns in it.")
 		elif obj.type == "lean_to":
 			texts.append("It is in %d%% condition." % roundi(obj.durability))
+		elif obj.type == "palm":
+			texts.append(["No coconuts up there right now.", "One coconut hangs high up.", "%d coconuts hang high up." % obj.coconuts][mini(obj.coconuts, 2)])
 	texts.append(d.terrain.get(terrain_at(cell), ""))
 	if is_mountain(cell) and terrain_at(cell) != "cliff":
 		texts.append(d.mountain)
 	elif height(cell) == 1:
 		texts.append(d.slope)
+	for kind: String in RESOURCES:
+		if resource_max(cell, kind) > 0:
+			texts.append(d.food[kind][0 if resource_left(cell, kind) > 0 else 1])
 	var pile := pile_at(cell)
 	if pile:
 		var names: Array[String] = []
@@ -494,6 +588,7 @@ func _on_ticked(minutes: float) -> void:
 	_wear_shelters(minutes)
 	_weather_on_piles(minutes)
 	_weather_in_shelters(minutes)
+	_grow_coconuts(minutes)
 	if player:
 		_weather_on_character(player, minutes)
 	_check_washups()
@@ -507,6 +602,40 @@ func _burn_fires(minutes: float) -> void:
 		if obj.fuel <= 0.0:
 			_update_fire_look(obj)
 			message.emit("The fire went out.")
+
+
+## Palms ripen coconuts; now and then one falls to the ground.
+func _grow_coconuts(minutes: float) -> void:
+	var palms: Array[MapObject] = []
+	for obj: MapObject in _objects.values():
+		if obj.type != "palm":
+			continue
+		palms.append(obj)
+		if obj.coconuts >= PALM_MAX:
+			obj.growth = 0.0
+			continue
+		obj.growth += minutes
+		if obj.growth >= PALM_GROW_DAYS * GameClock.MINUTES_PER_DAY:
+			obj.growth = 0.0
+			obj.coconuts += 1
+	if _next_fall < 0.0:
+		_next_fall = GameClock.minutes + _fall_delay()
+	if GameClock.minutes < _next_fall:
+		return
+	_next_fall = GameClock.minutes + _fall_delay()
+	var ripe := palms.filter(func(p: MapObject) -> bool: return p.coconuts > 0)
+	if ripe.is_empty():
+		return
+	var palm: MapObject = ripe[_rng.randi() % ripe.size()]
+	palm.coconuts -= 1
+	var cell := obj_cell(palm)
+	drop(cell, Data.stack("coconut"))
+	if player and hex_distance(player.cell, cell) <= FALL_HEARD:
+		message.emit("Thud! A coconut fell from a palm nearby.")
+
+
+func _fall_delay() -> float:
+	return _rng.randf_range(FALL_MIN_DAYS, FALL_MAX_DAYS) * GameClock.MINUTES_PER_DAY
 
 
 func _wear_shelters(minutes: float) -> void:
@@ -670,7 +799,11 @@ func save_state() -> Dictionary:
 			storage = obj.storage.stacks if obj.storage else [],
 			fuel = obj.fuel, durability = obj.durability, roof = obj.roof,
 			bedding = obj.bedding, bedding_left = obj.bedding_left,
+			coconuts = obj.coconuts, growth = obj.growth,
 		})
+	var resources := []
+	for cell: Vector2i in _resources:
+		resources.append({cell = [cell.x, cell.y], taken = _resources[cell]})
 	var piles := []
 	for cell: Vector2i in _piles:
 		piles.append({cell = [cell.x, cell.y], items = _piles[cell].storage.stacks})
@@ -681,6 +814,8 @@ func save_state() -> Dictionary:
 		objects = objects,
 		piles = piles,
 		washups = _washups,
+		resources = resources,
+		next_fall = _next_fall,
 		player = player.to_save(),
 	}
 
@@ -715,6 +850,8 @@ func _load_map(path: String, saved: Dictionary) -> void:
 	for obj: Dictionary in data.objects:
 		var cell := Vector2i(obj.cell[0], obj.cell[1])
 		var sprite := _spawn(obj.type, cell)
+		if obj.type == "palm":
+			sprite.coconuts = PALM_START
 		for item: Dictionary in obj.get("storage", []):
 			sprite.storage.add(Data.stack(item.id, int(item.get("count", 1)), item.get("data", {})))
 		if sprite is Character:
@@ -743,6 +880,8 @@ func _restore(saved: Dictionary) -> void:
 		obj.roof = o.get("roof", "")
 		obj.bedding = o.get("bedding", "")
 		obj.bedding_left = float(o.get("bedding_left", 0.0))
+		obj.coconuts = int(o.get("coconuts", 0))
+		obj.growth = float(o.get("growth", 0.0))
 		for s: Dictionary in o.get("storage", []):
 			drop(obj_cell(obj), obj.storage.add(s))
 		if obj.type == "fireplace" and obj.fuel > 0.0:
@@ -756,6 +895,9 @@ func _restore(saved: Dictionary) -> void:
 		for i in mini(p.items.size(), pile_at(cell).storage.stacks.size()):
 			pile_at(cell).storage.stacks[i].age = float(p.items[i].get("age", 0.0))
 	_washups = saved.get("washups", [])
+	for r: Dictionary in saved.get("resources", []):
+		_resources[Vector2i(r.cell[0], r.cell[1])] = r.taken
+	_next_fall = float(saved.get("next_fall", -1.0))
 	# Older saves could have a pile hidden under a storage object: move it inside.
 	for cell: Vector2i in _piles.keys():
 		var obj := object_at(cell)
@@ -790,7 +932,7 @@ func _spawn(type: String, cell: Vector2i) -> MapObject:
 			sprite.storage = Storage.new(def.storage)
 			sprite.storage.changed.connect(storage_changed.emit)
 	_things.add_child(sprite)
-	if type == "tree":
+	if type in ["tree", "palm"]:
 		_tall.append(sprite)
 	if sprite is Character:
 		sprite.setup(self, cell)

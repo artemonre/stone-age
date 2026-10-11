@@ -20,6 +20,8 @@ var body := Body.new()
 var inventory := Inventory.new()
 ## Failed fire attempts make the next one more likely.
 var fire_practice := 0
+## Other things that get easier with practice: {skill: tries}.
+var practice := {}
 
 var _world: World
 var _queue: Array[Dictionary] = []
@@ -55,6 +57,7 @@ func to_save() -> Dictionary:
 		slots = inventory.slots,
 		worn = inventory.worn,
 		fire_practice = fire_practice,
+		practice = practice,
 	}
 
 
@@ -67,6 +70,7 @@ func from_save(data: Dictionary) -> void:
 	inventory.blocked_hands = 0
 	body.from_save(data.body)
 	fire_practice = int(data.get("fire_practice", 0))
+	practice = data.get("practice", {})
 	inventory.changed.emit()
 
 

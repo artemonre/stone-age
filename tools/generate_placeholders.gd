@@ -185,6 +185,16 @@ const MORE_ICONS := {
 	infection = ["..........", "..v...v...", "...vvv....", "..vvvvv.v.", "vvvkvvkvv.", "..vvvvv...", "...vvv....", "..v...v...", "..........", ".........."],
 	fracture = ["..........", ".WW.......", ".WWW......", "..WWW.....", "...WkW....", "....WWW...", ".....WWW..", "......WW..", "..........", ".........."],
 	stomach = ["..........", "..........", "...ppp....", "..pppppp..", ".ppp..pp..", ".pp...pp..", ".ppp.ppp..", "..ppppp...", "..........", ".........."],
+	coconut = ["..........", "..........", "...TTTT...", "..TttttT..", ".TttttttT.", ".TtttttTT.", ".TttttTTT.", "..TTTTTT..", "...TTTT...", ".........."],
+	coconut_meat = ["..........", "..........", "..........", ".tt....tt.", ".tWWWWWWt.", "..tWWWWt..", "...tttt...", "..........", "..........", ".........."],
+	shell = ["..........", "..........", "..........", "..........", ".tTTTTTTt.", ".tttttttt.", "..tttttt..", "...tttt...", "..........", ".........."],
+	husk = ["..........", "..y.y.y...", ".y.y.y.y..", "..yTyTy...", ".yTyTyTy..", "..yTyTy...", ".y.y.y.y..", "..y.y.y...", "..........", ".........."],
+	crab = ["..........", ".r......r.", "rr......rr", ".r.rrrr.r.", "..rrrrrr..", ".rrkrrkrr.", "..rrrrrr..", ".r.r..r.r.", "..........", ".........."],
+	crab_cooked = ["..........", ".a......a.", "aa......aa", ".a.aaaa.a.", "..aaaaaa..", ".aakaakaa.", "..aaaaaa..", ".a.a..a.a.", "..........", ".........."],
+	shellfish = ["..........", "..........", "...PPP....", "..PcPcP...", ".PPPPPPP..", "..PcPcP.P.", "......PPP.", ".....PcPcP", "......PPP.", ".........."],
+	shellfish_cooked = ["..........", "..........", "...TTT....", "..TwTwT...", ".TTTTTTT..", "..TwTwT.T.", "......TTT.", ".....TwTwT", "......TTT.", ".........."],
+	spear = [".........W", "........We", ".......w..", "......w...", ".....w....", "....w.....", "...w......", "..w.......", ".w........", "w........."],
+	climb = ["...GGG....", "..GGGGG...", "....w.....", "....w.ss..", "...kwk....", "....w.....", "...kwk....", "....w.....", "...www....", ".........."],
 	poison = ["..........", "..WWWWW...", ".WWWWWWW..", ".WkkWkkW..", ".WkkWkkW..", ".WWWkWWW..", "..WWWWW...", "..W.W.W...", "..........", ".........."],
 }
 const ICON_COLORS := {
@@ -226,6 +236,7 @@ func _init() -> void:
 	_save(_figure(), "figure.png")
 	_save(_lean_to(false), "lean_to.png")
 	_save(_lean_to(true), "lean_to_metal.png")
+	_save(_palm(), "palm.png")
 	_save(_icon(), "../../icon.png")
 	print("Placeholders written to ", OUT)
 	quit()
@@ -545,6 +556,35 @@ func _lean_to(metal: bool) -> Image:
 			col = dark
 		_px(img, x0, y, col, width - row / 2, 1)
 	_px(img, 13, 14, Color("2a1a10"), 8, 7) # the dark opening
+	return img
+
+
+## A coconut palm, 26x36: a thin leaning trunk, fronds on top and a cluster of coconuts.
+func _palm() -> Image:
+	var img := Image.create(26, 36, false, Image.FORMAT_RGBA8)
+	var x := 13
+	var y := 34
+	_shadow(img, x, y, 6)
+	# The trunk leans a little to the right as it rises.
+	for j in 22:
+		var tx := x - 1 + int(j * j / 160.0)
+		_px(img, tx, y - 1 - j, Color("8a6a44"), 2, 1)
+		if j % 3 == 0:
+			_px(img, tx, y - 1 - j, Color("6b4f30"), 2, 1)
+	var top := Vector2i(x + 2, y - 23)
+	# Fronds: arcs drooping out from the crown.
+	for f in [[-11, 3], [-8, -3], [-3, -6], [3, -6], [8, -3], [11, 3], [-6, 5], [6, 5]]:
+		var steps := 12
+		for k in steps + 1:
+			var t := k / float(steps)
+			var fx := top.x + int(f[0] * t)
+			var fy := top.y + int(f[1] * t + 5.0 * t * t)
+			var col := Color("4c9a3a") if f[1] < 0 else Color("2f6b2a")
+			_px(img, fx, fy, col, 2, 1)
+			if k % 2 == 0 and k > 2:
+				_px(img, fx, fy + 1, Color("2f6b2a"))
+	for c in [[-2, 1], [1, 2], [-1, 3]]:
+		_px(img, top.x + c[0], top.y + c[1], Color("7a5a2c"), 2, 2)
 	return img
 
 

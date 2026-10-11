@@ -196,6 +196,25 @@ for cell in cells:
     elif terrain[cell] == "stone" and heights.get(cell, 0) == 2 and rng.random() < 0.15:
         place("tree", cell)
 
+# Coconut palms line the coast: on the beach edge and the grass just behind it, never on the
+# mountain. A few stand close to the crash site.
+def coastal(cell):
+    if terrain[cell] == "sand":
+        return any(terrain[n] in ("grass", "grass_dark", "dirt") for n in neighbors(*cell))
+    if terrain[cell] in ("grass", "grass_dark", "dirt") and heights.get(cell, 0) == 0:
+        return any(terrain[n] == "sand" for n in neighbors(*cell))
+    return False
+
+
+palm_spots = [cell for cell in cells if coastal(cell) and cell not in reserved and cell not in taken
+              and distance(cell, crash) >= 2]
+for cell in palm_spots:
+    if rng.random() < 0.3:
+        place("palm", cell)
+near_palms = [cell for cell in palm_spots if cell not in taken and distance(cell, crash) <= 4]
+for cell in rng.sample(near_palms, min(2, len(near_palms))):
+    place("palm", cell)
+
 # Stones scattered along the coast everywhere, and a couple close to the crash site,
 # so the first fireplace doesn't need a trip to the mountain.
 for cell in beach:
@@ -245,6 +264,11 @@ washup = next(cell for cell in sorted(beach, key=lambda cell: -distance(cell, cr
 
 # --- Check: everything that matters can be reached on foot from the start.
 blocking = {tuple(o["cell"]) for o in objects if o["type"] == "tree"}
+# Rocky shore (shellfish) near the crash: at least two stones right at the water's edge.
+waterside = [cell for cell in beach if cell not in taken and cell not in reserved
+             and any(terrain[n] == "water" for n in neighbors(*cell)) and 3 <= distance(cell, crash) <= 7]
+for cell in rng.sample(waterside, min(2, len(waterside))):
+    place("rock", cell)
 
 
 def walkable(cell):
@@ -285,6 +309,7 @@ with open(OUT, "w", encoding="utf-8", newline="\n") as f:
 
 print("\n".join(data["terrain"]))
 print("start %s, crash %s, slope %s, spring %s, peak %s" % (start, crash, slope, spring, peak))
+print("palms %d" % sum(o["type"] == "palm" for o in objects))
 print("trees %d, rocks %d, unreachable walkable hexes %d" % (
     sum(o["type"] == "tree" for o in objects), sum(o["type"] == "rock" for o in objects), len(unreached)))
 print("mountain %d hexes: %d plateau, %d cliffs" % (len(mountain), len(plateau), len(mountain) - len(plateau)))
