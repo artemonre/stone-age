@@ -456,6 +456,25 @@ static func _fits_tool(s: Dictionary, kind: String) -> bool:
 			return def.get("tool") == kind and float(s.data.get("handle", 100.0)) > 0.0
 
 
+## What hand work brings in. With a tool in one hand, an armful can't be held: it goes into
+## pockets or the bag if it fits, otherwise on the ground, whole. A single thing goes into
+## the free hand.
+func _give_from_work(ch: Character, task: Dictionary, item: Dictionary) -> void:
+	var hands: Array = ch.inventory.slots.hands
+	var tool_in_hand := false
+	for kind: String in task.get("hand_tools", []):
+		for s in hands:
+			if s is Dictionary and _fits_tool(s, kind):
+				tool_in_hand = true
+	if not tool_in_hand or not ch.inventory.needs_both_hands(item):
+		_give(ch, item)
+		return
+	var left := ch.inventory.stash(item)
+	if left.count > 0:
+		world.drop(ch.cell, left)
+		world.message.emit("The %s go on the ground: one hand holds a tool." % Data.item(left.id).name.to_lower())
+
+
 ## How many more of a fuel the fire takes before it is full.
 func _fire_room(cell: Vector2i, fuel: String) -> int:
 	var fire := world.object_at(cell)
@@ -598,7 +617,7 @@ func finish(ch: Character, task: Dictionary) -> void:
 			return
 	ch.body.spend(task.get("costs", {}))
 	for item: String in task.get("gives", {}):
-		_give(ch, Data.stack(item, int(task.gives[item])))
+		_give_from_work(ch, task, Data.stack(item, int(task.gives[item])))
 	_injuries(ch, task.get("injury", {}))
 	if task.has("wear"):
 		_wear_tool(ch, task)
@@ -625,7 +644,7 @@ func finish(ch: Character, task: Dictionary) -> void:
 		"gather_food":
 			var n := world.take_resource(task.target, task.resource, int(task.take))
 			if n > 0:
-				_give(ch, Data.stack(task.item, n))
+				_give_from_work(ch, task, Data.stack(task.item, n))
 		"spear_fish":
 			_spear_fish(ch, task.target)
 		"scoop":

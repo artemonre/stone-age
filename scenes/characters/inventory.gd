@@ -317,6 +317,11 @@ func _size(id: String) -> String:
 	return Data.item(id).get("size", "medium")
 
 
+## A large thing or an armful (two or more small or medium things).
+func needs_both_hands(s: Dictionary) -> bool:
+	return _needs_both_hands(s)
+
+
 func _needs_both_hands(s: Dictionary) -> bool:
 	var size := _size(s.id)
 	return size == "large" or (size in ["small", "medium"] and int(s.count) > 1)
