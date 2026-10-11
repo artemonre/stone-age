@@ -154,7 +154,7 @@ var _map_signature := ""
 var _tall: Array[Node2D] = []
 ## Height of each hex in half-levels (only hexes above the ground are stored).
 var _heights := {}
-var _astar := AStar2D.new()
+var _astar := HexAStar.new()
 
 @onready var _ground: TileMapLayer = $Ground
 @onready var _marker: Sprite2D = $Marker
@@ -262,14 +262,15 @@ func has_shade(cell: Vector2i) -> bool:
 
 ## Steps between two hexes, ignoring what is in the way.
 func hex_distance(a: Vector2i, b: Vector2i) -> int:
-	var ac := _cube(a)
-	var bc := _cube(b)
-	return maxi(maxi(absi(ac.x - bc.x), absi(ac.y - bc.y)), absi(ac.z - bc.z))
+	return HexAStar.steps(a, b)
 
 
-func _cube(cell: Vector2i) -> Vector3i:
-	var z := cell.y - (cell.x - (cell.x & 1)) / 2
-	return Vector3i(cell.x, -cell.x - z, z)
+## What walking a path costs, in plain steps (wading counts more).
+func path_cost(path: Array[Vector2i]) -> float:
+	var cost := 0.0
+	for cell in path:
+		cost += step_cost(cell)
+	return cost
 
 
 # --- Shore food ---------------------------------------------------------------
@@ -503,15 +504,20 @@ func plan_action(character: Character, cell: Vector2i, id: String) -> Dictionary
 		return {path = path, action = action} if not path.is_empty() else {}
 	if is_near(start, cell):
 		return {path = [], action = action}
+	# The cheapest hex next to the target to work from; on a tie, dry land rather than water.
 	var best: Array[Vector2i] = []
-	var found := false
+	var best_cost := INF
 	for side in neighbors(cell):
-		if is_passable(side):
-			var path := find_path(start, side)
-			if not path.is_empty() and (not found or path.size() < best.size()):
-				best = path
-				found = true
-	return {path = best, action = action} if found else {}
+		if not is_passable(side):
+			continue
+		var path := find_path(start, side)
+		if path.is_empty() and side != start:
+			continue
+		var cost := path_cost(path) + (0.5 if terrain_at(side) == "shallow" else 0.0)
+		if cost < best_cost:
+			best = path
+			best_cost = cost
+	return {path = best, action = action} if best_cost < INF else {}
 
 
 ## Hexes to step through from start to goal (start excluded); empty if unreachable.
