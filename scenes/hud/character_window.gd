@@ -13,6 +13,8 @@ const WEAR_RIGHT := ["wrist", "legs", "feet"]
 const WEAR_NAMES := {head = "Head", body = "Body", layer = "Over body", legs = "Legs", feet = "Feet", wrist = "Wrist", shoulder = "Shoulder"}
 const ROW_NAMES := {hands = "Hands", pockets = "Pockets", bag = "Bag", dragged = "Dragged"}
 const REBUILD_EVERY := 0.25
+## Item actions that can be done several times in a row.
+const REPEATABLE := ["eat", "drink_item", "open_coconut", "tear_strips", "knap_stone", "twist_rope", "make_wraps", "weave_sandals"]
 const DEBUG_CONDITIONS := ["wound", "deep_wound", "infection", "fracture_arm", "fracture_leg", "stomach", "poisoned"]
 
 var _hud: Hud
@@ -37,6 +39,10 @@ var _codex_open := ""
 ## how many go to the second stack.
 var _split_for = null
 var _split_count := 1
+## The item action being counted in the pop-up: {id, label, most}; empty when none.
+var _count_for := {}
+## The recipe whose Make counter is open.
+var _make_count := ""
 
 
 func setup(hud: Hud, character: Character, world: World) -> void:
@@ -471,11 +477,35 @@ func _build_make() -> void:
 		var button := _button("Make", "")
 		button.disabled = not ready
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		button.pressed.connect(func() -> void:
-			var task := rules.make_recipe_task(_character, id)
-			close()
-			task_requested.emit(task))
+		button.pressed.connect(func() -> void: _make(id, 1))
 		row.add_child(button)
+		var most := rules.max_recipe(_character, id) if ready else 1
+		if most > 1:
+			var more := _button("×", "")
+			more.custom_minimum_size = Vector2(_hud.px(30), _hud.px(44))
+			more.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			more.pressed.connect(func() -> void:
+				_make_count = "" if _make_count == id else id
+				_rebuild())
+			row.add_child(more)
+			if _make_count == id:
+				var picker := CountPicker.new()
+				picker.setup(_hud, "Make: %s" % def.name, most)
+				picker.chosen.connect(func(times: int) -> void:
+					_make_count = ""
+					_make(id, times))
+				picker.cancelled.connect(func() -> void:
+					_make_count = ""
+					_rebuild())
+				_content.add_child(picker)
+
+
+func _make(id: String, times: int) -> void:
+	var task := _world.rules.make_recipe_task(_character, id)
+	if times > 1:
+		task.repeat = times
+	close()
+	task_requested.emit(task)
 
 
 func _duration(minutes: float) -> String:
@@ -498,6 +528,18 @@ func _update_popup() -> void:
 	_popup.add_child(box)
 	if is_same(_split_for, _selected.stack):
 		_build_split(box)
+	elif not _count_for.is_empty() and is_same(_count_for.stack, _selected.stack):
+		var picker := CountPicker.new()
+		picker.setup(_hud, _count_for.label, _count_for.most)
+		var id: String = _count_for.id
+		var sel := _selected
+		picker.chosen.connect(func(times: int) -> void:
+			_count_for = {}
+			_on_item_action(id, sel, times))
+		picker.cancelled.connect(func() -> void:
+			_count_for = {}
+			_update_popup())
+		box.add_child(picker)
 	else:
 		_build_actions(box)
 	_popup.show()
@@ -520,7 +562,22 @@ func _build_actions(box: VBoxContainer) -> void:
 		var id: String = option.id
 		var sel := _selected
 		button.pressed.connect(func() -> void: _on_item_action(id, sel))
-		grid.add_child(button)
+		var most := _world.rules.max_repeat_item(_character, id, sel) if option.enabled and id in REPEATABLE else 1
+		if most <= 1:
+			grid.add_child(button)
+			continue
+		var pair := HBoxContainer.new()
+		pair.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pair.add_theme_constant_override("separation", _hud.px(2))
+		pair.add_child(button)
+		var more := _button("×", "")
+		more.custom_minimum_size = Vector2(_hud.px(30), _hud.px(44))
+		var label: String = option.label
+		more.pressed.connect(func() -> void:
+			_count_for = {id = id, label = label, most = most, stack = sel.stack}
+			_update_popup())
+		pair.add_child(more)
+		grid.add_child(pair)
 
 
 ## Split X: [first part] [-] count [+] [second part], then Split and Cancel.
@@ -606,7 +663,7 @@ func _on_background_input(event: InputEvent) -> void:
 		_rebuild()
 
 
-func _on_item_action(id: String, sel: Dictionary) -> void:
+func _on_item_action(id: String, sel: Dictionary, times := 1) -> void:
 	if id == "split":
 		_split_for = sel.stack
 		_split_count = int(sel.stack.count) / 2
@@ -616,6 +673,8 @@ func _on_item_action(id: String, sel: Dictionary) -> void:
 	_selected = {}
 	_popup.hide()
 	if not task.is_empty():
+		if times > 1:
+			task.repeat = times
 		close()
 		task_requested.emit(task)
 	else:

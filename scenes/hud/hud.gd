@@ -4,7 +4,7 @@ extends CanvasLayer
 ## Sizes are in dp, like an Android app: 1 dp = screen dpi / 160 pixels.
 
 signal wait_pressed
-signal action_chosen(id: String, cell: Vector2i)
+signal action_chosen(id: String, cell: Vector2i, times: int)
 signal menu_closed
 signal task_requested(task: Dictionary)
 
@@ -40,6 +40,8 @@ var _icon_cache := {}
 var _bars := {}
 var _window: CharacterWindow
 var _event_action := Callable()
+## What the action menu shows, to go back to it from the counter.
+var _menu_args := []
 
 @onready var _margin: MarginContainer = $Margin
 @onready var _clock: Label = %Clock
@@ -160,10 +162,13 @@ func open_window(tab: String, cell: Vector2i) -> void:
 
 ## Shows the actions for a hex as full-width rows of equal buttons (tool icon, then text):
 ## above the hex if there is room on screen, otherwise below it.
-## options: [{id, label, tool, enabled, reason}]; above/below are screen points.
+## options: [{id, label, tool, enabled, reason, repeat}]; above/below are screen points.
+## An action that can be done several times gets a "×" beside it for how many.
 func show_actions(title: String, options: Array, cell: Vector2i, above: Vector2, below: Vector2) -> void:
 	_menu_cell = cell
+	_menu_args = [title, options, cell, above, below]
 	_menu_title.text = title
+	_menu_title.show()
 	for child in _menu_list.get_children():
 		_menu_list.remove_child(child)
 		child.queue_free()
@@ -182,8 +187,44 @@ func show_actions(title: String, options: Array, cell: Vector2i, above: Vector2,
 		var id: String = option.id
 		button.pressed.connect(func() -> void:
 			_menu.hide()
-			action_chosen.emit(id, _menu_cell))
-		_menu_list.add_child(button)
+			action_chosen.emit(id, _menu_cell, 1))
+		var times: int = option.get("repeat", 1)
+		if not option.enabled or times <= 1:
+			_menu_list.add_child(button)
+			continue
+		var pair := HBoxContainer.new()
+		pair.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pair.add_theme_constant_override("separation", px(2))
+		pair.add_child(button)
+		var more := Button.new()
+		more.text = "×"
+		more.custom_minimum_size = Vector2(px(30), px(48))
+		more.add_theme_font_size_override("font_size", px(18))
+		more.pressed.connect(func() -> void: _show_count(id, option.label, times))
+		pair.add_child(more)
+		_menu_list.add_child(pair)
+	_place_menu(above, below)
+
+
+## The menu turns into a counter for how many times to do an action.
+func _show_count(id: String, label: String, most: int) -> void:
+	for child in _menu_list.get_children():
+		_menu_list.remove_child(child)
+		child.queue_free()
+	_menu_title.hide()
+	_menu_list.columns = 1
+	var picker := CountPicker.new()
+	picker.setup(self, label, most)
+	picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	picker.chosen.connect(func(times: int) -> void:
+		_menu.hide()
+		action_chosen.emit(id, _menu_cell, times))
+	picker.cancelled.connect(func() -> void: show_actions.callv(_menu_args))
+	_menu_list.add_child(picker)
+	_place_menu(_menu_args[3], _menu_args[4])
+
+
+func _place_menu(above: Vector2, below: Vector2) -> void:
 	_menu.show()
 	var side := _margin.get_theme_constant("margin_left")
 	var screen_width := get_viewport().get_visible_rect().size.x

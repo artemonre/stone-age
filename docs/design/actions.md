@@ -87,3 +87,12 @@ A **long press** on any hex opens its menu with **Observe** as soon as the finge
 
 1. Is the M2 set right?
 2. Fire numbers: base success chance, rest cost per attempt, how much practice helps (balancing).
+
+## Doing something several times
+
+Every action that can sensibly be done more than once has a **×** next to its button: in the hex menu, in an item's pop-up and on the Make tab. The button itself still does it once.
+
+- **×** opens a counter: the action's name, − count + and **All N**, then Do it / Cancel. It starts at the most that makes sense right now: as much fuel as the fire still takes and you have at hand, as much as you can eat or drink, as many crabs or fish as there are (three throws per fish for the spear), as many gatherings as your hands, pockets and bag hold, as many things as the materials make. At most 20.
+- The action is queued that many times and shows its progress ("Feeding the fire 2/5"). Before each round it checks it can go on; if not, it stops with the reason ("Stopped after 3 of 5: the fire is full."). Tapping elsewhere stops it, like any action.
+- An item used up is replaced by another of the same kind from the hands, pockets, bag or storage at hand.
+- The **×** only shows when more than one is possible. Actions that already do everything at once (cook, boil, smoke, fill) don't have it.

@@ -42,6 +42,10 @@ const CATCHER_DRINK := 25.0
 ## Small fish caught in one sweep of a cloth (0 sometimes: they get away).
 const SCOOP_MIN := 0
 const SCOOP_MAX := 3
+## Doing something several times in a row: at most this many.
+const REPEAT_CAP := 20
+## Spear throws offered per fish there is (most throws miss at first).
+const THROWS_PER_FISH := 3
 ## Coconuts brought down by one climb.
 const CLIMB_COCONUTS := 3
 ## Spear fishing: the chance to catch a fish grows with every miss.
@@ -181,9 +185,13 @@ func missing(ch: Character, id: String, cell: Vector2i) -> String:
 		"add_branches":
 			if _available(ch, cell, "branches", is_burnable) < 1:
 				return "needs branches that aren't soaked"
+			if _fire_room(cell, "branches") < 1:
+				return "the fire is full"
 		"add_firewood":
 			if _available(ch, cell, "firewood", is_burnable) < 1:
 				return "needs firewood that isn't soaked"
+			if _fire_room(cell, "firewood") < 1:
+				return "the fire is full"
 		"boil_water":
 			if not _has(ch, cell, _boilable(ch)):
 				return "needs a can with water"
@@ -281,6 +289,177 @@ func make_item_task(id: String, stack: Dictionary, cell: Vector2i) -> Dictionary
 
 
 # --- Doing it ---------------------------------------------------------------
+
+# --- Doing things several times ------------------------------------------------
+
+## The most times an action on a hex (or on oneself) makes sense in a row right now:
+## as much fuel as the fire takes, as many crabs as there are, as much as the hands hold...
+func max_repeat(ch: Character, id: String, cell: Vector2i) -> int:
+	var def := Data.action(id)
+	var n := 1
+	match def.get("special", ""):
+		"fuel":
+			n = mini(_available(ch, cell, def.fuel, is_burnable), _fire_room(cell, def.fuel))
+		"gather_food":
+			n = ceili(world.resource_left(cell, def.resource) / float(def.take))
+		"spear_fish":
+			n = world.resource_left(cell, "fish") * THROWS_PER_FISH
+		"scoop":
+			n = world.resource_left(cell, "small_fish")
+		"climb":
+			var palm := world.object_at(cell)
+			n = ceili(palm.coconuts / float(CLIMB_COCONUTS)) if palm else 1
+		"drink_source":
+			n = _sips(ch.body.needs.water, 25.0)
+		"drink_catcher":
+			var catcher := world.object_at(cell)
+			n = mini(_sips(ch.body.needs.water, CATCHER_DRINK), floori(catcher.water / CATCHER_DRINK) if catcher else 1)
+		_:
+			if def.get("resting", false):
+				n = _sips(ch.body.needs.rest, Body.REST_GAIN)
+			elif def.has("gives"):
+				n = _fits(ch, def.gives)
+	return clampi(n, 1, REPEAT_CAP)
+
+
+## The most times an item action makes sense: as many as there are, as much as one can eat...
+func max_repeat_item(ch: Character, id: String, sel: Dictionary) -> int:
+	var s: Dictionary = sel.stack
+	var def := Data.item(s.id)
+	var have := _available(ch, ch.cell, s.id)
+	var n := 1
+	match id:
+		"eat":
+			n = mini(have, _sips(ch.body.needs.food, float(def.eat.food)))
+		"drink_item":
+			if def.has("drink"):
+				n = mini(have, _sips(ch.body.needs.water, float(def.drink.get("water", 20.0))))
+			else:
+				var full := _available(ch, ch.cell, s.id, has_water)
+				n = mini(full, _sips(ch.body.needs.water, float(def.capacity)))
+		"open_coconut", "tear_strips":
+			n = have
+		"knap_stone":
+			n = have - 1
+		"twist_rope":
+			n = have / ROPE_HUSKS
+		"make_wraps":
+			n = have / WRAP_STRIPS
+		"weave_sandals":
+			n = have / SANDAL_LEAVES
+	return clampi(n, 1, REPEAT_CAP)
+
+
+## The most times a recipe can be made from what is at hand.
+func max_recipe(ch: Character, id: String) -> int:
+	var make: Dictionary = Data.discovery(id).make
+	var n := REPEAT_CAP
+	for item: String in make.get("uses", {}):
+		n = mini(n, _available(ch, ch.cell, item) / int(make.uses[item]))
+	if make.get("lashing", false):
+		var ropes := 0
+		for item: String in Data.items:
+			if Data.item(item).get("rope", false):
+				ropes += _available(ch, ch.cell, item)
+		n = mini(n, ropes + _available(ch, ch.cell, "cloth_strips") / LASHING_STRIPS)
+	return clampi(n, 1, REPEAT_CAP)
+
+
+## Before the next round of a repeated action: why it can't go on (empty if it can). An item
+## used up is replaced by another of the same kind, from the hands, pockets or storage at hand.
+func can_continue(ch: Character, task: Dictionary) -> String:
+	var id: String = task.id
+	var target_kind: String = Data.action(id).get("target", "")
+	if task.has("recipe"):
+		for need: Dictionary in recipe_needs(ch, task.recipe):
+			if not need.ok:
+				return "something is missing"
+		return ""
+	if target_kind == "item":
+		if not _restock(ch, task):
+			return "none left"
+		match id:
+			"eat":
+				if ch.body.needs.food >= 99.0:
+					return "you're full"
+			"drink_item":
+				if ch.body.needs.water >= 99.0:
+					return "you're not thirsty"
+		var sel := _carried_sel(ch, task.stack)
+		for option: Dictionary in item_actions(ch, sel):
+			if option.id == id and not option.enabled:
+				return option.reason
+		return ""
+	if target_kind not in ["self", "none"] and id not in cell_actions(task.target):
+		return "it's not there any more"
+	var reason := missing(ch, id, task.target)
+	if not reason.is_empty():
+		return reason
+	if task.has("gives") and _fits(ch, task.gives) < 1:
+		return "your hands are full"
+	if task.get("special", "") in ["drink_source", "drink_catcher"] and ch.body.needs.water >= 99.0:
+		return "you're not thirsty"
+	if task.get("resting", false) and ch.body.needs.rest >= 99.0:
+		return "you're rested"
+	return ""
+
+
+## How many more of a fuel the fire takes before it is full.
+func _fire_room(cell: Vector2i, fuel: String) -> int:
+	var fire := world.object_at(cell)
+	if fire == null or fire.type != "fireplace":
+		return 0
+	return floori((World.MAX_FUEL - fire.fuel) / float(Data.item(fuel).fuel_minutes))
+
+
+## How many portions of `step` fill a need that is at `value` (at least one).
+static func _sips(value: float, step: float) -> int:
+	return maxi(1, ceili((100.0 - value) / maxf(1.0, step)))
+
+
+## How many times these gains fit in the hands, pockets and bag.
+func _fits(ch: Character, gives: Dictionary) -> int:
+	var trial := Inventory.new()
+	trial.slots = ch.inventory.slots.duplicate(true)
+	trial.worn = ch.inventory.worn.duplicate(true)
+	trial.blocked_hands = ch.inventory.blocked_hands
+	for n in REPEAT_CAP:
+		for item: String in gives:
+			if trial.add(Data.stack(item, int(gives[item]))).count > 0:
+				return n
+	return REPEAT_CAP
+
+
+## The item task's stack, or another of the same kind once it is used up.
+func _restock(ch: Character, task: Dictionary) -> bool:
+	var s: Dictionary = task.stack
+	if ch.owns(s) and int(s.count) > 0:
+		return true
+	var same := func(x: Dictionary) -> bool: return x.id == s.id and (not has_water(s) or has_water(x))
+	var entry := ch.inventory.find(same)
+	if entry.is_empty():
+		for storage in _storages_at_hand(ch, ch.cell):
+			for i in storage.stacks.size():
+				if same.call(storage.stacks[i]):
+					var cell := ch.cell
+					for c in [ch.cell] + world.neighbors(ch.cell):
+						if world.storage_at(c) == storage:
+							cell = c
+					_take_from_storage(ch, {where = "storage", index = i, stack = storage.stacks[i], cell = cell, storage = storage}, 1)
+					entry = ch.inventory.find(same)
+					break
+			if not entry.is_empty():
+				break
+	if entry.is_empty():
+		return false
+	task.stack = entry.stack
+	return true
+
+
+func _carried_sel(ch: Character, stack: Dictionary) -> Dictionary:
+	var entry := ch.inventory.find(func(x: Dictionary) -> bool: return is_same(x, stack))
+	return {where = "carried", row = entry.get("row", "hands"), index = entry.get("index", 0), stack = stack, cell = ch.cell}
+
 
 ## Called when a task starts: tools move into a hand.
 func start(ch: Character, task: Dictionary) -> void:

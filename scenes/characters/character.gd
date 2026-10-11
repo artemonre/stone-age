@@ -117,7 +117,12 @@ func command(path: Array, action := {}) -> void:
 	for step in path:
 		_queue.append({kind = "walk", to = step, minutes = WALK_MINUTES, hard = true})
 	if not action.is_empty():
-		_queue.append(action)
+		# Doing it several times: one task per round, each checked before it starts.
+		var times := int(action.get("repeat", 1))
+		for i in times:
+			var round := action.duplicate()
+			round.round = i + 1
+			_queue.append(round)
 	_update_busy()
 
 
@@ -221,6 +226,17 @@ func _start(task: Dictionary) -> bool:
 		message.emit("Your hands are full: you can't drag something and carry at the same time.")
 		task_changed.emit("")
 		return false
+	if int(task.get("repeat", 1)) > 1:
+		var reason := _world.rules.can_continue(self, task)
+		if not reason.is_empty():
+			_queue = _queue.filter(func(t: Dictionary) -> bool: return t.get("round", 1) <= 1)
+			if task.round > 1:
+				message.emit("Stopped after %d of %d: %s." % [task.round - 1, task.repeat, reason])
+			else:
+				message.emit("Couldn't do it: %s." % reason)
+			if _queue.is_empty():
+				task_changed.emit("")
+			return false
 	_task = task
 	_progress = 0.0
 	_from = position
@@ -240,7 +256,10 @@ func _start(task: Dictionary) -> bool:
 		_bubble.position = (to_target / 2.0 - Vector2(0, BUBBLE_LIFT)).round()
 		_bubble.progress = 0.0
 		_bubble.show()
-	task_changed.emit("Walking" if task.kind == "walk" else task.get("doing", ""))
+	var doing: String = "Walking" if task.kind == "walk" else task.get("doing", "")
+	if int(task.get("repeat", 1)) > 1:
+		doing += "  %d/%d" % [task.round, task.repeat]
+	task_changed.emit(doing)
 	return true
 
 

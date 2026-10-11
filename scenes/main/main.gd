@@ -208,7 +208,8 @@ func _show_action_menu(cell: Vector2i, actions: Array[String], title: String) ->
 			continue
 		var def := Data.action(id)
 		var reason := _world.rules.missing(_world.player, id, cell)
-		options.append({id = id, label = def.label, tool = def.get("icon", "hand"), enabled = reason.is_empty(), reason = reason})
+		var times := _world.rules.max_repeat(_world.player, id, cell) if reason.is_empty() else 1
+		options.append({id = id, label = def.label, tool = def.get("icon", "hand"), enabled = reason.is_empty(), reason = reason, repeat = times})
 	_world.show_marker(cell)
 	GameClock.hold("menu")
 	# Screen points just above the object on the hex and just below the hex.
@@ -219,9 +220,11 @@ func _show_action_menu(cell: Vector2i, actions: Array[String], title: String) ->
 	_hud.show_actions(title, options, cell, above, below)
 
 
-func _on_action_chosen(id: String, cell: Vector2i) -> void:
+func _on_action_chosen(id: String, cell: Vector2i, times: int) -> void:
 	GameClock.release("menu")
 	var plan := _world.plan_walk(_world.player, cell) if id == WALK_HERE else _world.plan_action(_world.player, cell, id)
+	if times > 1 and plan.has("action"):
+		plan.action.repeat = times
 	if plan.is_empty():
 		_world.hide_marker()
 		_hud.show_message("Can't get there")
