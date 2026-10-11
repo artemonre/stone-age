@@ -81,7 +81,7 @@ Tinder must be **dry**: after rain, tinder left in the open is useless; the shel
 
 ## Observe
 
-A **long press** on any hex opens its menu with **Observe** (a normal tap still walks to plain hexes). Observing takes 5 minutes from where the character stands and describes the hex: the terrain, what stands and lies there, and its state (a fire's time left, a shelter's condition, the mountain, a slope). Descriptions live in `data/descriptions.json`. Later: observing items too.
+A **long press** on any hex opens its menu with **Observe** as soon as the finger has been held long enough (about half a second), before it is lifted (a normal tap still walks to plain hexes). Observing takes 5 minutes from where the character stands and describes the hex: the terrain, what stands and lies there, and its state (a fire's time left, a shelter's condition, the mountain, a slope). Descriptions live in `data/descriptions.json`. Later: observing items too.
 
 ## Open questions
 

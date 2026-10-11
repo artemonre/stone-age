@@ -33,6 +33,8 @@ var _pinch_start := 0.0
 var _pinch_done := false
 var _since_save := 0.0
 var _press_time := 0
+## The long press already opened the menu during this press: releasing does nothing more.
+var _long_fired := false
 
 @onready var _world: World = $World
 @onready var _camera: Camera2D = $Camera
@@ -149,10 +151,18 @@ func _on_mouse_button(event: InputEventMouseButton) -> void:
 				_dragging = false
 				_press_position = event.position
 				_press_time = Time.get_ticks_msec()
+				_long_fired = false
 			elif _pressed:
 				_pressed = false
-				if not _dragging and not _multi_touch:
-					_tap(event.position, Time.get_ticks_msec() - _press_time >= LONG_PRESS * 1000.0)
+				if not _dragging and not _multi_touch and not _long_fired:
+					_tap(event.position)
+
+
+## A long press opens the hex's menu as soon as the finger has been held long enough.
+func _process(_delta: float) -> void:
+	if _pressed and not _dragging and not _multi_touch and not _long_fired 			and Time.get_ticks_msec() - _press_time >= LONG_PRESS * 1000.0:
+		_long_fired = true
+		_tap(_press_position, true)
 
 
 func _finger_distance() -> float:
