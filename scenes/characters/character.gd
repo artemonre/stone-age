@@ -225,7 +225,7 @@ func _start(task: Dictionary) -> bool:
 	_progress = 0.0
 	_from = position
 	if task.kind == "walk":
-		task.minutes = WALK_MINUTES * body.walk_multiplier() \
+		task.minutes = WALK_MINUTES * body.walk_multiplier() * _world.step_cost(task.to) \
 			* (DRAG_WALK_MULTIPLIER if inventory.is_dragging() else 1.0)
 	else:
 		_world.rules.start(self, task)

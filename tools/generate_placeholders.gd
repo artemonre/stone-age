@@ -205,6 +205,8 @@ const MORE_ICONS := {
 	basket = ["..........", "...w..w...", "..w....w..", ".TTTTTTTT.", ".TwTwTwTT.", ".TTTTTTTT.", "..TwTwTw..", "..TTTTTT..", "..........", ".........."],
 	fish_smoked = ["..........", "..........", "......tt..", "..ttttttt.", "ttttttktt.", "..ttttttt.", "......tt..", "..........", "..........", ".........."],
 	catcher = ["..........", ".GGGGGGG..", "..GGGGGGG.", "...w...w..", "...w...w..", "..mbbbbm..", "..mbbbbm..", "...mmmm...", "..........", ".........."],
+	small_fish = ["..........", "..........", "..lll.....", "llllkl....", "..lll.....", ".....lll..", "...llllkl.", ".....lll..", "..........", ".........."],
+	small_fish_cooked = ["..........", "..........", "..www.....", "wwwwkw....", "..www.....", ".....www..", "...wwwwkw.", ".....www..", "..........", ".........."],
 	poison = ["..........", "..WWWWW...", ".WWWWWWW..", ".WkkWkkW..", ".WkkWkkW..", ".WWWkWWW..", "..WWWWW...", "..W.W.W...", "..........", ".........."],
 }
 const ICON_COLORS := {
@@ -290,16 +292,29 @@ func _hex(img: Image, ox: int, oy: int, col: Color, edge = null) -> void:
 		_px(img, ox + 8, oy + 15, edge, 16)
 
 
+## Tiles added later draw with their own random numbers, so the older art stays the same.
+const LATER_TILES := [
+	["shallow", "5fa8e6", "9ccff5", "4f96d6", "3a78b8"],
+]
+
+
 func _tiles() -> Image:
-	var img := Image.create(TILE_W * TILES.size(), TILE_H, false, Image.FORMAT_RGBA8)
-	for i in TILES.size():
-		var t: Array = TILES[i]
+	var all := TILES + LATER_TILES
+	var img := Image.create(TILE_W * all.size(), TILE_H, false, Image.FORMAT_RGBA8)
+	var saved_seed := _seed
+	for i in all.size():
+		if i == TILES.size():
+			saved_seed = _seed
+			_seed = 99
+		var t: Array = all[i]
 		var ox := i * TILE_W
 		_hex(img, ox, 6, Color(t[4]))
 		_hex(img, ox, 3, Color(t[1]), Color(t[3]))
 		for k in 6:
 			var water: bool = t[0].ends_with("water")
 			_px(img, ox + 8 + int(_rnd() * 16), 3 + 3 + int(_rnd() * 10), Color(t[2]), 2 if water else 1)
+	if all.size() > TILES.size():
+		_seed = saved_seed
 	return img
 
 

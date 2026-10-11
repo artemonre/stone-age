@@ -20,7 +20,10 @@ const TERRAIN := {
 	"stone": Vector2i(5, 0),
 	"fresh_water": Vector2i(6, 0),
 	"cliff": Vector2i(7, 0),
+	"shallow": Vector2i(8, 0),
 }
+## Wading through shallow water takes this much longer than walking.
+const WADE_SLOWER := 2.0
 const IMPASSABLE_TERRAIN := ["water", "fresh_water", "cliff"]
 
 ## Heights are in half-levels: 0 ground, 1 a slope, 2 a plateau one level up, and so on.
@@ -105,6 +108,7 @@ const RESOURCES := {
 	crabs = {max = 3, regrow_hours = 12.0},
 	shellfish = {max = 3, regrow_hours = 24.0},
 	fish = {max = 2, regrow_hours = 12.0},
+	small_fish = {max = 4, regrow_hours = 6.0},
 }
 
 ## A rain catcher holds up to CATCHER_MAX water, gains CATCHER_RAIN an hour in rain and
@@ -242,6 +246,11 @@ func is_passable(cell: Vector2i) -> bool:
 	return obj == null or not OBJECTS[obj.type].get("blocks", false)
 
 
+## How many times longer a step onto this hex takes (wading is slow).
+func step_cost(cell: Vector2i) -> float:
+	return WADE_SLOWER if terrain_at(cell) == "shallow" else 1.0
+
+
 ## A tree or a palm on this hex or next to it gives shade.
 func has_shade(cell: Vector2i) -> bool:
 	for c in [cell] + neighbors(cell):
@@ -273,7 +282,7 @@ func resource_max(cell: Vector2i, kind: String) -> int:
 	var near_rocks := false
 	for n in neighbors(cell):
 		var nt := terrain_at(n)
-		if nt == "water":
+		if nt in ["water", "shallow"]:
 			near_water = true
 		elif not nt.is_empty():
 			near_land = true
@@ -284,9 +293,9 @@ func resource_max(cell: Vector2i, kind: String) -> int:
 		"crabs":
 			return RESOURCES.crabs.max if t == "sand" and near_water else 0
 		"shellfish":
-			return RESOURCES.shellfish.max if t == "water" and near_rocks else 0
-		"fish":
-			return RESOURCES.fish.max if t == "water" and near_land else 0
+			return RESOURCES.shellfish.max if t == "shallow" and near_rocks else 0
+		"fish", "small_fish":
+			return RESOURCES[kind].max if t == "shallow" and near_land else 0
 	return 0
 
 
@@ -392,6 +401,8 @@ func describe(cell: Vector2i) -> String:
 	var key: String = obj.type if obj else terrain_at(cell)
 	if key == "water":
 		key = "sea"
+	elif key == "shallow":
+		key = "shallow_water"
 	elif key.is_empty() and pile_at(cell):
 		key = "pile"
 	var text := key.replace("_", " ")
@@ -1087,7 +1098,8 @@ func _update_path_point(cell: Vector2i) -> void:
 	var id := _id(cell)
 	if is_passable(cell):
 		if not _astar.has_point(id):
-			_astar.add_point(id, cell_to_position(cell))
+			# Paths keep out of the water unless there is no other way.
+			_astar.add_point(id, cell_to_position(cell), step_cost(cell))
 		for side in neighbors(cell):
 			if _astar.has_point(_id(side)) and can_step(cell, side) \
 					and not _astar.are_points_connected(id, _id(side)):

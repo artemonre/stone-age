@@ -313,5 +313,22 @@
 		"idea": "Keeping fish from going bad.",
 		"how": "Hang fish on a rack of branches in the smoke of a low fire for a few hours. Smoked fish keeps for days instead of one.",
 		"reality": "Smoke dries fish and its compounds slow bacteria down: smoking is one of the oldest ways of keeping food, used wherever people fished."
+	},
+	"cloth_scoop": {
+		"name": "Cloth scoop",
+		"topic": "food",
+		"start": "unknown",
+		"actions": [
+			"scoop_fish"
+		],
+		"opens_when": [
+			[
+				"in_water",
+				"hold:cloth"
+			]
+		],
+		"idea": "Catching fish without a spear.",
+		"how": "Wade into the shallows and sweep a piece of clothing through the water like a net. It catches small fish, not big ones, and the cloth gets soaked.",
+		"reality": "A cloth works as a small seine: dense fabric drags in the water, so big fish swim around it, but small fish and shrimp in shallow pools are easy to scoop. Loosely woven cloth or netting works best."
 	}
 }

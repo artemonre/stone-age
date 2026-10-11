@@ -6,6 +6,7 @@
 		"dirt": "Bare earth.",
 		"stone": "Rocky ground. Loose stones lie around.",
 		"water": "The sea. Salty: drinking it makes thirst worse.",
+		"shallow": "Shallow water: you can wade in, slowly, and get soaked to the knees. Fish and shellfish are caught standing in it.",
 		"fresh_water": "A spring. Clear, cold water bubbles up between the rocks. Spring water is cleaner than a stream, but not safe for sure.",
 		"cliff": "A cliff: a wall of rock too steep to climb without tools. Stones can be picked from its foot, and its face is good to lean a shelter against."
 	},
@@ -22,7 +23,8 @@
 	"food": {
 		"crabs": ["Small crabs scuttle along the waterline.", "No crabs around right now."],
 		"shellfish": ["Shellfish cling to the rocks under the water.", "The rocks here are picked clean for now."],
-		"fish": ["Fish dart about in the shallow water.", "No fish close to the shore right now."]
+		"fish": ["Fish dart about in the shallow water.", "No fish close to the shore right now."],
+		"small_fish": ["Shoals of tiny fish flicker by the shore.", "The tiny fish have scattered for now."]
 	},
 	"mountain": "High up on the mountain. The view reaches far over the island.",
 	"slope": "A slope: the way up the mountain."

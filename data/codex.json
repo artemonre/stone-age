@@ -30,7 +30,7 @@
 			"reality": "Mussels, clams and sea snails are easy food: huge heaps of discarded shells, called middens, mark ancient coastal campsites all over the world."
 		},
 		"fish": {
-			"name": "Fish in the shallows", "from": ["resource:fish"],
+			"name": "Fish in the shallows", "from": ["resource:fish", "resource:small_fish"],
 			"text": "Caught with a spear from the shore. It takes practice.",
 			"reality": "Light bends where it enters the water, so a fish is deeper than it looks: spear fishers learn to aim below it."
 		},
@@ -40,7 +40,7 @@
 			"reality": "Spring water has filtered through rock and is often cleaner than a stream, but it can still carry germs. Boiling makes it safe."
 		},
 		"sea": {
-			"name": "The sea", "from": ["terrain:water"],
+			"name": "The sea", "from": ["terrain:water", "terrain:shallow"],
 			"text": "Salty: drinking it makes thirst worse. Good for washing wounds.",
 			"reality": "Seawater is about 3.5% salt, more than the kidneys can get rid of, so drinking it dehydrates the body faster than drinking nothing."
 		},

@@ -4,8 +4,9 @@
 	"climb_palm": { "hard": true, "label": "Climb for coconuts", "doing": "Climbing the palm", "icon": "climb", "bubble": "coconut", "minutes": 30, "target": "object:palm", "costs": { "rest": 8 }, "injury": { "wound": 0.05, "fracture_leg": 0.01 }, "special": "climb" },
 	"chop_palm": { "hard": true, "label": "Chop down", "doing": "Chopping", "icon": "axe", "bubble": "chop", "minutes": 180, "target": "object:palm", "tool": "axe", "wear": { "sharp": 25, "handle": 10 }, "costs": { "rest": 20 }, "injury": { "wound": 0.1, "deep_wound": 0.02 }, "special": "chop_palm" },
 	"catch_crabs": { "label": "Catch crabs", "doing": "Catching crabs", "icon": "hand", "bubble": "crab", "minutes": 30, "target": "resource:crabs", "costs": { "rest": 3 }, "special": "gather_food", "resource": "crabs", "item": "raw_crab", "take": 2 },
-	"gather_shellfish": { "label": "Gather shellfish", "doing": "Gathering shellfish", "icon": "hand", "bubble": "shellfish", "minutes": 30, "target": "resource:shellfish", "costs": { "rest": 3 }, "injury": { "wound": 0.03 }, "special": "gather_food", "resource": "shellfish", "item": "raw_shellfish", "take": 3 },
-	"spear_fish": { "label": "Spear fish", "doing": "Fishing", "icon": "spear", "bubble": "fish", "minutes": 45, "target": "resource:fish", "tool": "spear", "wear": { "sharp": 8 }, "costs": { "rest": 5 }, "special": "spear_fish" },
+	"gather_shellfish": { "label": "Gather shellfish", "doing": "Gathering shellfish", "icon": "hand", "bubble": "shellfish", "minutes": 30, "target": "resource:shellfish", "stand_on": true, "costs": { "rest": 3 }, "injury": { "wound": 0.03 }, "special": "gather_food", "resource": "shellfish", "item": "raw_shellfish", "take": 3 },
+	"scoop_fish": { "label": "Scoop small fish", "doing": "Scooping with cloth", "icon": "clothes", "bubble": "small_fish", "minutes": 30, "target": "resource:small_fish", "stand_on": true, "costs": { "rest": 3 }, "special": "scoop" },
+	"spear_fish": { "label": "Spear fish", "doing": "Fishing", "icon": "spear", "bubble": "fish", "minutes": 45, "target": "resource:fish", "stand_on": true, "tool": "spear", "wear": { "sharp": 8 }, "costs": { "rest": 5 }, "special": "spear_fish" },
 	"chop_tree": { "hard": true, "label": "Chop down", "doing": "Chopping", "icon": "axe", "bubble": "chop", "minutes": 240, "target": "object:tree", "tool": "axe", "wear": { "sharp": 30, "handle": 12 }, "costs": { "rest": 25 }, "injury": { "wound": 0.1, "deep_wound": 0.02 }, "special": "chop" },
 	"gather_stones": { "label": "Gather stones", "doing": "Gathering stones", "icon": "hand", "bubble": "stones", "minutes": 30, "target": "object:rock", "gives": { "stones": 2 }, "costs": { "rest": 4 } },
 	"gather_stones_cliff": { "label": "Gather stones", "doing": "Gathering stones", "icon": "hand", "bubble": "stones", "minutes": 30, "target": "terrain:cliff", "gives": { "stones": 2 }, "costs": { "rest": 4 } },
@@ -13,9 +14,9 @@
 	"gather_tinder": { "label": "Gather tinder", "doing": "Gathering tinder", "icon": "hand", "bubble": "tinder", "minutes": 20, "target": "self", "terrain": ["grass", "grass_dark"], "gives": { "tinder": 2 }, "costs": { "rest": 2 }, "special": "tinder" },
 
 	"drink": { "label": "Drink", "doing": "Drinking", "icon": "hand", "bubble": "drink", "minutes": 5, "target": "terrain:fresh_water", "special": "drink_source", "water": "stream" },
-	"drink_sea": { "label": "Drink seawater", "doing": "Drinking", "icon": "hand", "bubble": "drink", "minutes": 5, "target": "terrain:water", "special": "drink_source", "water": "sea" },
+	"drink_sea": { "label": "Drink seawater", "doing": "Drinking", "icon": "hand", "bubble": "drink", "minutes": 5, "target": "terrain:water,shallow", "special": "drink_source", "water": "sea" },
 	"fill_container": { "label": "Fill a container", "doing": "Filling", "icon": "bottle", "bubble": "bottle", "minutes": 5, "target": "terrain:fresh_water", "special": "fill", "water": "stream" },
-	"fill_sea": { "label": "Fill with seawater", "doing": "Filling", "icon": "bottle", "bubble": "bottle", "minutes": 5, "target": "terrain:water", "special": "fill", "water": "sea" },
+	"fill_sea": { "label": "Fill with seawater", "doing": "Filling", "icon": "bottle", "bubble": "bottle", "minutes": 5, "target": "terrain:water,shallow", "special": "fill", "water": "sea" },
 
 	"look_inside": { "label": "Look inside", "icon": "look", "minutes": 0, "target": "storage", "special": "open_window" },
 	"split_log": { "hard": true, "label": "Split a log", "doing": "Splitting wood", "icon": "axe", "bubble": "firewood", "minutes": 60, "target": "pile:logs", "tool": "axe", "wear": { "sharp": 8, "handle": 4 }, "costs": { "rest": 10 }, "injury": { "wound": 0.05 }, "special": "split" },

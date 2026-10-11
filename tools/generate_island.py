@@ -18,7 +18,7 @@ ROWS = 40
 OUT = "data/maps/island.json"
 
 LETTERS = {"grass": "g", "grass_dark": "h", "sand": "s", "water": "w",
-           "fresh_water": "f", "dirt": "d", "stone": "r", "cliff": "c"}
+           "fresh_water": "f", "dirt": "d", "stone": "r", "cliff": "c", "shallow": "l"}
 
 rng = random.Random(SEED)
 
@@ -185,7 +185,7 @@ start, crate_cell, suitcase_cell = around[0], crash, around[1]
 # Keep the way up and the plateau's centre free of trees and rocks.
 reserved = {spring, slope, start, crate_cell, suitcase_cell, peak, *neighbors(*slope), *neighbors(*spring)}
 for cell in cells:
-    if cell in reserved or distance(cell, crash) <= 2 or terrain[cell] in ("water", "sand", "cliff", "fresh_water"):
+    if cell in reserved or distance(cell, crash) <= 2 or terrain[cell] in ("water", "sand", "cliff", "fresh_water", "shallow"):
         continue
     if terrain[cell] == "stone" and heights.get(cell, 0) == 0 and rng.random() < 0.25:
         place("rock", cell)
@@ -289,6 +289,13 @@ assert any(n in reached for n in neighbors(*spring)), "the spring can't be reach
 assert any(n in reached for n in neighbors(*crate_cell)), "the crate can't be reached"
 unreached = [cell for cell in cells if walkable(cell) and cell not in reached]
 
+# Shallow water: the first hex of sea along low shores, where one can wade in. Under the
+# cliffs the sea is deep straight away.
+for cell in cells:
+    if terrain[cell] == "water" and any(terrain[n] not in ("water", "cliff", "shallow") and heights.get(n, 0) == 0
+                                        for n in neighbors(*cell)):
+        terrain[cell] = "shallow"
+
 # --- Write the map.
 data = {
     "legend": {letter: name for name, letter in LETTERS.items()},
@@ -309,7 +316,7 @@ with open(OUT, "w", encoding="utf-8", newline="\n") as f:
 
 print("\n".join(data["terrain"]))
 print("start %s, crash %s, slope %s, spring %s, peak %s" % (start, crash, slope, spring, peak))
-print("palms %d" % sum(o["type"] == "palm" for o in objects))
+print("palms %d, shallow hexes %d" % (sum(o["type"] == "palm" for o in objects), sum(t == "shallow" for t in terrain.values())))
 print("trees %d, rocks %d, unreachable walkable hexes %d" % (
     sum(o["type"] == "tree" for o in objects), sum(o["type"] == "rock" for o in objects), len(unreached)))
 print("mountain %d hexes: %d plateau, %d cliffs" % (len(mountain), len(plateau), len(mountain) - len(plateau)))

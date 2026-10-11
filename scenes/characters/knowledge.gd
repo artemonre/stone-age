@@ -89,11 +89,15 @@ func _holds(condition: String, ch: Character, world: World) -> bool:
 				return not ch.inventory.find(ActionRules.is_rope).is_empty()
 			if parts[1] == "container":
 				return not ch.inventory.find(ActionRules.is_container).is_empty()
+			if parts[1] == "cloth":
+				return not ch.inventory.find(ActionRules.is_cloth).is_empty()
 			return ch.inventory.count(parts[1]) > 0
 		"knows":
 			return knows(parts[1])
 		"raining":
 			return Weather.raining
+		"in_water":
+			return world.terrain_at(ch.cell) == "shallow"
 		"near_fire":
 			return world.lit_fire_near(ch.cell) != null
 		"hold_water":

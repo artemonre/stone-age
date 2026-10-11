@@ -39,6 +39,7 @@ A modern castaway knows *what* a spear or a bag is, but not always *how* to make
 | **Palm sandals** | Unknown | holding palm leaves while barefoot (or with worn sneakers) | palm leaves (+ cord) | Footwear; wear out in a few days, quick to remake |
 | **Foot wraps** | Unknown | holding cloth strips while barefoot | cloth strips | Footwear; quick, wear out fast |
 | **Basket** | Unknown | holding palm leaves with the bag known | palm leaves | A bigger carrier than the bundle |
+| **Cloth scoop** | Unknown | standing in shallow water with a piece of clothing | a piece of clothing (not used up, gets soaked) | 0–3 small fish per sweep; more reliable than an unpractised spear, less food |
 | **Smoking / drying fish** | Unknown | holding a fish | fire + a rack (branches, cord) | Fish that keeps for days instead of one |
 | **Signal fire / HELP sign** | Idea | (M5) | fire, stones or logs | Leads to the endings |
 
@@ -90,7 +91,8 @@ Food is the missing piece today: only the crash snacks and drink cans exist, so 
 ## Island changes needed
 
 - **Palm trees**: a new object on the coast and the beach edge. They give **palm leaves** (the existing leaves item: roofs, bedding, weaving, sandals), coconuts (fallen or climbed) and a palm log when chopped. Jungle trees keep giving branches and logs.
-- Shallow-water hexes next to the shore for spear fishing; crab and shellfish spots on beach and rocky coast.
+- **Shallow water**: the first hex of sea along low shores (not under cliffs). It can be waded into: steps take twice as long, paths avoid it when they can, and it soaks the jeans and shoes. Fishing, scooping and gathering shellfish are done standing in it. No resting, sleeping or building there.
+- Crabs on beach hexes by the water; shellfish in shallow water next to rocks; fish and small fish in any shallow water.
 
 ## Crafting UI
 

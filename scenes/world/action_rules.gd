@@ -23,7 +23,7 @@ const REPAIR_AMOUNT := 30.0
 ## Barefoot, a step can cut the foot (chance per step, by ground).
 const ROCKY_WEAR := 2.0
 const WET_WEAR := 1.5
-const BAREFOOT_CUT := {stone = 0.01, sand = 0.003}
+const BAREFOOT_CUT := {stone = 0.01, sand = 0.003, shallow = 0.005}
 const BAREFOOT_CUT_ELSEWHERE := 0.001
 const WRAP_STRIPS := 3
 const SANDAL_LEAVES := 4
@@ -39,6 +39,9 @@ const CATCHER_BRANCHES := 2
 const CATCHER_LEAVES := 4
 ## Water a drink from a rain catcher takes.
 const CATCHER_DRINK := 25.0
+## Small fish caught in one sweep of a cloth (0 sometimes: they get away).
+const SCOOP_MIN := 0
+const SCOOP_MAX := 3
 ## Coconuts brought down by one climb.
 const CLIMB_COCONUTS := 3
 ## Spear fishing: the chance to catch a fish grows with every miss.
@@ -70,6 +73,11 @@ static func is_rope(s: Dictionary) -> bool:
 	return Data.item(s.id).get("rope", false)
 
 
+## A piece of clothing or a blanket: something that can be torn, tied or used as a scoop.
+static func is_cloth(s: Dictionary) -> bool:
+	return Data.item(s.id).has("tears_to")
+
+
 static func is_container(s: Dictionary) -> bool:
 	return Data.item(s.id).has("capacity")
 
@@ -99,7 +107,7 @@ func cell_actions(cell: Vector2i) -> Array[String]:
 		if target.begins_with("object:"):
 			ok = obj != null and obj.type == target.substr(7)
 		elif target.begins_with("terrain:"):
-			ok = obj == null and world.terrain_at(cell) == target.substr(8)
+			ok = obj == null and world.terrain_at(cell) in target.substr(8).split(",")
 		elif target == "storage":
 			ok = obj != null and obj.storage != null
 		elif target == "pile":
@@ -152,6 +160,8 @@ func self_actions(ch: Character) -> Array[String]:
 func missing(ch: Character, id: String, cell: Vector2i) -> String:
 	if id in ["build_fireplace", "build_lean_to", "build_rain_catcher"] and world.object_at(cell) != null:
 		return "something already stands here"
+	if id in ["build_fireplace", "build_lean_to", "build_rain_catcher", "rest", "sleep"] and world.terrain_at(cell) == "shallow":
+		return "not in the water"
 	var tool: String = Data.action(id).get("tool", "")
 	if not tool.is_empty() and _usable_tool(ch, cell, tool).is_empty():
 		return "needs %s" % ("an axe" if tool == "axe" else "a " + tool)
@@ -227,6 +237,11 @@ func missing(ch: Character, id: String, cell: Vector2i) -> String:
 		"catch_crabs", "gather_shellfish":
 			if world.resource_left(cell, Data.action(id).resource) <= 0:
 				return "none left here for now"
+		"scoop_fish":
+			if not _has(ch, cell, is_cloth):
+				return "needs a piece of clothing"
+			if world.resource_left(cell, "small_fish") <= 0:
+				return "no small fish here right now"
 		"spear_fish":
 			if world.resource_left(cell, "fish") <= 0:
 				return "no fish here right now"
@@ -380,6 +395,8 @@ func finish(ch: Character, task: Dictionary) -> void:
 				_give(ch, Data.stack(task.item, n))
 		"spear_fish":
 			_spear_fish(ch, task.target)
+		"scoop":
+			_scoop(ch, task.target)
 		"open_coconut":
 			_open_coconut(ch, task.stack)
 		"twist_rope":
@@ -979,10 +996,20 @@ func _put_on_feet(ch: Character, item: Dictionary) -> void:
 		world.message.emit("%s made." % Data.item(item.id).name)
 
 
-## Each step wears footwear out; a bare foot can be cut.
+## Each step wears footwear out; a bare foot can be cut. Wading soaks legs and feet.
 func on_step(ch: Character, cell: Vector2i) -> void:
 	var feet = ch.inventory.worn.get("feet")
 	var terrain := world.terrain_at(cell)
+	if terrain == "shallow":
+		var soaked := false
+		for slot: String in ["legs", "feet"]:
+			var s = ch.inventory.worn.get(slot)
+			if s != null and Data.item(s.id).get("wets", slot == "feet") and Data.wetness(s) < 2:
+				Data.set_wetness(s, 2)
+				soaked = true
+		if soaked:
+			world.message.emit("You wade in. The water soaks you to the knees.")
+			ch.inventory.changed.emit()
 	var obj := world.object_at(cell)
 	var rocky := terrain == "stone" or (obj != null and obj.type == "rock")
 	if feet == null:
@@ -1038,6 +1065,31 @@ func _open_coconut(ch: Character, stack: Dictionary) -> void:
 	for id: String in def.opens_to:
 		_give(ch, Data.stack(id, int(def.opens_to[id])))
 	world.message.emit("Cracked open. You drink the sweet coconut water.")
+
+
+## Sweeping a cloth through the shallows: a few small fish, and a soaked cloth.
+func _scoop(ch: Character, cell: Vector2i) -> void:
+	_equip(ch, cell, is_cloth)
+	var entry := ch.inventory.find(is_cloth)
+	if entry.is_empty():
+		return
+	var cloth: Dictionary = entry.stack
+	if int(cloth.count) > 1:
+		cloth.count -= 1
+		ch.inventory.normalize()
+		var wet := Data.stack(cloth.id, 1, cloth.data)
+		Data.set_wetness(wet, 2)
+		_give(ch, wet)
+	else:
+		Data.set_wetness(cloth, 2)
+	var n := world.take_resource(cell, "small_fish", _rng.randi_range(SCOOP_MIN, SCOOP_MAX))
+	_made(ch, "scoop_fish")
+	if n > 0:
+		_give(ch, Data.stack("raw_small_fish", n))
+		world.message.emit("A small fish flaps in the wet cloth." if n == 1 else "%d small fish flap in the wet cloth." % n)
+	else:
+		world.message.emit("Only water runs out of the cloth.")
+	ch.inventory.changed.emit()
 
 
 func _spear_fish(ch: Character, cell: Vector2i) -> void:
