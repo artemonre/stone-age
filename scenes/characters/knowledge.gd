@@ -94,6 +94,8 @@ func _holds(condition: String, ch: Character, world: World) -> bool:
 			return ch.inventory.count(parts[1]) > 0
 		"knows":
 			return knows(parts[1])
+		"missed":
+			return int(ch.practice.get(parts[1], 0)) >= int(parts[2])
 		"raining":
 			return Weather.raining
 		"in_water":

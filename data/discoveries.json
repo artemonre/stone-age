@@ -43,6 +43,32 @@
 			}
 		}
 	},
+	"pronged_spear": {
+		"name": "Pronged spear",
+		"topic": "food",
+		"start": "unknown",
+		"opens_when": [
+			[
+				"missed:fishing:3"
+			]
+		],
+		"idea": "A spear that doesn't need a perfect hit.",
+		"how": "Split the thick end of a straight branch crosswise into four prongs with a sharp edge, wedge twigs in to spread them, lash below the split and point each prong. Fish are caught far more often; the prongs blunt a little faster.",
+		"reality": "Water bends light, so a fish is never quite where it looks. A spread of prongs forgives the miss: pronged fishing spears, or gigs, have been used on shores and rivers all over the world.",
+		"make": {
+			"action": "make_gig",
+			"uses": {
+				"branches": 1
+			},
+			"tools": [
+				"blade"
+			],
+			"lashing": true,
+			"gives": {
+				"gig": 1
+			}
+		}
+	},
 	"sharp_edge": {
 		"name": "Sharp edge",
 		"topic": "tools",

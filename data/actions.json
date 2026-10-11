@@ -53,6 +53,7 @@
 	"make_spear": { "label": "Make a spear", "doing": "Sharpening a spear", "icon": "spear", "bubble": "spear", "minutes": 30, "target": "make", "costs": { "rest": 3 } },
 	"knap_stone": { "label": "Knap a sharp edge", "doing": "Knapping stone", "icon": "sharp_stone", "bubble": "sharp_stone", "minutes": 20, "target": "item", "costs": { "rest": 2 }, "injury": { "wound": 0.05 } },
 	"break_shard": { "label": "Break off a shard", "doing": "Bending the metal", "icon": "shard", "minutes": 15, "target": "item", "costs": { "rest": 3 } },
+	"make_gig": { "label": "Make a pronged spear", "doing": "Splitting prongs", "icon": "gig", "bubble": "gig", "minutes": 45, "target": "make", "costs": { "rest": 4 } },
 	"make_axe": { "label": "Make a stone axe", "doing": "Hafting an axe", "icon": "axe", "bubble": "axe", "minutes": 60, "target": "make", "costs": { "rest": 5 } },
 	"sharpen": { "label": "Sharpen", "doing": "Sharpening", "icon": "stones", "minutes": 15, "target": "item", "costs": { "rest": 1 } },
 	"new_handle": { "label": "New handle", "doing": "Fitting a handle", "icon": "branches", "minutes": 20, "target": "item", "costs": { "rest": 2 } },

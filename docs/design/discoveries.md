@@ -31,6 +31,7 @@ A modern castaway knows *what* a spear or a bag is, but not always *how* to make
 | **Sharp edge** | Unknown | holding stones, or the aluminium sheet | knap a stone; or break a shard off the sheet | Cutting: the base of most tools |
 | **Cordage** | Unknown | holding coconut husk (or bark) | husk fibre, twisted (a sharp edge helps) | Rope. The crash cable and seat belts work as rope from day one |
 | **Spear** | Theory | | a branch + a sharp edge | Fishing in shallow water; practice makes it better |
+| **Pronged spear** | Unknown | after 3 missed throws | branch + sharp edge (tool) + lashing | +20% catch chance (30% → 50% at the start); the prongs blunt a little faster |
 | **Stone axe** | Idea | holding a sharp edge → Theory | stone head + stick + rope (or cloth strips) | Chopping and splitting need an axe from now on |
 | **Climbing loop** | Unknown | holding rope near a palm | rope | Climbing palms for coconuts |
 | **Opening coconuts** | Unknown | holding a coconut | a stone or a sharp edge | Coconut water, flesh, empty shells |

@@ -620,10 +620,20 @@ func _usable_tool(ch: Character, cell: Vector2i, kind: String) -> Dictionary:
 		var def := Data.item(s.id)
 		if def.get("tool") != kind or float(s.data.get("handle", 100.0)) <= 0.0:
 			continue
-		if best.is_empty() or tool_slowness(s) < tool_slowness(best) \
-				or float(s.data.get("sharp", 100.0)) > float(best.data.get("sharp", 100.0)):
+		if best.is_empty() or _better_tool(s, best):
 			best = s
 	return best
+
+
+## A tool that catches more, works faster, or is sharper beats another.
+static func _better_tool(a: Dictionary, b: Dictionary) -> bool:
+	var bonus_a := float(Data.item(a.id).get("catch_bonus", 0.0))
+	var bonus_b := float(Data.item(b.id).get("catch_bonus", 0.0))
+	if bonus_a != bonus_b:
+		return bonus_a > bonus_b
+	if tool_slowness(a) != tool_slowness(b):
+		return tool_slowness(a) < tool_slowness(b)
+	return float(a.data.get("sharp", 100.0)) > float(b.data.get("sharp", 100.0))
 
 
 ## Heavy work dulls the edge and loosens the handle; light work costs nothing.
@@ -633,8 +643,9 @@ func _wear_tool(ch: Character, task: Dictionary) -> void:
 		return
 	var name: String = Data.item(s.id).name.to_lower()
 	var wear: Dictionary = task.wear
+	var scale := float(Data.item(s.id).get("wear_scale", 1.0))
 	var sharp_before := float(s.data.get("sharp", 100.0))
-	s.data.sharp = maxf(0.0, sharp_before - float(wear.get("sharp", 0.0)))
+	s.data.sharp = maxf(0.0, sharp_before - float(wear.get("sharp", 0.0)) * scale)
 	if sharp_before >= Data.DULL_BELOW and s.data.sharp < Data.DULL_BELOW:
 		world.message.emit("The %s is getting %s: sharpen it." % [name, "dull" if task.tool == "axe" else "blunt"])
 	if Data.item(s.id).get("handle", false):
@@ -1409,14 +1420,17 @@ func _spear_fish(ch: Character, cell: Vector2i) -> void:
 	var tries := int(ch.practice.get("fishing", 0))
 	var chance := minf(FISH_MAX_CHANCE, FISH_BASE_CHANCE + FISH_PRACTICE_BONUS * tries)
 	var spear := _usable_tool(ch, cell, "spear")
-	if not spear.is_empty() and float(spear.data.get("sharp", 100.0)) < Data.DULL_BELOW:
-		chance *= BLUNT_SPEAR
+	if not spear.is_empty():
+		chance += float(Data.item(spear.id).get("catch_bonus", 0.0))
+		if float(spear.data.get("sharp", 100.0)) < Data.DULL_BELOW:
+			chance *= BLUNT_SPEAR
 	if _rng.randf() < chance and world.take_resource(cell, "fish", 1) > 0:
 		_give(ch, Data.stack("raw_fish"))
 		world.message.emit("Got one! A fish wriggles on the spear.")
 	else:
 		ch.practice["fishing"] = tries + 1
 		world.message.emit("The fish were quicker this time. It gets easier with practice.")
+		ch.knowledge.check(ch, world)
 
 
 func _clean_wound(ch: Character) -> void:
