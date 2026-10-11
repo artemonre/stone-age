@@ -9,13 +9,17 @@ signal cancelled
 var _count := 1
 var _most := 1
 var _label: Label
+## What each time brings in ({amount, name, up_to}), shown as "≈ 6 branches".
+var _gain := {}
+var _gain_label: Label
 var _minus: Button
 var _plus: Button
 
 
-func setup(hud: Hud, title: String, most: int) -> void:
+func setup(hud: Hud, title: String, most: int, start := -1, gain := {}) -> void:
 	_most = maxi(1, most)
-	_count = _most
+	_count = _most if start < 1 else mini(start, _most)
+	_gain = gain
 	add_theme_constant_override("separation", hud.px(8))
 	var heading := Label.new()
 	heading.text = title
@@ -40,6 +44,11 @@ func setup(hud: Hud, title: String, most: int) -> void:
 	var all := _button(hud, "All %d" % _most)
 	all.pressed.connect(func() -> void: _set_count(_most))
 	row.add_child(all)
+	if not _gain.is_empty():
+		_gain_label = Label.new()
+		_gain_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_gain_label.add_theme_font_size_override("font_size", hud.px(13))
+		add_child(_gain_label)
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", hud.px(8))
 	add_child(buttons)
@@ -59,6 +68,8 @@ func _set_count(value: int) -> void:
 	_label.text = str(_count)
 	_minus.disabled = _count <= 1
 	_plus.disabled = _count >= _most
+	if _gain_label:
+		_gain_label.text = "%s %d %s" % ["up to" if _gain.get("up_to", false) else "≈", _count * int(_gain.amount), _gain.name]
 
 
 func _button(hud: Hud, text: String) -> Button:

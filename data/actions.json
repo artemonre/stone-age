@@ -20,6 +20,7 @@
 
 	"look_inside": { "label": "Look inside", "icon": "look", "minutes": 0, "target": "storage", "special": "open_window" },
 	"split_log": { "hard": true, "label": "Split a log", "doing": "Splitting wood", "icon": "axe", "bubble": "firewood", "minutes": 60, "target": "pile:logs", "tool": "axe", "wear": { "sharp": 8, "handle": 4 }, "costs": { "rest": 10 }, "injury": { "wound": 0.05 }, "special": "split" },
+	"pick_up": { "label": "Pick up", "doing": "Picking up", "icon": "hand", "minutes": 2, "target": "pile", "special": "pick_up" },
 	"look_pile": { "label": "Look through", "icon": "look", "minutes": 0, "target": "pile", "stand_on": true, "special": "open_window" },
 	"drag_suitcase": { "label": "Drag it", "doing": "Grabbing the suitcase", "icon": "hand", "minutes": 2, "target": "object:suitcase", "special": "drag_object" },
 

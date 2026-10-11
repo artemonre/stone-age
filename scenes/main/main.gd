@@ -209,7 +209,8 @@ func _show_action_menu(cell: Vector2i, actions: Array[String], title: String) ->
 		var def := Data.action(id)
 		var reason := _world.rules.missing(_world.player, id, cell)
 		var times := _world.rules.max_repeat(_world.player, id, cell) if reason.is_empty() else 1
-		options.append({id = id, label = def.label, tool = def.get("icon", "hand"), enabled = reason.is_empty(), reason = reason, repeat = times})
+		options.append({id = id, label = def.label, tool = def.get("icon", "hand"), enabled = reason.is_empty(), reason = reason,
+			repeat = times, repeat_start = _world.rules.repeat_start(_world.player, id, times), repeat_yield = _world.rules.repeat_yield(id)})
 	_world.show_marker(cell)
 	GameClock.hold("menu")
 	# Screen points just above the object on the hex and just below the hex.

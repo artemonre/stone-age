@@ -555,6 +555,7 @@ func remove_object(cell: Vector2i) -> void:
 func drop(cell: Vector2i, item: Dictionary) -> void:
 	if item.is_empty() or item.count <= 0:
 		return
+	cell = dry_cell_near(cell)
 	var obj := object_at(cell)
 	if obj and obj.storage:
 		item = obj.storage.add(item)
@@ -569,6 +570,21 @@ func drop(cell: Vector2i, item: Dictionary) -> void:
 func drop_all(cell: Vector2i, items: Array) -> void:
 	for item: Dictionary in items:
 		drop(cell, item)
+
+
+## Where something put down in the shallows ends up: the nearest dry hex beside it.
+func dry_cell_near(cell: Vector2i) -> Vector2i:
+	if terrain_at(cell) != "shallow":
+		return cell
+	var fallback := cell
+	for n in neighbors(cell):
+		if not is_passable(n) or terrain_at(n) == "shallow":
+			continue
+		var obj := object_at(n)
+		if obj == null or obj.storage == null:
+			return n
+		fallback = n
+	return fallback
 
 
 ## What is kept on a hex for the inventory window: an object's storage, else the pile.
@@ -600,7 +616,7 @@ func body_context(character: Character) -> Dictionary:
 		target -= 12.0
 	if Weather.raining and shelter == null:
 		target -= 12.0
-	if character.wears_wet_clothes():
+	if character.wears_wet_clothes() and (Weather.raining or hour < 6.0 or hour >= 20.0):
 		target -= 12.0
 	if lit_fire_near(character.cell):
 		target += 25.0
@@ -658,36 +674,43 @@ func _catch_rain(minutes: float) -> void:
 			obj.water = maxf(0.0, obj.water - CATCHER_SUN * hours)
 
 
-## Food and materials go off in storage and in the hands too, not only on the ground.
+## Food goes off in storage and in the hands too. Materials kept there don't rot.
 func _spoil_kept(minutes: float) -> void:
 	for obj: MapObject in _objects.values():
 		if obj.storage == null:
 			continue
 		var changed := false
 		for s in obj.storage.stacks:
-			s.age = float(s.get("age", 0.0)) + minutes
-			changed = _spoiled(s, float(s.age)) or changed
+			if Data.is_food(s.id):
+				changed = _age(s, minutes) or changed
 		if changed:
 			obj.storage.prune()
 	if player == null:
 		return
 	for entry: Dictionary in player.inventory.entries():
 		var s: Dictionary = entry.stack
-		if float(Data.item(s.id).get("decay_days", 0.0)) <= 0.0:
-			continue
-		s.data._age = float(s.data.get("_age", 0.0)) + minutes
-		if _spoiled(s, float(s.data._age)):
+		if Data.is_food(s.id) and _age(s, minutes):
 			player.inventory.remove_at(entry.row, entry.index)
 			player.inventory.normalize()
 			message.emit("The %s went bad." % Data.item(s.id).name.to_lower())
 
 
-func _spoiled(s: Dictionary, age: float) -> bool:
+## A stack gets older; true once it has spoiled (its count is then 0).
+func _age(s: Dictionary, minutes: float) -> bool:
 	var days := float(Data.item(s.id).get("decay_days", 0.0))
-	if days > 0.0 and age >= days * GameClock.MINUTES_PER_DAY:
+	if days <= 0.0:
+		return false
+	s.data._age = float(s.data.get("_age", 0.0)) + minutes
+	if float(s.data._age) >= days * GameClock.MINUTES_PER_DAY:
 		s.count = 0
 		return true
 	return false
+
+
+## Things lying here are looked after: by a fire, in a shelter, or next to the character.
+func _protected(cell: Vector2i) -> bool:
+	return lit_fire_near(cell) != null or shelter_at(cell) != null \
+		or (player != null and hex_distance(player.cell, cell) <= 1)
 
 
 ## Palms ripen coconuts; now and then one falls to the ground.
@@ -758,13 +781,11 @@ func _weather_on_piles(minutes: float) -> void:
 		var storage: Storage = _piles[cell].storage
 		var where := _weather_at(cell, false)
 		var changed := false
+		var exposed := not _protected(cell)
 		for s in storage.stacks:
-			s.age += minutes
 			changed = _wet_or_dry(s, minutes, where) or changed
-			var days := float(Data.item(s.id).get("decay_days", 0.0))
-			if days > 0.0 and s.age >= days * GameClock.MINUTES_PER_DAY:
-				s.count = 0
-				changed = true
+			if Data.is_food(s.id) or (exposed and Data.wetness(s) > 0):
+				changed = _age(s, minutes) or changed
 		if changed:
 			storage.prune()
 

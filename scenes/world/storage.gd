@@ -1,7 +1,8 @@
 class_name Storage
 extends RefCounted
 ## Items kept in a place: a pile on the ground, the crate, the suitcase, the lean-to.
-## Stacks: {id, count, data, age}; age (game minutes) is kept out of data so stacks still merge.
+## Stacks: {id, count, data}. How long a stack has been kept (game minutes) is data._age,
+## which doesn't keep stacks apart; a merged stack takes the older age.
 ## Space is counted in cells, like the inventory: one cell holds one stack, up to the item's
 ## stack size. Big things (large and very large) get few cells, small and medium items more,
 ## tiny items are never limited (docs/design/inventory.md). A storage without limits (a pile
@@ -32,13 +33,12 @@ func add(item: Dictionary) -> Dictionary:
 		if left.count > 0 and Data.stackable(s, left) and s.count < limit:
 			var n := mini(limit - int(s.count), int(left.count))
 			s.count += n
-			s.age = 0.0
+			Data.merge_age(s, left)
 			left.count -= n
 			added = true
 	while left.count > 0 and _free_cells(Storage.size_class(left.id)) > 0:
 		var n := mini(limit, int(left.count))
 		var s := Data.stack(left.id, n, left.data)
-		s.age = 0.0
 		stacks.append(s)
 		left.count -= n
 		added = true
@@ -92,7 +92,6 @@ func split(index: int, n: int) -> bool:
 	n = clampi(n, 1, int(s.count) - 1)
 	s.count -= n
 	var part := Data.stack(s.id, n, s.data)
-	part.age = s.get("age", 0.0)
 	stacks.insert(index + 1, part)
 	changed.emit()
 	return true

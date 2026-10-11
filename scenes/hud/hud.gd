@@ -200,21 +200,23 @@ func show_actions(title: String, options: Array, cell: Vector2i, above: Vector2,
 		more.text = "×"
 		more.custom_minimum_size = Vector2(px(30), px(48))
 		more.add_theme_font_size_override("font_size", px(18))
-		more.pressed.connect(func() -> void: _show_count(id, option.label, times))
+		var start: int = option.get("repeat_start", times)
+		var gain: Dictionary = option.get("repeat_yield", {})
+		more.pressed.connect(func() -> void: _show_count(id, option.label, times, start, gain))
 		pair.add_child(more)
 		_menu_list.add_child(pair)
 	_place_menu(above, below)
 
 
 ## The menu turns into a counter for how many times to do an action.
-func _show_count(id: String, label: String, most: int) -> void:
+func _show_count(id: String, label: String, most: int, start := -1, gain := {}) -> void:
 	for child in _menu_list.get_children():
 		_menu_list.remove_child(child)
 		child.queue_free()
 	_menu_title.hide()
 	_menu_list.columns = 1
 	var picker := CountPicker.new()
-	picker.setup(self, label, most)
+	picker.setup(self, label, most, start, gain)
 	picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	picker.chosen.connect(func(times: int) -> void:
 		_menu.hide()

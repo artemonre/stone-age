@@ -106,4 +106,6 @@ Actions done with the hands (gathering branches, leaves, stones and tinder, catc
 - Everything else in the hands is put away into pockets or the bag if it fits, otherwise **put down on the ground** ("You put down the branches to free your hands.").
 - This only happens when the work brings something into the hands (gathering, crabs, shellfish). Work that doesn't (drinking, lighting a fire, climbing a palm) puts things down for a moment and picks them up again, so the hands stay as they are.
 - What is gathered goes into the free hands; what doesn't fit is left on the ground. With a tool in one hand an armful can't be held: it goes into pockets or the bag if it fits, otherwise on the ground, whole. A single thing goes into the free hand. Gathering several times builds a pile where you stand.
-- Repeated hand gathering goes on while rest stays above 20.
+- Repeated hand gathering goes on while rest stays above 20. Its counter starts at one armful and shows about how much it brings ("≈ 4 stones").
+- **Pick up** on a pile takes whatever fits into the hands, pockets and bag. Nothing is put down in the water: it lands on the nearest dry hex.
+- Walking makes you a little thirstier than resting (×1.15); hard work twice as thirsty. Wet clothes chill only at night and in the rain.

@@ -4,7 +4,7 @@ extends Node
 const WATER_NAMES := {
 	"": "empty",
 	"sealed": "sealed water",
-	"stream": "stream water, untreated",
+	"stream": "spring water, untreated",
 	"sea": "seawater",
 	"boiled": "boiled water",
 	"rain": "rainwater",
@@ -21,6 +21,8 @@ var conditions := {}
 var descriptions := {}
 ## Technologies (data/discoveries.json), and which technology each action belongs to.
 var discoveries := {}
+## Recipes for the Make tab, by id: {discovery, name, action, uses, tools, lashing, gives}.
+var recipes := {}
 ## The island's codex entries and topic names (data/codex.json).
 var codex := {}
 var _action_discovery := {}
@@ -39,8 +41,15 @@ func _init() -> void:
 		discoveries[id] = all[id]
 		for action: String in all[id].get("actions", []):
 			_action_discovery[action] = id
-		if all[id].has("make"):
-			_action_discovery[all[id].make.action] = id
+		var makes: Array = [all[id].make] if all[id].has("make") else []
+		makes.append_array(all[id].get("more_makes", []))
+		for make: Dictionary in makes:
+			var recipe := make.duplicate()
+			recipe.discovery = id
+			if not recipe.has("name"):
+				recipe.name = all[id].name
+			recipes[make.get("id", id)] = recipe
+			_action_discovery[make.action] = id
 
 
 func item(id: String) -> Dictionary:
@@ -53,6 +62,10 @@ func action(id: String) -> Dictionary:
 
 func discovery(id: String) -> Dictionary:
 	return discoveries.get(id, {})
+
+
+func recipe(id: String) -> Dictionary:
+	return recipes.get(id, {})
 
 
 ## The technology an action needs; empty if anyone can do it.
@@ -84,6 +97,18 @@ func set_wetness(s: Dictionary, level: int) -> void:
 		s.data.erase("wet")
 	else:
 		s.data.wet = level
+
+
+## Two stacks become one: the result is as old as the older of them (food goes off sooner).
+func merge_age(into: Dictionary, other: Dictionary) -> void:
+	var age := maxf(float(into.data.get("_age", 0.0)), float(other.data.get("_age", 0.0)))
+	if age > 0.0:
+		into.data._age = age
+
+
+## Food: things that can be eaten. Only food spoils in the hands and in storage.
+func is_food(id: String) -> bool:
+	return item(id).has("eat")
 
 
 func max_stack(id: String) -> int:

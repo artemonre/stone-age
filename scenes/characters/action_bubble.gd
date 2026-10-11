@@ -12,6 +12,11 @@ var icon: Texture2D:
 	set(value):
 		icon = value
 		queue_redraw()
+## A thought without a progress bar (a need: thirst, hunger...).
+var show_bar := true:
+	set(value):
+		show_bar = value
+		queue_redraw()
 var progress := 0.0:
 	set(value):
 		progress = clampf(value, 0.0, 1.0)
@@ -22,5 +27,6 @@ func _draw() -> void:
 	draw_texture(BUBBLE, Vector2(-10, -20))
 	if icon:
 		draw_texture(icon, Vector2(-5, -17))
-	draw_rect(Rect2(-7, -6, BAR_WIDTH, 1), BAR_BACK)
-	draw_rect(Rect2(-7, -6, roundf(BAR_WIDTH * progress), 1), BAR_FILL)
+	if show_bar:
+		draw_rect(Rect2(-7, -6, BAR_WIDTH, 1), BAR_BACK)
+		draw_rect(Rect2(-7, -6, roundf(BAR_WIDTH * progress), 1), BAR_FILL)

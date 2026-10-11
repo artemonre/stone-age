@@ -1,5 +1,5 @@
 {
-	"_about": "Castaway technologies (docs/design/discoveries.md). start: the state at the start (unknown, idea, theory). opens_when: alternatives, each a list of conditions that must all hold, moving it to theory. actions: the actions it unlocks. make: a recipe for the Make tab.",
+	"_about": "Castaway technologies (docs/design/discoveries.md). start: the state at the start (unknown, idea, theory). opens_when: alternatives, each a list of conditions that must all hold, moving it to theory. actions: the actions it unlocks. make: a recipe for the Make tab (more_makes: further recipes, each with its own id and name). tools in recipes are not used up: blade (a sharp edge), hammerstone (another stone), sheet (the aluminium sheet).",
 	"fire": {
 		"name": "Fire",
 		"topic": "fire",
@@ -61,7 +61,32 @@
 		],
 		"idea": "Something that cuts.",
 		"how": "Strike one stone with another until a sharp flake comes off. Or bend a corner of the aluminium sheet back and forth until a shard breaks off.",
-		"reality": "The oldest known stone tools, found at Lomekwi in Kenya, are about 3.3 million years old: older than our own species."
+		"reality": "The oldest known stone tools, found at Lomekwi in Kenya, are about 3.3 million years old: older than our own species.",
+		"make": {
+			"action": "knap_stone",
+			"uses": {
+				"stones": 1
+			},
+			"tools": [
+				"hammerstone"
+			],
+			"gives": {
+				"sharp_stone": 1
+			}
+		},
+		"more_makes": [
+			{
+				"id": "aluminium_shard",
+				"name": "Aluminium shard",
+				"action": "break_shard",
+				"tools": [
+					"sheet"
+				],
+				"gives": {
+					"aluminium_shard": 1
+				}
+			}
+		]
 	},
 	"stone_axe": {
 		"name": "Stone axe",
@@ -101,7 +126,16 @@
 		],
 		"idea": "Something to carry things in, with the hands free.",
 		"how": "Knot a piece of clothing into a bundle and sling it over the shoulder. It holds a few small things.",
-		"reality": "A cloth tied into a bundle, like the Japanese furoshiki or the hobo's bindle, has carried belongings for centuries."
+		"reality": "A cloth tied into a bundle, like the Japanese furoshiki or the hobo's bindle, has carried belongings for centuries.",
+		"make": {
+			"action": "tie_bag",
+			"uses": {
+				"clothes": 1
+			},
+			"gives": {
+				"bundle_bag": 1
+			}
+		}
 	},
 	"cloth_strips": {
 		"name": "Cloth strips",
@@ -117,7 +151,16 @@
 		],
 		"idea": "Clothes are worth more torn up.",
 		"how": "Tear clothes into strips: bandages, ties for a splint, wraps for the feet.",
-		"reality": "Torn cloth has bandaged wounds for as long as there has been cloth: a clean dressing keeps dirt out and helps stop bleeding."
+		"reality": "Torn cloth has bandaged wounds for as long as there has been cloth: a clean dressing keeps dirt out and helps stop bleeding.",
+		"make": {
+			"action": "tear_strips",
+			"uses": {
+				"clothes": 1
+			},
+			"gives": {
+				"cloth_strips": 4
+			}
+		}
 	},
 	"foot_wraps": {
 		"name": "Foot wraps",
@@ -134,7 +177,16 @@
 		],
 		"idea": "Something to protect bare feet.",
 		"how": "Wrap three cloth strips around the feet. Quick to make, quick to wear out.",
-		"reality": "Foot wraps were worn instead of socks in many armies well into the 20th century."
+		"reality": "Foot wraps were worn instead of socks in many armies well into the 20th century.",
+		"make": {
+			"action": "make_wraps",
+			"uses": {
+				"cloth_strips": 3
+			},
+			"gives": {
+				"foot_wraps": 1
+			}
+		}
 	},
 	"palm_sandals": {
 		"name": "Palm sandals",
@@ -151,7 +203,16 @@
 		],
 		"idea": "Shoes from what the island gives.",
 		"how": "Weave four palm leaves into soles with straps. They last a few days.",
-		"reality": "Sandals woven from plant fibre are among the oldest known footwear: those found in Fort Rock Cave in Oregon are around 10,000 years old."
+		"reality": "Sandals woven from plant fibre are among the oldest known footwear: those found in Fort Rock Cave in Oregon are around 10,000 years old.",
+		"make": {
+			"action": "weave_sandals",
+			"uses": {
+				"leaves": 4
+			},
+			"gives": {
+				"palm_sandals": 1
+			}
+		}
 	},
 	"opening_coconuts": {
 		"name": "Opening coconuts",
@@ -200,7 +261,16 @@
 		],
 		"idea": "Rope from plants.",
 		"how": "Tease the coconut husk into fibres and twist two strands against each other into cord. Two husks make a piece of rope.",
-		"reality": "Coconut fibre rope, called coir, is still made today: it is tough and doesn't rot in salt water, which made it a favourite for ships' ropes and fishing nets."
+		"reality": "Coconut fibre rope, called coir, is still made today: it is tough and doesn't rot in salt water, which made it a favourite for ships' ropes and fishing nets. Rough cord can be twisted from dry husk straight away; for the best coir the husks are first soaked in water for weeks or months, until the fibres come loose, then beaten clean.",
+		"make": {
+			"action": "twist_rope",
+			"uses": {
+				"husk": 2
+			},
+			"gives": {
+				"rope": 1
+			}
+		}
 	},
 	"shell_bowl": {
 		"name": "Coconut shell bowl",

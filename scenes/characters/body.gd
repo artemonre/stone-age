@@ -44,8 +44,9 @@ const WEAK_COLD := 5.0
 const REST_PER_HOUR := 100.0 / 40.0
 const SLEEP_GAIN := 12.5
 const REST_GAIN := 6.0
-## Hard physical work (walking, chopping, building) makes you thirsty this much faster.
+## Hard physical work (chopping, building) makes you thirsty this much faster; walking a little.
 const HARD_WORK_WATER := 2.0
+const WALK_WATER := 1.15
 
 ## Health damage per hour from a need at its limit.
 const DAMAGE := {water = 4.0, rest = 1.5, temperature = 4.0}
@@ -54,6 +55,8 @@ const HEAL_SLEEPING := 4.0
 ## Needs must stay above this (and temperature inside comfort) for rest to heal.
 const HEAL_NEEDS_ABOVE := 25.0
 
+## A need below this is low: a warning, and a thought bubble now and then.
+const NEED_LOW := 25.0
 ## Below this health the player is warned that death is near.
 const DYING_BELOW := 15.0
 ## What a death is blamed on, by damage source.
@@ -80,6 +83,8 @@ var _rng := RandomNumberGenerator.new()
 var _warned_dying := false
 var _warned_cold := false
 var _warned_hot := false
+var _warned_thirst := false
+var _warned_tired := false
 
 
 func _init() -> void:
@@ -96,7 +101,8 @@ func tick(minutes: float, ctx: Dictionary) -> void:
 	var target: float = ctx.get("target_temperature", COMFORT) - (WEAK_COLD if weak else 0.0)
 	needs.temperature = move_toward(needs.temperature, target, TEMPERATURE_RATE * hours)
 	_warn_temperature()
-	var work: float = HARD_WORK_WATER if ctx.get("hard", false) else 1.0
+	_warn_needs()
+	var work: float = HARD_WORK_WATER if ctx.get("hard", false) else (WALK_WATER if ctx.get("walking", false) else 1.0)
 	needs.water = maxf(0.0, needs.water - WATER_PER_HOUR * work * _multiplier("water_multiplier") * _heat_factor() * hours)
 	var per_hour := 50.0 / (FOOD_FIRST_HALF_HOURS if needs.food > 50.0 else FOOD_SECOND_HALF_HOURS)
 	needs.food = maxf(0.0, needs.food - per_hour * hours)
@@ -174,6 +180,32 @@ func _cause(damage: Dictionary) -> String:
 		if worst.is_empty() or damage[source] > damage[worst]:
 			worst = source
 	return CAUSES.get(worst, "your injuries")
+
+
+## The most pressing need, as an icon for a thought bubble; empty when all is fine.
+func urgent_need() -> String:
+	if needs.water < NEED_LOW:
+		return "drink"
+	if hunger() >= Hunger.VERY_HUNGRY:
+		return "food"
+	if needs.temperature <= COLD_WARNING or needs.temperature >= HOT_WARNING:
+		return "temperature"
+	if needs.rest < NEED_LOW:
+		return "sleep"
+	return ""
+
+
+func _warn_needs() -> void:
+	if needs.water < NEED_LOW and not _warned_thirst:
+		_warned_thirst = true
+		message.emit("You're thirsty. Find water soon.")
+	elif needs.water > NEED_LOW + 15.0:
+		_warned_thirst = false
+	if needs.rest < NEED_LOW and not _warned_tired:
+		_warned_tired = true
+		message.emit("You're exhausted. Rest or sleep.")
+	elif needs.rest > NEED_LOW + 15.0:
+		_warned_tired = false
 
 
 func _warn_temperature() -> void:

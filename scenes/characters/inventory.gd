@@ -343,6 +343,7 @@ func _to_hands(left: Dictionary) -> Dictionary:
 			h[1] = BOTH_HANDS
 		var n := mini(limit - int(s.count), int(left.count))
 		s.count += n
+		Data.merge_age(s, left)
 		left.count -= n
 	if left.count <= 0:
 		return left
@@ -384,6 +385,7 @@ func _fill(left: Dictionary, rows: Array) -> Dictionary:
 			if s is Dictionary and Data.stackable(s, left) and s.count < limit:
 				var n := mini(limit - int(s.count), int(left.count))
 				s.count += n
+				Data.merge_age(s, left)
 				left.count -= n
 	for row: String in rows:
 		var list: Array = slots[row]

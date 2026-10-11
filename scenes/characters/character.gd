@@ -16,6 +16,10 @@ const DRAG_WALK_MULTIPLIER := 1.5
 const LONG_ACTION_MINUTES := 30.0
 ## How high the thought bubble floats above the line between the character and its target.
 const BUBBLE_LIFT := 12.0
+## The need bubble: how often (game minutes), how long (real seconds), and where above the head.
+const NEED_BUBBLE_EVERY := 90.0
+const NEED_BUBBLE_SECONDS := 2.5
+const NEED_BUBBLE_Y := -13.0
 
 var cell: Vector2i
 var body := Body.new()
@@ -32,6 +36,9 @@ var _task := {}
 var _progress := 0.0
 var _from := Vector2.ZERO
 var _bubble := ActionBubble.new()
+## Now and then a thought about an urgent need (thirst, hunger...) above the head.
+var _need_bubble := ActionBubble.new()
+var _since_need_bubble := 0.0
 
 
 func setup(world: World, start: Vector2i) -> void:
@@ -45,6 +52,11 @@ func _ready() -> void:
 	_bubble.z_index = 10
 	_bubble.hide()
 	add_child(_bubble)
+	_need_bubble.z_index = 10
+	_need_bubble.show_bar = false
+	_need_bubble.position = Vector2(0, NEED_BUBBLE_Y)
+	_need_bubble.hide()
+	add_child(_need_bubble)
 	body.message.connect(message.emit)
 	body.conditions_changed.connect(_check_hands)
 	body.conditions_changed.connect(stats_changed.emit)
@@ -115,7 +127,7 @@ func command(path: Array, action := {}) -> void:
 		_update_busy()
 		return
 	for step in path:
-		_queue.append({kind = "walk", to = step, minutes = WALK_MINUTES, hard = true})
+		_queue.append({kind = "walk", to = step, minutes = WALK_MINUTES})
 	if not action.is_empty():
 		# Doing it several times: one task per round, each checked before it starts.
 		var times := int(action.get("repeat", 1))
@@ -201,6 +213,7 @@ func _on_ticked(minutes: float) -> void:
 		return
 	body.tick(minutes, _world.body_context(self))
 	_drain_phone(minutes)
+	_think_of_needs(minutes)
 	stats_changed.emit()
 	var left := minutes
 	while left > 0.0 and is_busy():
@@ -276,6 +289,21 @@ func _finish() -> void:
 		_world.rules.finish(self, task)
 	if _queue.is_empty():
 		task_changed.emit("")
+
+
+## Every NEED_BUBBLE_EVERY game minutes, the most urgent need shows above the head for a
+## moment (unless a work bubble is showing).
+func _think_of_needs(minutes: float) -> void:
+	_since_need_bubble += minutes
+	if _since_need_bubble < NEED_BUBBLE_EVERY:
+		return
+	var need := body.urgent_need()
+	if need.is_empty() or _bubble.visible:
+		return
+	_since_need_bubble = 0.0
+	_need_bubble.icon = load("res://art/placeholder/icons/%s.png" % need)
+	_need_bubble.show()
+	get_tree().create_timer(NEED_BUBBLE_SECONDS).timeout.connect(_need_bubble.hide)
 
 
 ## A phone that is on uses its battery, and turns itself off when it runs out.

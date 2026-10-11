@@ -46,6 +46,8 @@ const SCOOP_MAX := 3
 const HAND_TOOL_FASTER := 0.6
 ## Repeated hand work goes on while rest stays above this.
 const REPEAT_REST_FLOOR := 20.0
+## Shards broken off the sheet in one go, at most.
+const SHARDS_AT_ONCE := 4
 ## Doing something several times in a row: at most this many.
 const REPEAT_CAP := 20
 ## Spear throws offered per fish there is (most throws miss at first).
@@ -330,6 +332,28 @@ func max_repeat(ch: Character, id: String, cell: Vector2i) -> int:
 	return clampi(n, 1, REPEAT_CAP)
 
 
+## Where the counter for repeated hand gathering starts: enough rounds for one armful.
+func repeat_start(ch: Character, id: String, most: int) -> int:
+	var def := Data.action(id)
+	if not (def.get("hands", false) and def.has("gives")):
+		return most
+	var item: String = def.gives.keys()[0]
+	var held := ch.inventory.count(item)
+	var room := maxi(1, Data.max_stack(item) - held)
+	return clampi(ceili(room / float(def.gives[item])), 1, most)
+
+
+## What one round of an action brings in, for the counter ("≈ 6 branches"): {amount, name}.
+func repeat_yield(id: String) -> Dictionary:
+	var def := Data.action(id)
+	if def.has("gives"):
+		var item: String = def.gives.keys()[0]
+		return {amount = int(def.gives[item]), name = Data.item(item).name.to_lower()}
+	if def.get("special", "") == "gather_food":
+		return {amount = int(def.take), name = Data.item(def.item).name.to_lower(), up_to = true}
+	return {}
+
+
 ## The most times an item action makes sense: as many as there are, as much as one can eat...
 func max_repeat_item(ch: Character, id: String, sel: Dictionary) -> int:
 	var s: Dictionary = sel.stack
@@ -360,10 +384,14 @@ func max_repeat_item(ch: Character, id: String, sel: Dictionary) -> int:
 
 ## The most times a recipe can be made from what is at hand.
 func max_recipe(ch: Character, id: String) -> int:
-	var make: Dictionary = Data.discovery(id).make
+	var make := Data.recipe(id)
 	var n := REPEAT_CAP
 	for item: String in make.get("uses", {}):
 		n = mini(n, _available(ch, ch.cell, item) / int(make.uses[item]))
+	if "hammerstone" in make.get("tools", []):
+		n = mini(n, _available(ch, ch.cell, "stones") - 1)
+	if "sheet" in make.get("tools", []):
+		n = mini(n, SHARDS_AT_ONCE)
 	if make.get("lashing", false):
 		var ropes := 0
 		for item: String in Data.items:
@@ -746,6 +774,8 @@ func finish(ch: Character, task: Dictionary) -> void:
 			ch.inventory.changed.emit()
 		"open_window":
 			world.window_requested.emit(task.target)
+		"pick_up":
+			_pick_up(ch, task.target)
 		"drag_object":
 			_drag_object(ch, task.target)
 		"build_fireplace":
@@ -1130,7 +1160,7 @@ func _eat(ch: Character, stack: Dictionary) -> void:
 	var def := Data.item(stack.id)
 	ch.body.eat(float(def.eat.food))
 	if def.get("raw", false):
-		_risk(ch, RAW_FOOD_RISK, "stomach", "Raw food... your stomach doesn't like it.")
+		_risk(ch, float(def.get("raw_risk", RAW_FOOD_RISK)), "stomach", "Raw food... your stomach doesn't like it.")
 	ch.use_one(stack)
 
 
@@ -1207,15 +1237,15 @@ func _made(ch: Character, action_id: String) -> void:
 ## Recipes the character knows, in data order.
 func recipes(ch: Character) -> Array[String]:
 	var result: Array[String] = []
-	for id: String in Data.discoveries:
-		if Data.discovery(id).has("make") and ch.knowledge.knows(id):
+	for id: String in Data.recipes:
+		if ch.knowledge.knows(Data.recipe(id).discovery):
 			result.append(id)
 	return result
 
 
 ## What a recipe needs and whether it's there: [{label, icon, ok}] for materials and tools.
 func recipe_needs(ch: Character, id: String) -> Array:
-	var make: Dictionary = Data.discovery(id).make
+	var make := Data.recipe(id)
 	var result := []
 	for item: String in make.get("uses", {}):
 		var need := int(make.uses[item])
@@ -1227,19 +1257,24 @@ func recipe_needs(ch: Character, id: String) -> Array:
 		match tool:
 			"blade":
 				result.append({label = "a sharp edge to work it", icon = "sharp_stone", ok = _has_blade(ch)})
+			"hammerstone":
+				var stones := _available(ch, ch.cell, "stones")
+				result.append({label = "another stone to strike with", icon = "stones", ok = stones >= int(make.get("uses", {}).get("stones", 0)) + 1})
+			"sheet":
+				result.append({label = "the aluminium sheet", icon = "sheet", ok = _available(ch, ch.cell, "aluminium_sheet") > 0})
 	return result
 
 
 ## A task that makes a recipe, or {} with nothing to do.
 func make_recipe_task(ch: Character, id: String) -> Dictionary:
-	var task := make_task(Data.discovery(id).make.action, ch.cell)
+	var task := make_task(Data.recipe(id).action, ch.cell)
 	task.special = "make"
 	task.recipe = id
 	return task
 
 
 func _make(ch: Character, id: String) -> void:
-	var make: Dictionary = Data.discovery(id).make
+	var make := Data.recipe(id)
 	for need: Dictionary in recipe_needs(ch, id):
 		if not need.ok:
 			world.message.emit("Couldn't make it: something is missing.")
@@ -1249,9 +1284,18 @@ func _make(ch: Character, id: String) -> void:
 	if make.get("lashing", false):
 		_use_lashing(ch)
 	for item: String in make.gives:
-		_give(ch, Data.stack(item, int(make.gives[item])))
-	ch.knowledge.advance(id, Knowledge.State.MADE)
-	world.message.emit("%s made." % Data.discovery(id).name)
+		_give_made(ch, Data.stack(item, int(make.gives[item])))
+	ch.knowledge.advance(make.discovery, Knowledge.State.MADE)
+	world.message.emit("%s made." % make.name)
+
+
+## Something just made: a bag or footwear goes on if that place is free, the rest into the hands.
+func _give_made(ch: Character, item: Dictionary) -> void:
+	var slot: String = Data.item(item.id).get("wear", "")
+	if slot in ["shoulder", "feet"] and ch.inventory.worn.get(slot) == null:
+		world.drop_all(ch.cell, ch.inventory.wear(item))
+		return
+	_give(ch, item)
 
 
 ## New footwear goes straight on if the feet are bare, else into the hands.
@@ -1496,6 +1540,24 @@ func _unlit_fireplace_near(cell: Vector2i) -> MapObject:
 		if obj and obj.type == "fireplace" and obj.fuel <= 0.0:
 			return obj
 	return null
+
+
+## Takes whatever fits from the pile on a hex into the hands, pockets and bag.
+func _pick_up(ch: Character, cell: Vector2i) -> void:
+	var pile := world.pile_at(cell)
+	if pile == null:
+		return
+	var taken: Array[String] = []
+	for s in pile.storage.stacks.duplicate():
+		var left := ch.inventory.add(s)
+		if left.count < s.count:
+			taken.append(Data.item(s.id).name.to_lower())
+		s.count = left.count
+	pile.storage.prune()
+	if taken.is_empty():
+		world.message.emit("No room: your hands, pockets and bag are full.")
+	elif not pile.storage.is_empty():
+		world.message.emit("Picked up the %s. The rest doesn't fit." % " and the ".join(taken))
 
 
 ## The suitcase (wheels broken) is dragged with everything inside it.

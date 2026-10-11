@@ -456,8 +456,8 @@ func _build_make() -> void:
 	if ids.is_empty():
 		_content.add_child(_label("Nothing to make yet."))
 	for id in ids:
-		var def := Data.discovery(id)
-		var make: Dictionary = def.make
+		var def := Data.recipe(id)
+		var make := def
 		var action := Data.action(make.action)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", _hud.px(8))
