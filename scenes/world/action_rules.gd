@@ -320,6 +320,9 @@ func item_actions(ch: Character, sel: Dictionary) -> Array:
 				result.append(_option("put_on", "Put on", def.icon))
 			if s.id == "glasses" and _sun_fire_possible(ch):
 				result.append(_option("focus_sunlight", "Focus sunlight", "glasses"))
+			if s.data.has("battery"):
+				var on: bool = s.data.get("on", true)
+				result.append(_option("phone_off" if on else "phone_on", "Turn off" if on else "Turn on", "phone"))
 			var place: Storage = world.storage_at(sel.cell) if sel.has("cell") else null
 			if place and world.object_at(sel.cell) and world.object_at(sel.cell).storage == place:
 				result.append(_option("put_in", "Put inside", "bag"))
@@ -357,6 +360,16 @@ func item_action(ch: Character, id: String, sel: Dictionary) -> Dictionary:
 			return make_item_task(id, sel.stack, ch.cell)
 		"drop":
 			world.drop(ch.cell, ch.inventory.remove_at(sel.row, sel.index))
+		"phone_off":
+			sel.stack.data.on = false
+			ch.inventory.changed.emit()
+		"phone_on":
+			if float(sel.stack.data.get("battery", 0.0)) <= 0.0:
+				sel.stack.data.tried_empty = true
+				world.message.emit("The phone won't turn on: the battery is empty.")
+			else:
+				sel.stack.data.on = true
+			ch.inventory.changed.emit()
 		"release":
 			_release(ch, sel)
 		"put_on":

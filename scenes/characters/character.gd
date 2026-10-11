@@ -222,12 +222,17 @@ func _finish() -> void:
 		task_changed.emit("")
 
 
+## A phone that is on uses its battery, and turns itself off when it runs out.
 func _drain_phone(minutes: float) -> void:
 	for entry: Dictionary in inventory.entries():
 		var s: Dictionary = entry.stack
-		if s.data.has("battery") and s.data.battery > 0:
-			var per_day := float(Data.item(s.id).get("battery_per_day", 0.0))
-			s.data.battery = maxf(0.0, s.data.battery - per_day * minutes / GameClock.MINUTES_PER_DAY)
+		if not s.data.has("battery") or not s.data.get("on", true):
+			continue
+		var per_day := float(Data.item(s.id).get("battery_per_day", 0.0))
+		s.data.battery = maxf(0.0, s.data.battery - per_day * minutes / GameClock.MINUTES_PER_DAY)
+		if s.data.battery <= 0.0:
+			s.data.on = false
+			message.emit("The phone's screen goes dark.")
 
 
 func _update_busy() -> void:

@@ -20,7 +20,7 @@ The castaway starts with a few modern things from the plane. They give an easier
 | **Sneakers** | Walking on the reef and rocks without cuts | Wear out |
 | **Life vest** (worn) | Floats; has a whistle | |
 | **Wristwatch** | The exact time in the HUD | Can break |
-| **Phone** (in a pocket) | A **mirror** for signalling (the screen), a flashlight for the first night | Battery dies in a day or two |
+| **Phone** (in a pocket) | **Turn on / off** (the battery drains only while on). On, it shows "working · battery 99% · no signal · 14:35"; off, "turned off". Trying to turn it on with an empty battery says so and then shows "battery 0%". Later: a flashlight at night and the screen as a signal **mirror** (works even with a dead battery) | Battery lasts about 2 days switched on |
 
 ## In the crate (day 1)
 

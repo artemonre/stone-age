@@ -81,8 +81,19 @@ func stack_name(s: Dictionary) -> String:
 	if data.has("uses"):
 		text += " (%d uses)" % int(data.uses)
 	if data.has("battery"):
-		text += " (battery %d%%)" % int(data.battery)
+		text += " (%s)" % phone_state(s)
 	return text
+
+
+## A phone: "working · battery 99% · no signal · 14:35" when on, "turned off" when off,
+## and the empty battery once the player has tried to turn it on.
+func phone_state(s: Dictionary) -> String:
+	if s.data.get("on", true):
+		var m := int(fmod(GameClock.minutes, GameClock.MINUTES_PER_DAY))
+		return "working · battery %d%% · no signal · %02d:%02d" % [ceili(float(s.data.battery)), m / 60, m % 60]
+	if s.data.get("tried_empty", false):
+		return "turned off · battery 0%"
+	return "turned off"
 
 
 func _state(data: Dictionary) -> Dictionary:

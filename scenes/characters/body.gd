@@ -13,6 +13,9 @@ const COMFORT := 50.0
 const TEMPERATURE_RATE := 12.0
 const COLD_LIMIT := 15.0
 const HOT_LIMIT := 85.0
+## Warnings come this close to the limits, once, until the body is well away from them again.
+const COLD_WARNING := 25.0
+const HOT_WARNING := 75.0
 
 ## Water empties in about 3 days, food in about a week, rest after about 40 hours awake.
 const WATER_PER_HOUR := 100.0 / 72.0
@@ -74,6 +77,8 @@ var conditions: Array[Dictionary] = []
 
 var _rng := RandomNumberGenerator.new()
 var _warned_dying := false
+var _warned_cold := false
+var _warned_hot := false
 
 
 func _init() -> void:
@@ -89,6 +94,7 @@ func tick(minutes: float, ctx: Dictionary) -> void:
 	var weak := stage_before >= Hunger.VERY_HUNGRY
 	var target: float = ctx.get("target_temperature", COMFORT) - (WEAK_COLD if weak else 0.0)
 	needs.temperature = move_toward(needs.temperature, target, TEMPERATURE_RATE * hours)
+	_warn_temperature()
 	var work: float = HARD_WORK_WATER if ctx.get("hard", false) else 1.0
 	needs.water = maxf(0.0, needs.water - WATER_PER_HOUR * work * _multiplier("water_multiplier") * _heat_factor() * hours)
 	var per_hour := 50.0 / (FOOD_FIRST_HALF_HOURS if needs.food > 50.0 else FOOD_SECOND_HALF_HOURS)
@@ -167,6 +173,20 @@ func _cause(damage: Dictionary) -> String:
 		if worst.is_empty() or damage[source] > damage[worst]:
 			worst = source
 	return CAUSES.get(worst, "your injuries")
+
+
+func _warn_temperature() -> void:
+	var t: float = needs.temperature
+	if t <= COLD_WARNING and not _warned_cold:
+		_warned_cold = true
+		message.emit("You're shivering. Get dry, find shelter or a fire.")
+	elif t > COLD_WARNING + 10.0:
+		_warned_cold = false
+	if t >= HOT_WARNING and not _warned_hot:
+		_warned_hot = true
+		message.emit("You're overheating. Find shade and drink.")
+	elif t < HOT_WARNING - 10.0:
+		_warned_hot = false
 
 
 ## Pays for an action; a very hungry body tires faster.

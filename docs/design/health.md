@@ -13,6 +13,7 @@ Four needs drain over time. Each has its own time scale, following the "rule of 
 | **Food** | Time, hard work | Eating |
 | **Rest** | Being awake, hard work | Sleeping, resting |
 
+- Close to the temperature limits the player is warned once: "You're shivering. Get dry, find shelter or a fire." / "You're overheating. Find shade and drink."
 - A need at its limit becomes a **need state** that damages health: *heatstroke*, *hypothermia*, *dehydration*, *starvation*, *exhaustion*. These are not separate conditions; they are what an empty (or overflowing) bar means.
 - Body temperature is one bar for both modes: heat is the main danger in Castaway, cold in Stone Age life.
 
