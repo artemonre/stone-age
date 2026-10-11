@@ -24,7 +24,7 @@ A modern castaway knows *what* a spear or a bag is, but not always *how* to make
 |---|---|---|---|---|
 | **Fire** (friction) | Theory | (built) | tinder, branches, a fireplace | Fire; practice makes it easier |
 | **Lean-to** | Theory | (built) | log, branches, palm leaves or aluminium sheet | Shelter |
-| **Bundle bag** | Idea | holding clothes → Theory | 1 piece of clothing | A bag worn on the shoulder, ~4 slots for tiny and small things; hands stay free (Stone Age life may start with better carriers) |
+| **Bundle bag** | Idea | holding clothes → Theory | 1 piece of clothing | A bag worn on the shoulder, ~4 slots for tiny and small things; hands stay free (in Stone Age life the first bags are carried in the hands: a shoulder strap or backpack is itself an idea to discover) |
 | **Cloth strips** | Unknown | holding clothes | tear 1 piece of clothing → ~4 strips | Bandages, splint ties, foot wraps, weak lashing |
 | **Sharp edge** | Unknown | holding stones, or the aluminium sheet | knap a stone; or break a shard off the sheet | Cutting: the base of most tools |
 | **Cordage** | Unknown | holding coconut husk (or bark) | husk fibre, twisted (a sharp edge helps) | Rope. The crash cable and seat belts work as rope from day one |
