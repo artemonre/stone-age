@@ -180,10 +180,20 @@ beach = [cell for cell in cells if terrain[cell] == "sand"]
 crash = min(beach, key=lambda cell: distance(cell, crash_corner))
 around = sorted((n for n in neighbors(*crash) if terrain[n] in ("sand", "grass")),
                 key=lambda cell: distance(cell, middle))
-start, crate_cell, suitcase_cell = around[0], crash, around[1]
+start, crate_cell = around[0], crash
+# The suitcase lies on the open beach, not up among the trees.
+suitcase_cell = next((cell for cell in around[1:] if terrain[cell] == "sand"), around[1])
+
+
+def in_front(cell):
+    """Hexes drawn over this one (lower on screen): nothing tall may stand there."""
+    c, r = cell
+    return [n for n in neighbors(c, r) if pixel(*n)[1] > pixel(c, r)[1]]
+
 
 # Keep the way up and the plateau's centre free of trees and rocks.
-reserved = {spring, slope, start, crate_cell, suitcase_cell, peak, *neighbors(*slope), *neighbors(*spring)}
+reserved = {spring, slope, start, crate_cell, suitcase_cell, peak, *neighbors(*slope), *neighbors(*spring),
+            *in_front(suitcase_cell), *in_front(crate_cell), *in_front(start)}
 for cell in cells:
     if cell in reserved or distance(cell, crash) <= 2 or terrain[cell] in ("water", "sand", "cliff", "fresh_water", "shallow"):
         continue
