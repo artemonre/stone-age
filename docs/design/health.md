@@ -66,7 +66,7 @@ Notes:
 - **Healing of injuries**:
   - *Small wound*: heals by itself (~30 h); a bandage (×1.5) and rest (~12 h) speed it up.
   - *Deep wound*: bleeds and doesn't heal until bandaged; then it heals **only during rest and sleep**, about 24 h of it in all (1 day resting all the time, ~3 days with normal sleep).
-  - *Fractures*: heal only while the limb rests, about 4 days of that in all. **Unsplinted, only sleep counts.** Splinted, a leg rests whenever the character isn't walking, an arm whenever there is no hard work (chopping, building...). Splint = a branch and cloth (or the first-aid kit).
+  - *Fractures*: heal only while the limb rests. **Unsplinted, only sleep counts**: about 80 h of sleep, ~10 days. Splinted, healing is a third faster (about 60 h of rest) and counts much more often: ~3 days. Splinted, a leg rests whenever the character isn't walking, an arm whenever there is no hard work (chopping, building...). Splint = a branch and cloth (or the first-aid kit).
 - A broken arm drops what that hand held the moment it happens; a single item moves to the good hand if it is free.
 - **No open fractures.** Healed fractures are common in Stone Age skeletons.
 - **Infection is a consequence**, not a cause: any uncleaned wound can turn into one. Before antibiotics, infected wounds were among the biggest killers.

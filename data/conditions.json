@@ -16,12 +16,12 @@
 		"hint": "Fever. Rest and drink plenty of safe water."
 	},
 	"fracture_arm": {
-		"name": "Broken arm", "icon": "fracture", "start": 1.5, "heal_resting": 0.0156, "injury": true, "rests_when_treated": "no_hard_work",
+		"name": "Broken arm", "icon": "fracture", "start": 1.5, "heal_resting": 0.01875, "bandage_speeds": 1.333, "injury": true, "rests_when_treated": "no_hard_work",
 		"blocks_hand": true,
 		"hint": "One hand is useless. Unsplinted, it heals only during sleep. Splinted, it heals whenever you do no hard work."
 	},
 	"fracture_leg": {
-		"name": "Broken leg", "icon": "fracture", "start": 1.5, "heal_resting": 0.0156, "injury": true, "rests_when_treated": "not_walking",
+		"name": "Broken leg", "icon": "fracture", "start": 1.5, "heal_resting": 0.01875, "bandage_speeds": 1.333, "injury": true, "rests_when_treated": "not_walking",
 		"walk_multiplier": 2.5,
 		"hint": "Walking is very slow. Unsplinted, it heals only during sleep. Splinted, it heals whenever you aren't walking."
 	},
