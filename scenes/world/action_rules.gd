@@ -42,6 +42,10 @@ const CATCHER_DRINK := 25.0
 ## Small fish caught in one sweep of a cloth (0 sometimes: they get away).
 const SCOOP_MIN := 0
 const SCOOP_MAX := 3
+## A fitting tool in hand makes hand work this much quicker (an axe for branches).
+const HAND_TOOL_FASTER := 0.6
+## Repeated hand work goes on while rest stays above this.
+const REPEAT_REST_FLOOR := 20.0
 ## Doing something several times in a row: at most this many.
 const REPEAT_CAP := 20
 ## Spear throws offered per fish there is (most throws miss at first).
@@ -317,6 +321,10 @@ func max_repeat(ch: Character, id: String, cell: Vector2i) -> int:
 		_:
 			if def.get("resting", false):
 				n = _sips(ch.body.needs.rest, Body.REST_GAIN)
+			elif def.has("gives") and def.get("hands", false):
+				# What doesn't fit in the hands is put down: as many rounds as there is energy for.
+				var cost := float(def.get("costs", {}).get("rest", 0.0))
+				n = floori((ch.body.needs.rest - REPEAT_REST_FLOOR) / cost) if cost > 0.0 else REPEAT_CAP
 			elif def.has("gives"):
 				n = _fits(ch, def.gives)
 	return clampi(n, 1, REPEAT_CAP)
@@ -395,13 +403,53 @@ func can_continue(ch: Character, task: Dictionary) -> String:
 	var reason := missing(ch, id, task.target)
 	if not reason.is_empty():
 		return reason
-	if task.has("gives") and _fits(ch, task.gives) < 1:
+	if task.has("gives") and not task.get("hands", false) and _fits(ch, task.gives) < 1:
 		return "your hands are full"
+	if task.get("hands", false) and task.has("gives") and ch.body.needs.rest < REPEAT_REST_FLOOR:
+		return "you're too tired"
 	if task.get("special", "") in ["drink_source", "drink_catcher"] and ch.body.needs.water >= 99.0:
 		return "you're not thirsty"
 	if task.get("resting", false) and ch.body.needs.rest >= 99.0:
 		return "you're rested"
 	return ""
+
+
+## Work done with bare hands: a fitting tool goes into (or stays in) a hand and makes it
+## quicker; everything else in the hands is put away, or put down on the ground.
+func _free_hands_for(ch: Character, task: Dictionary) -> void:
+	var tool := {}
+	for kind: String in task.get("hand_tools", []):
+		var entry := ch.inventory.find(func(s: Dictionary) -> bool: return _fits_tool(s, kind))
+		if not entry.is_empty():
+			tool = entry.stack
+			break
+	if not tool.is_empty():
+		var entry := ch.inventory.find(func(s: Dictionary) -> bool: return is_same(s, tool))
+		world.drop_all(ch.cell, ch.inventory.bring_to_hand(entry.row, entry.index))
+		task.minutes *= HAND_TOOL_FASTER
+	var put_down: Array[String] = []
+	var hands: Array = ch.inventory.slots.hands
+	for i in 2:
+		var s = hands[i]
+		if not (s is Dictionary) or is_same(s, tool):
+			continue
+		ch.inventory.remove_at("hands", i)
+		var left := ch.inventory.stash(s)
+		if left.count > 0:
+			world.drop(ch.cell, left)
+			put_down.append(Data.item(left.id).name.to_lower())
+	ch.inventory.changed.emit()
+	if not put_down.is_empty() and int(task.get("round", 1)) <= 1:
+		world.message.emit("You put down the %s to free your hands." % " and the ".join(put_down))
+
+
+static func _fits_tool(s: Dictionary, kind: String) -> bool:
+	var def := Data.item(s.id)
+	match kind:
+		"blade":
+			return def.get("blade", false)
+		_:
+			return def.get("tool") == kind and float(s.data.get("handle", 100.0)) > 0.0
 
 
 ## How many more of a fuel the fire takes before it is full.
@@ -464,6 +512,8 @@ func _carried_sel(ch: Character, stack: Dictionary) -> Dictionary:
 ## Called when a task starts: tools move into a hand.
 func start(ch: Character, task: Dictionary) -> void:
 	var cell: Vector2i = task.get("target", ch.cell)
+	if task.get("hands", false):
+		_free_hands_for(ch, task)
 	match task.get("special", task.id):
 		"fill":
 			_equip(ch, cell, is_empty_container)

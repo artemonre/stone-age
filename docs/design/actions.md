@@ -96,3 +96,12 @@ Every action that can sensibly be done more than once has a **×** next to its b
 - The action is queued that many times and shows its progress ("Feeding the fire 2/5"). Before each round it checks it can go on; if not, it stops with the reason ("Stopped after 3 of 5: the fire is full."). Tapping elsewhere stops it, like any action.
 - An item used up is replaced by another of the same kind from the hands, pockets, bag or storage at hand.
 - The **×** only shows when more than one is possible. Actions that already do everything at once (cook, boil, smoke, fill) don't have it.
+
+## Work with bare hands
+
+Actions done with the hands (gathering branches, leaves, stones and tinder, catching crabs, gathering shellfish, drinking from the spring, the sea or a rain catcher, lighting a fire, climbing a palm) need the hands free. When one starts:
+
+- A **fitting tool** carried anywhere goes into (or stays in) a hand and makes the work quicker (×0.6): an axe or a sharp edge for branches; a sharp edge for leaves, tinder and shellfish.
+- Everything else in the hands is put away into pockets or the bag if it fits, otherwise **put down on the ground** ("You put down the branches to free your hands.").
+- What is gathered goes into the free hands; what doesn't fit is left on the ground. Gathering several times builds a pile where you stand.
+- Repeated hand gathering goes on while rest stays above 20.
