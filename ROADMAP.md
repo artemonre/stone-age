@@ -82,17 +82,22 @@ Completed. Numbers are first guesses, to be tuned while playing.
 
 **Done when:** you can survive (or fail) several in-game days on the island.
 
-## M3: Discovery system and codex
-- [ ] 🔶 **Castaway discovery tree** (primitive technology, no metals), drafted together in a document first
-- [ ] Data-driven discovery tree: prerequisites, unlocks (the system is shared with Part 2, the content is per mode)
-- [ ] How discoveries happen. In Castaway: "working out how", since a modern person knows *what* a bow is but not how to make one
+## M3: Discovery system, tools and food
+Agreed in discussion: [design](docs/design/discoveries.md).
+
+- [x] 🔶 **Castaway discovery tree**: a minimum set (bag, cloth strips, sharp edge, cordage, spear, stone axe, climbing loop, coconuts, shell bowl, rain catcher, sandals and foot wraps, basket, smoking fish)
+- [ ] Data-driven discoveries with four states: unknown, idea, theory, made. Fire, shelter, spear, axe and bag are free; the rest open on triggers (an ingredient in hand, the first rain...) (the system is shared with Part 2, the content is per mode)
 - [ ] Codex screen with real-world entries
 - [ ] Crafting and building UI
-- [ ] Carriers: bags and baskets as discoveries (leaf bundle, woven palm-frond basket, net bag), adding slots ([design](docs/design/inventory.md))
+- [ ] Palm trees on the coast: palm leaves, coconuts (rarely fallen, or climbed with a rope loop), palm logs
+- [ ] Food: coconuts, crabs and shellfish gathered on the shore, spear fishing (practice helps), smoking and drying fish. Live animals stay in M4
+- [ ] Clothes: torn into cloth strips (bandages, splint ties, foot wraps, lashing) or tied into a bundle bag worn on the shoulder
+- [ ] Feet: sneakers wear out; barefoot risks cuts; palm sandals and foot wraps
+- [ ] Carriers: bundle bag, then a palm-leaf basket ([design](docs/design/inventory.md))
 - [ ] Other containers on the fire: plastic bottle over embers, bamboo, coconut shell, stone boiling ([design](docs/design/water.md))
-- [ ] Tools: cutting tools (sharp stone, aluminium blade, stone axe) and tool requirements (chopping and splitting need one), tools wearing out
+- [ ] Tools: sharp edge (stone or aluminium), stone axe; chopping and splitting need an axe. Wear only from heavy work, head and handle wear separately, dull means slower, not broken
 
-**Done when:** the first five or six discoveries can be made in sequence, each with a codex entry.
+**Done when:** you can live on island food with home-made tools, and the first discoveries open one after another, each with a codex entry.
 
 ## M4: World and dangers
 - [ ] 🔶 **Handmade or procedural island, and its size**. For now: a generated island (23 × 40 hexes, `tools/generate_island.py`) with the crash site in the south-west; the whole north-east is a mountain (cliffs all round, straight into the sea on the coast, one slope up) with the only spring on its plateau

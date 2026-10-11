@@ -1,0 +1,96 @@
+# Discoveries, tools and food (Castaway)
+
+Status: **agreed in discussion, not built** (M3). Numbers are first guesses.
+
+The goal is a **minimum**: enough to survive on the island for a long time, not a long crafting chain. *Cast Away* is the yardstick: Chuck lived four years on coconuts, crabs, fish, rainwater, a friction fire, a cave, a few sharp edges and rope.
+
+## How discoveries work
+
+A modern castaway knows *what* a spear or a bag is, but not always *how* to make one from what the island gives. A technology goes through four states:
+
+| State | Means | Codex shows |
+|---|---|---|
+| **Unknown** | Not thought of yet | Nothing |
+| **Idea** | You know it exists and why you'd want it | "Something to carry things in" |
+| **Theory** | You know how it's made, and from what | "Tie a piece of clothing into a bundle" |
+| **Made** | Done at least once (some get better with practice, like fire) | The real-world entry |
+
+- **Free from the start** (Idea or Theory): fire, shelter, spear, axe, bag.
+- **Everything else opens on a trigger**, usually the first time one of its ingredients is in your hands, sometimes an experience (the first rain). No research points, no menus to grind.
+
+## Technologies (minimum set)
+
+| Technology | Starts as | Opens when | Made from | Gives |
+|---|---|---|---|---|
+| **Fire** (friction) | Theory | (built) | tinder, branches, a fireplace | Fire; practice makes it easier |
+| **Lean-to** | Theory | (built) | log, branches, palm leaves or aluminium sheet | Shelter |
+| **Bundle bag** | Idea | holding clothes → Theory | 1 piece of clothing | A bag worn on the shoulder, ~4 slots for tiny and small things; hands stay free |
+| **Cloth strips** | Unknown | holding clothes | tear 1 piece of clothing → ~4 strips | Bandages, splint ties, foot wraps, weak lashing |
+| **Sharp edge** | Unknown | holding stones, or the aluminium sheet | knap a stone; or break a shard off the sheet | Cutting: the base of most tools |
+| **Cordage** | Unknown | holding coconut husk (or bark) | husk fibre, twisted (a sharp edge helps) | Rope. The crash cable and seat belts work as rope from day one |
+| **Spear** | Theory | | a branch + a sharp edge | Fishing in shallow water; practice makes it better |
+| **Stone axe** | Idea | holding a sharp edge → Theory | stone head + stick + rope (or cloth strips) | Chopping and splitting need an axe from now on |
+| **Climbing loop** | Unknown | holding rope near a palm | rope | Climbing palms for coconuts |
+| **Opening coconuts** | Unknown | holding a coconut | a stone or a sharp edge | Coconut water, flesh, empty shells |
+| **Coconut shell bowl** | Unknown | after opening a coconut | the shell | A small container (water, rain) |
+| **Rain catcher** | Unknown | it rains while you hold a container or the aluminium sheet | leaves or the sheet + a container | Water near camp (the spring is far up on the plateau) |
+| **Palm sandals** | Unknown | holding palm leaves while barefoot (or with worn sneakers) | palm leaves (+ cord) | Footwear; wear out in a few days, quick to remake |
+| **Foot wraps** | Unknown | holding cloth strips while barefoot | cloth strips | Footwear; quick, wear out fast |
+| **Basket** | Unknown | holding palm leaves with the bag known | palm leaves | A bigger carrier than the bundle |
+| **Smoking / drying fish** | Unknown | holding a fish | fire + a rack (branches, cord) | Fish that keeps for days instead of one |
+| **Signal fire / HELP sign** | Idea | (M5) | fire, stones or logs | Leads to the endings |
+
+The raft stays with the endings (M5).
+
+## Cloth
+
+Clothes aren't bandages by themselves: they are **torn into cloth strips** (tiny, stack). One strip is a bandage; strips also tie splints, wrap feet and lash things before there's rope. This replaces "1 piece of clothing per bandage". Char cloth for easier fire lighting is a possible later extra.
+
+## Feet
+
+- **Sneakers wear out** with walking: faster when wet and on rock.
+- **Barefoot** walking on rock, coral and shells has a chance of a **small wound**.
+- Replacements: palm sandals (last a few days) and cloth foot wraps (shorter).
+
+## Tools and wear
+
+Tools should never become the game. They wear the way real tools do:
+
+- **Only heavy work wears a tool** (chopping, splitting, prying). Light work (cutting fish, cutting rope, opening a coconut) costs nothing: a knife used only for that lasts forever. Each action says how heavy it is.
+- **Parts wear separately.** A hafted tool is a **head** plus a **handle and lashing**:
+
+| Part | What happens | Fix |
+|---|---|---|
+| Metal head (aluminium blade; maybe a crash axe found later) | Practically never breaks; slowly gets **dull** | Sharpen on a stone, minutes |
+| Stone head | Gets **dull**, sometimes **chips**, rarely breaks | Resharpen (quick); a broken one means knapping a new head |
+| Handle and lashing | The part that really wears: **loose**, then breaks | A new stick and rope or strips, a short action; the head is kept |
+| Wooden spear tip | Gets **blunt** | Resharpen with a sharp edge |
+
+- **Blunt is slower, not broken**: a dull or loose tool works at about 1.5× the time. The tool's name says its state (*sharp*, *dull*, *loose handle*), so nothing breaks without warning.
+- Rough pace: a stone axe in daily use needs resharpening every day or two and a new lashing every few days; a metal blade only now and then.
+
+## Food
+
+Food is the missing piece today: only the crash snacks and drink cans exist, so hunger ends any game in about three weeks. All food ideas in one place:
+
+| Food | Where | How | Notes |
+|---|---|---|---|
+| **Coconut** | Palms on the coast and beach edge | **Fallen**: rare, about one every few days per palm area. **Climbing** with a rope loop: several at once | Water + food; the husk gives fibre, the shell a bowl. Opening needs a stone or an edge |
+| **Crabs** | Beach hexes | Gather by hand | Run out on a hex and come back over days; cook them |
+| **Shellfish** | Shore and rocky coast hexes | Gather by hand | Run out and come back; raw ones risk stomach illness |
+| **Fish** | Shallow water next to the shore | Spear fishing, success grows with practice | Spoils in a day; smoked or dried it keeps for days |
+| Crash snacks, drink cans | Supplies | | Already in the game |
+
+- Raw food can cause stomach illness (already in the game for raw fish).
+- **Live animals** (moving fish, scuttling crabs, sharks) are M4; in M3 food sits on hexes as resources.
+- Later ideas, not planned yet: bird eggs, wild fruit (with a poisonous lookalike that Observe can warn about), fish traps, a weir.
+
+## Island changes needed
+
+- **Palm trees**: a new object on the coast and the beach edge. They give **palm leaves** (the existing leaves item: roofs, bedding, weaving, sandals), coconuts (fallen or climbed) and a palm log when chopped. Jungle trees keep giving branches and logs.
+- Shallow-water hexes next to the shore for spear fishing; crab and shellfish spots on beach and rocky coast.
+
+## Not now
+
+- Solar disinfection (in the ideas parking lot).
+- Interruptible actions (M4).
