@@ -415,8 +415,12 @@ func can_continue(ch: Character, task: Dictionary) -> String:
 
 
 ## Work done with bare hands: a fitting tool goes into (or stays in) a hand and makes it
-## quicker; everything else in the hands is put away, or put down on the ground.
+## quicker; everything else in the hands is put away, or put down on the ground. Work that
+## brings nothing into the hands (drinking, lighting a fire) just puts things down for a
+## moment and picks them up again: the hands stay as they are.
 func _free_hands_for(ch: Character, task: Dictionary) -> void:
+	if not (task.has("gives") or task.get("special", "") == "gather_food"):
+		return
 	var tool := {}
 	for kind: String in task.get("hand_tools", []):
 		var entry := ch.inventory.find(func(s: Dictionary) -> bool: return _fits_tool(s, kind))
