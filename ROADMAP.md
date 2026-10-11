@@ -88,10 +88,8 @@ Completed. Numbers are first guesses, to be tuned while playing.
 - [ ] How discoveries happen. In Castaway: "working out how", since a modern person knows *what* a bow is but not how to make one
 - [ ] Codex screen with real-world entries
 - [ ] Crafting and building UI
-- [ ] Interruptible actions (an event stops a long action and holds the clock; the event popup already exists)
 - [ ] Carriers: bags and baskets as discoveries (leaf bundle, woven palm-frond basket, net bag), adding slots ([design](docs/design/inventory.md))
 - [ ] Other containers on the fire: plastic bottle over embers, bamboo, coconut shell, stone boiling ([design](docs/design/water.md))
-- [ ] Solar disinfection (a clear bottle in the sun) ([design](docs/design/water.md))
 - [ ] Tools: cutting tools (sharp stone, aluminium blade, stone axe) and tool requirements (chopping and splitting need one), tools wearing out
 
 **Done when:** the first five or six discoveries can be made in sequence, each with a codex entry.
@@ -108,6 +106,7 @@ Completed. Numbers are first guesses, to be tuned while playing.
 - [ ] Weather v2: wet and dry seasons, storms, heat
 - [ ] Fog of war and exploration
 - [ ] Washed-up items: occasional finds on the beach (crash debris, driftwood)
+- [ ] Interruptible actions (an event stops a long action and holds the clock; the event popup already exists)
 
 **Done when:** the island feels alive and dangerous, and exploring it is worth the risk.
 
@@ -274,3 +273,4 @@ Not planned, just kept so they don't get lost.
 - Achievements
 - Cave paintings as a way to record the tribe's chronicle
 - Seasonal festivals and rituals
+- Solar disinfection of water (a clear bottle in the sun), see [water design](docs/design/water.md)
