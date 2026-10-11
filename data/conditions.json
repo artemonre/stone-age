@@ -1,14 +1,14 @@
 {
 	"wound": {
-		"name": "Small wound", "icon": "wound", "start": 0.6, "heal": 0.02, "heal_resting": 0.05, "injury": true,
+		"name": "Small wound", "icon": "wound", "start": 0.6, "heal": 0.02, "heal_resting": 0.05, "bandage_speeds": 1.5,
 		"infection_after_hours": 4, "infection_chance_per_hour": 0.06,
-		"hint": "Clean it with water, then bandage it. Heals with a bandage or with rest, fastest with both; without either it doesn't heal."
+		"hint": "Clean it with water, then bandage it. Heals by itself; faster with a bandage and with rest."
 	},
 	"deep_wound": {
-		"name": "Deep wound", "icon": "deep_wound", "start": 1.8, "heal": 0.005, "heal_resting": 0.02,
+		"name": "Deep wound", "icon": "deep_wound", "start": 1.8, "heal_resting": 0.075,
 		"bleed_per_hour": 12, "heals_only_bandaged": true, "injury": true,
 		"infection_after_hours": 2, "infection_chance_per_hour": 0.12,
-		"hint": "Bleeding! Wash it quickly, then bandage it: it bleeds until bandaged. Washing it later means taking the bandage off and putting on a new one. Rest helps it heal."
+		"hint": "Bleeding! Wash it quickly, then bandage it: it bleeds until bandaged. Washing it later means taking the bandage off and putting on a new one. Once bandaged, it heals only during rest and sleep: about a day of rest in all."
 	},
 	"infection": {
 		"name": "Infection", "icon": "infection", "start": 0.6, "worsen": 0.03, "heal_resting": 0.06,
@@ -16,14 +16,14 @@
 		"hint": "Fever. Rest and drink plenty of safe water."
 	},
 	"fracture_arm": {
-		"name": "Broken arm", "icon": "fracture", "start": 1.5, "heal": 0.008, "heal_resting": 0.02, "injury": true,
+		"name": "Broken arm", "icon": "fracture", "start": 1.5, "heal_resting": 0.0156, "injury": true, "rests_when_treated": "no_hard_work",
 		"blocks_hand": true,
-		"hint": "One hand is useless. Splint it (a branch and cloth) and rest; without either it doesn't heal."
+		"hint": "One hand is useless. Unsplinted, it heals only during sleep. Splinted, it heals whenever you do no hard work."
 	},
 	"fracture_leg": {
-		"name": "Broken leg", "icon": "fracture", "start": 1.5, "heal": 0.008, "heal_resting": 0.02, "injury": true,
+		"name": "Broken leg", "icon": "fracture", "start": 1.5, "heal_resting": 0.0156, "injury": true, "rests_when_treated": "not_walking",
 		"walk_multiplier": 2.5,
-		"hint": "Walking is very slow. Splint it (a branch and cloth) and rest; without either it doesn't heal."
+		"hint": "Walking is very slow. Unsplinted, it heals only during sleep. Splinted, it heals whenever you aren't walking."
 	},
 	"stomach": {
 		"name": "Stomach illness", "icon": "stomach", "start": 1.0, "max_severity": 2.0,

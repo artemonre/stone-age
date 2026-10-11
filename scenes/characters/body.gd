@@ -122,7 +122,7 @@ func tick(minutes: float, ctx: Dictionary) -> void:
 		damage.cold = DAMAGE.temperature
 	elif needs.temperature >= HOT_LIMIT:
 		damage.heat = DAMAGE.temperature
-	damage.merge(_tick_conditions(hours, resting, ctx.get("hard", false)))
+	damage.merge(_tick_conditions(hours, ctx))
 	if immortal or dead:
 		return
 	if starve_hours >= STARVE_DEATH:
@@ -358,9 +358,24 @@ func _multiplier(key: String) -> float:
 	return m
 
 
+## Whether the injured part counts as resting. A splinted leg rests whenever the character
+## isn't walking, a splinted arm whenever there is no hard work; without a splint only sleep counts.
+func _rested_for(def: Dictionary, c: Dictionary, resting: bool, sleeping: bool, hard: bool, walking: bool) -> bool:
+	match def.get("rests_when_treated", ""):
+		"not_walking":
+			return not walking if c.bandaged else sleeping
+		"no_hard_work":
+			return not (hard and not walking) if c.bandaged else sleeping
+	return resting
+
+
 ## Worsens or heals each condition; returns health damage per hour by condition type.
 ## Each condition keeps its current rate of change ("rate", severity per hour) for the UI.
-func _tick_conditions(hours: float, resting: bool, hard: bool) -> Dictionary:
+func _tick_conditions(hours: float, ctx: Dictionary) -> Dictionary:
+	var sleeping: bool = ctx.get("sleeping", false)
+	var resting: bool = ctx.get("resting", false) or sleeping
+	var hard: bool = ctx.get("hard", false)
+	var walking: bool = ctx.get("walking", false)
 	var damage := {}
 	var healed: Array[Dictionary] = []
 	var infections := 0
@@ -374,19 +389,20 @@ func _tick_conditions(hours: float, resting: bool, hard: bool) -> Dictionary:
 			damage[c.type] = damage.get(c.type, 0.0) + hurt
 
 		var can_heal: bool = not (def.get("heals_only_bandaged", false) and not c.bandaged)
-		# Injuries heal only with rest or treatment (a bandage, a splint); fastest with both.
-		if def.get("injury", false) and not resting and not c.bandaged:
-			can_heal = false
 		if def.has("heal_needs_water") and needs.water < float(def.heal_needs_water):
+			can_heal = false
+		var rested := _rested_for(def, c, resting, sleeping, hard, walking)
+		# Serious injuries heal only while the body part rests.
+		if def.get("injury", false) and not rested:
 			can_heal = false
 		var change := 0.0
 		if can_heal:
 			if def.has("heal_good") and _good_for(def.get("good_when", {}), hard):
 				change -= float(def.heal_good)
 			else:
-				change -= float(def.get("heal_resting" if resting and def.has("heal_resting") else "heal", 0.0))
-			if c.bandaged and resting:
-				change *= 1.5
+				change -= float(def.get("heal_resting" if rested and def.has("heal_resting") else "heal", 0.0))
+			if c.bandaged:
+				change *= float(def.get("bandage_speeds", 1.0))
 		if change == 0.0:
 			change += float(def.get("worsen", 0.0))
 		c.rate = change

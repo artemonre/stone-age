@@ -216,6 +216,35 @@ func bring_to_hand(row: String, index: int) -> Array:
 	return displaced
 
 
+## Where the second part of a split stack would go: an empty slot in the same row (for an
+## armful of two, the second hand). Returns the slot index, or -1 when there is no room.
+func split_slot(row: String, index: int) -> int:
+	var list: Array = slots[row]
+	var s = list[index]
+	if row == "dragged" or not (s is Dictionary) or int(s.count) < 2:
+		return -1
+	if row == "hands":
+		if list[1] is String:
+			return 1 if int(s.count) == 2 else -1
+		if index >= usable_hands() or usable_hands() < 2:
+			return -1
+		return 1 - index if list[1 - index] == null else -1
+	return list.find(null)
+
+
+## Splits a stack in two: `n` of it go to a new stack beside it. False when there is no room.
+func split(row: String, index: int, n: int) -> bool:
+	var at := split_slot(row, index)
+	if at < 0:
+		return false
+	var s: Dictionary = slots[row][index]
+	n = clampi(n, 1, int(s.count) - 1)
+	s.count -= n
+	slots[row][at] = Data.stack(s.id, n, s.data)
+	changed.emit()
+	return true
+
+
 ## Sets how many hands are blocked; returns stacks that no longer fit (to drop).
 func set_blocked_hands(n: int) -> Array:
 	blocked_hands = n

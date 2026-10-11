@@ -335,6 +335,9 @@ func item_actions(ch: Character, sel: Dictionary) -> Array:
 			var place: Storage = world.storage_at(sel.cell) if sel.has("cell") else null
 			if place and world.object_at(sel.cell) and world.object_at(sel.cell).storage == place:
 				result.append(_option("put_in", "Put inside", "bag"))
+			if int(s.count) >= 2 and sel.row != "dragged":
+				var room := ch.inventory.split_slot(sel.row, sel.index) >= 0
+				result.append(_option("split", "Split", def.icon, room, "no free slot"))
 			if sel.row == "dragged":
 				result.append(_option("release", "Let go", "hand"))
 			else:
@@ -352,7 +355,24 @@ func item_actions(ch: Character, sel: Dictionary) -> Array:
 			if def.has("wear"):
 				result.append(_option("put_on", "Put on", def.icon, reachable, "too far away"))
 			result.append(_option("take", "Take", "hand", reachable, "too far away"))
+			if int(s.count) >= 2:
+				var storage: Storage = sel.get("storage", world.storage_at(sel.cell))
+				if not reachable:
+					result.append(_option("split", "Split", def.icon, false, "too far away"))
+				else:
+					result.append(_option("split", "Split", def.icon, storage.can_split(sel.index), "no free space"))
 	return result
+
+
+## Splits a stack where it lies: `n` of it become a second stack beside it.
+func split(ch: Character, sel: Dictionary, n: int) -> bool:
+	match sel.where:
+		"carried":
+			return ch.inventory.split(sel.row, sel.index, n)
+		"storage":
+			var storage: Storage = sel.get("storage", world.storage_at(sel.cell))
+			return storage != null and storage.split(sel.index, n)
+	return false
 
 
 ## Does an item action. Returns a task to run if it takes time, else {} (done at once).

@@ -478,6 +478,7 @@ func body_context(character: Character) -> Dictionary:
 		sleeping = task.get("sleeping", false),
 		rest_bonus = _rest_bonus(shelter, shade),
 		hard = task.get("hard", false),
+		walking = task.get("kind", "") == "walk",
 	}
 
 

@@ -78,6 +78,26 @@ func take_at(index: int, amount: int) -> Dictionary:
 	return removed
 
 
+## A stack can be split when it has two or more and there is a free cell for the second part.
+func can_split(index: int) -> bool:
+	var s := stacks[index]
+	return int(s.count) >= 2 and _free_cells(size_class(s.id)) > 0
+
+
+## Splits a stack in two: `n` of it go to a new stack right after it.
+func split(index: int, n: int) -> bool:
+	if not can_split(index):
+		return false
+	var s := stacks[index]
+	n = clampi(n, 1, int(s.count) - 1)
+	s.count -= n
+	var part := Data.stack(s.id, n, s.data)
+	part.age = s.get("age", 0.0)
+	stacks.insert(index + 1, part)
+	changed.emit()
+	return true
+
+
 ## Drops emptied stacks and tells listeners that something changed.
 func prune() -> void:
 	_remove_empty()

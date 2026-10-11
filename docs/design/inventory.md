@@ -125,3 +125,7 @@ One row per kind of slot:
 2. **Decay rates** per material and per storage type: decided while balancing.
 3. **How the player learns what's in a container**: see [water](water.md).
 4. **Repairing structures**: what it costs and how often it's needed.
+
+## Splitting stacks
+
+Tap a stack of two or more → **Split**: "Split <item>", the first part, a − count + counter, the second part, then Split / Cancel. The second part goes beside the first: an empty slot in the same row (an armful of two becomes one item in each hand), or a free cell in the storage (any amount on the ground). Disabled when there is no room.

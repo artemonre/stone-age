@@ -63,7 +63,10 @@ Every condition works the same way, so there is one mechanic to build and to lea
 
 Notes:
 - **Deep wounds are survivable**, even alone, if the bleeding is stopped at once and the wound stays clean. Stone Age skeletons show people survived terrible injuries (the Neanderthal Shanidar 1 lived for years with a crushed skull, a blind eye and a withered arm, cared for by others).
-- **Injuries (wounds, fractures) never heal on their own**: they need **rest** or **treatment** (a bandage, a splint). Treatment alone heals slowly, rest alone faster, both fastest (1.5×). With neither they are "not healing". A deep wound doesn't heal at all until bandaged. Illnesses (stomach, poison, infection) follow their own rules.
+- **Healing of injuries**:
+  - *Small wound*: heals by itself (~30 h); a bandage (×1.5) and rest (~12 h) speed it up.
+  - *Deep wound*: bleeds and doesn't heal until bandaged; then it heals **only during rest and sleep**, about 24 h of it in all (1 day resting all the time, ~3 days with normal sleep).
+  - *Fractures*: heal only while the limb rests, about 4 days of that in all. **Unsplinted, only sleep counts.** Splinted, a leg rests whenever the character isn't walking, an arm whenever there is no hard work (chopping, building...). Splint = a branch and cloth (or the first-aid kit).
 - A broken arm drops what that hand held the moment it happens; a single item moves to the good hand if it is free.
 - **No open fractures.** Healed fractures are common in Stone Age skeletons.
 - **Infection is a consequence**, not a cause: any uncleaned wound can turn into one. Before antibiotics, infected wounds were among the biggest killers.

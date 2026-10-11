@@ -31,6 +31,10 @@ var _popup: PanelContainer
 var _scroll: ScrollContainer
 var _anchor: Button
 var _paused: Label
+## The stack being split (the split counter shows in the pop-up instead of the actions), and
+## how many go to the second stack.
+var _split_for = null
+var _split_count := 1
 
 
 func setup(hud: Hud, character: Character, world: World) -> void:
@@ -364,6 +368,16 @@ func _update_popup() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", _hud.px(6))
 	_popup.add_child(box)
+	if is_same(_split_for, _selected.stack):
+		_build_split(box)
+	else:
+		_build_actions(box)
+	_popup.show()
+	_popup.reset_size()
+	_place_popup.call_deferred()
+
+
+func _build_actions(box: VBoxContainer) -> void:
 	box.add_child(_title(Data.stack_name(_selected.stack)))
 	var options := _world.rules.item_actions(_character, _selected)
 	var grid := GridContainer.new()
@@ -379,9 +393,64 @@ func _update_popup() -> void:
 		var sel := _selected
 		button.pressed.connect(func() -> void: _on_item_action(id, sel))
 		grid.add_child(button)
-	_popup.show()
-	_popup.reset_size()
-	_place_popup.call_deferred()
+
+
+## Split X: [first part] [-] count [+] [second part], then Split and Cancel.
+func _build_split(box: VBoxContainer) -> void:
+	var s: Dictionary = _selected.stack
+	var total := int(s.count)
+	_split_count = clampi(_split_count, 1, total - 1)
+	box.add_child(_title("Split %s" % Data.item(s.id).name))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", _hud.px(6))
+	box.add_child(row)
+	row.add_child(_part_cell(s, total - _split_count))
+	var minus := _button("-", "")
+	minus.disabled = _split_count <= 1
+	minus.pressed.connect(func() -> void:
+		_split_count -= 1
+		_update_popup())
+	row.add_child(minus)
+	var count := _label(str(_split_count), 16)
+	count.custom_minimum_size.x = _hud.px(28)
+	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(count)
+	var plus := _button("+", "")
+	plus.disabled = _split_count >= total - 1
+	plus.pressed.connect(func() -> void:
+		_split_count += 1
+		_update_popup())
+	row.add_child(plus)
+	row.add_child(_part_cell(s, _split_count))
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", _hud.px(8))
+	box.add_child(buttons)
+	var split := _button("Split", "")
+	split.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sel := _selected
+	split.pressed.connect(func() -> void:
+		_world.rules.split(_character, sel, _split_count)
+		_split_for = null
+		_selected = {}
+		_rebuild())
+	buttons.add_child(split)
+	var cancel := _button("Cancel", "")
+	cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cancel.pressed.connect(func() -> void:
+		_split_for = null
+		_update_popup())
+	buttons.add_child(cancel)
+
+
+## One part of the stack being split: its icon and how many.
+func _part_cell(s: Dictionary, n: int) -> Button:
+	var cell := _slot_button(Data.stack(s.id, n, s.data), {})
+	cell.text = str(n)
+	cell.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return cell
 
 
 ## Right below the selected cell, or above it when there is no room below; inside the window.
@@ -410,6 +479,11 @@ func _on_background_input(event: InputEvent) -> void:
 
 
 func _on_item_action(id: String, sel: Dictionary) -> void:
+	if id == "split":
+		_split_for = sel.stack
+		_split_count = int(sel.stack.count) / 2
+		_update_popup()
+		return
 	var task := _world.rules.item_action(_character, id, sel)
 	_selected = {}
 	_popup.hide()
