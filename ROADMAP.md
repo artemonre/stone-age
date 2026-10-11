@@ -87,7 +87,7 @@ Agreed in discussion: [design](docs/design/discoveries.md).
 
 - [x] 🔶 **Castaway discovery tree**: a minimum set (bag, cloth strips, sharp edge, cordage, spear, stone axe, climbing loop, coconuts, shell bowl, rain catcher, sandals and foot wraps, basket, smoking fish)
 - [x] Data-driven discoveries with four states: unknown, idea, theory, made. Fire, shelter, spear, axe and bag are free; the rest open on triggers (an ingredient in hand, the first rain...) (the system is shared with Part 2, the content is per mode)
-- [ ] Codex tab: technologies and the island's environment (added when observed), each with a real-world note ([design](docs/design/discoveries.md))
+- [x] Codex tab: technologies and the island's environment (added when observed), each with a real-world note ([design](docs/design/discoveries.md))
 - [x] Crafting: item pop-up actions, a Make tab for recipes (no ideas there), buildings in the hex menu
 - [x] Palm trees on the coast: palm leaves, coconuts (rarely fallen, or climbed with a rope loop), palm logs
 - [x] Food: coconuts (opened on a stone: water, meat, shell halves, husk), crabs and shellfish gathered on the shore (they run out and come back), spear fishing (practice helps), cooking a whole batch at once. Live animals stay in M4

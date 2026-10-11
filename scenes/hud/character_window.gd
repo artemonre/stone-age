@@ -31,6 +31,8 @@ var _popup: PanelContainer
 var _scroll: ScrollContainer
 var _anchor: Button
 var _paused: Label
+## The codex entry shown open (its texts below its name).
+var _codex_open := ""
 ## The stack being split (the split counter shows in the pop-up instead of the actions), and
 ## how many go to the second stack.
 var _split_for = null
@@ -55,7 +57,7 @@ func setup(hud: Hud, character: Character, world: World) -> void:
 	add_child(root)
 	var header := HBoxContainer.new()
 	root.add_child(header)
-	for tab in ["body", "inventory", "make"]:
+	for tab in ["body", "inventory", "make", "codex"]:
 		var button := _button(tab.capitalize(), "")
 		button.autowrap_mode = TextServer.AUTOWRAP_OFF
 		button.toggle_mode = true
@@ -116,6 +118,12 @@ func open(tab: String, cell: Vector2i) -> void:
 	_show_tab(tab)
 
 
+## Opens the codex at an entry (tapping a message about something new).
+func open_codex(id: String) -> void:
+	_codex_open = id
+	open("codex", _character.cell)
+
+
 func close() -> void:
 	_popup.hide()
 	hide()
@@ -155,6 +163,8 @@ func _rebuild() -> void:
 			_build_inventory()
 		"make":
 			_build_make()
+		"codex":
+			_build_codex()
 	_update_popup.call_deferred()
 
 
@@ -357,6 +367,78 @@ func _cell_grid() -> GridContainer:
 	grid.add_theme_constant_override("v_separation", _hud.px(8))
 	_content.add_child(grid)
 	return grid
+
+
+# --- Codex tab ----------------------------------------------------------------------
+
+const STATE_LABELS := {Knowledge.State.IDEA: "idea", Knowledge.State.THEORY: "known", Knowledge.State.MADE: "made"}
+
+
+## Technologies by topic (ideas, known, made), then the island's nature as observed.
+func _build_codex() -> void:
+	var k := _character.knowledge
+	var any := false
+	for topic: String in Data.codex.topics:
+		var entries := []
+		if topic == "island":
+			for id: String in Data.codex.island:
+				if k.seen.has(id):
+					var e: Dictionary = Data.codex.island[id]
+					entries.append({id = id, name = e.name, state = "", texts = [e.text], reality = e.reality})
+		else:
+			for id: String in Data.discoveries:
+				var d := Data.discovery(id)
+				var state := k.state(id)
+				if d.get("topic") != topic or state < Knowledge.State.IDEA:
+					continue
+				var texts: Array = [d.idea]
+				if state >= Knowledge.State.THEORY:
+					texts.append(d.how)
+				var reality: String = d.get("reality", "") if state == Knowledge.State.MADE else ""
+				entries.append({id = id, name = d.name, state = STATE_LABELS[state], texts = texts, reality = reality})
+		if entries.is_empty():
+			continue
+		any = true
+		_content.add_child(_title(Data.codex.topics[topic]))
+		for e: Dictionary in entries:
+			_codex_entry(e)
+	if not any:
+		_content.add_child(_label("Nothing yet."))
+	var hint := _label("Observe things around you to learn about the island.", 12)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.modulate = Color(1, 1, 1, 0.7)
+	_content.add_child(hint)
+
+
+func _codex_entry(e: Dictionary) -> void:
+	var open: bool = _codex_open == e.id
+	var text: String = e.name if e.state.is_empty() else "%s   ·   %s" % [e.name, e.state]
+	var button := _button(("▾ " if open else "▸ ") + text, "")
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.autowrap_mode = TextServer.AUTOWRAP_OFF
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var id: String = e.id
+	button.pressed.connect(func() -> void:
+		_codex_open = "" if _codex_open == id else id
+		_rebuild())
+	_content.add_child(button)
+	if not open:
+		return
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", _hud.px(6))
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", _hud.px(12))
+	margin.add_child(box)
+	_content.add_child(margin)
+	for t: String in e.texts:
+		var line := _label(t, 13)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(line)
+	if not e.reality.is_empty():
+		var real := _label("In reality: " + e.reality, 12)
+		real.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		real.add_theme_color_override("font_color", Color(0.75, 0.85, 1.0))
+		box.add_child(real)
 
 
 # --- Make tab -----------------------------------------------------------------------

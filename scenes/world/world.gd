@@ -426,6 +426,18 @@ func observe(cell: Vector2i) -> String:
 	return " ".join(texts.filter(func(t: String) -> bool: return not t.is_empty()))
 
 
+## What a hex shows for the codex: its object, terrain and the shore food living there.
+func codex_keys(cell: Vector2i) -> Array[String]:
+	var keys: Array[String] = ["terrain:" + terrain_at(cell)]
+	var obj := object_at(cell)
+	if obj:
+		keys.append("object:" + obj.type)
+	for kind: String in RESOURCES:
+		if resource_max(cell, kind) > 0:
+			keys.append("resource:" + kind)
+	return keys
+
+
 ## How far above the hex centre the thing on it reaches, in art pixels.
 func object_height(cell: Vector2i) -> float:
 	var obj := object_at(cell)

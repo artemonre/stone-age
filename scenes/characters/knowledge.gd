@@ -5,12 +5,16 @@ extends RefCounted
 ## Triggers move unknown things and ideas to theory: an ingredient in the hands, a place.
 
 signal changed(id: String, state: State)
+## Something new about the island went into the codex.
+signal noticed(id: String)
 
 enum State { UNKNOWN, IDEA, THEORY, MADE }
 const STATE_NAMES := {"unknown": State.UNKNOWN, "idea": State.IDEA, "theory": State.THEORY, "made": State.MADE}
 
 ## Only what differs from the start of the game: {id: State}.
 var states := {}
+## The island's codex entries seen so far: {id: true}.
+var seen := {}
 
 
 func state(id: String) -> State:
@@ -48,14 +52,31 @@ func check(ch: Character, world: World) -> void:
 				break
 
 
+## Looking at a hex: what it shows ("object:palm", "resource:crabs"...) goes into the codex.
+func notice(keys: Array) -> void:
+	for id: String in Data.codex.island:
+		if seen.has(id):
+			continue
+		for key: String in Data.codex.island[id].from:
+			if key in keys:
+				seen[id] = true
+				noticed.emit(id)
+				break
+
+
 func to_save() -> Dictionary:
-	return states
+	return {states = states, seen = seen}
 
 
 func from_save(data: Dictionary) -> void:
 	states.clear()
-	for id: String in data:
-		states[id] = int(data[id])
+	seen.clear()
+	# Older saves kept only the states.
+	var saved: Dictionary = data.get("states", {}) if data.has("states") else data
+	for id: String in saved:
+		states[id] = int(saved[id])
+	for id: String in data.get("seen", {}):
+		seen[id] = true
 
 
 ## One trigger condition: "hold:<item or rope>", "near:<object>", "feet_worn" (barefoot, or

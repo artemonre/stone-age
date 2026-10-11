@@ -324,6 +324,7 @@ func finish(ch: Character, task: Dictionary) -> void:
 	match task.get("special", id):
 		"observe":
 			world.observed.emit(world.describe(task.target), world.observe(task.target))
+			ch.knowledge.notice(world.codex_keys(task.target))
 		"chop_palm":
 			var palm := world.object_at(task.target)
 			var coconuts := palm.coconuts if palm else 0

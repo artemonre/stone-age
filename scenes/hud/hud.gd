@@ -34,6 +34,8 @@ var _dp := 1.0
 var _hex := Vector2i.ZERO
 var _menu_cell := Vector2i.ZERO
 var _message_left := 0.0
+## The codex entry the message on screen is about; tapping the message opens it.
+var _message_link := ""
 var _icon_cache := {}
 var _bars := {}
 var _window: CharacterWindow
@@ -83,6 +85,11 @@ func setup(character: Character, world: World) -> void:
 	character.body.conditions_changed.connect(_update_condition_icons)
 	character.task_changed.connect(func(text: String) -> void: _task.text = text)
 	character.message.connect(show_message)
+	character.codex_message.connect(func(text: String, id: String) -> void:
+		show_message(text)
+		_message_link = id
+		_message.mouse_filter = Control.MOUSE_FILTER_STOP)
+	_message.gui_input.connect(_on_message_input)
 	world.message.connect(show_message)
 	_window = CharacterWindow.new()
 	add_child(_window)
@@ -127,14 +134,23 @@ func show_hex(cell: Vector2i) -> void:
 ## Messages that come together (two discoveries at once) stack, up to MESSAGE_LINES.
 func show_message(text: String) -> void:
 	if _message_left > MESSAGE_SECONDS - MESSAGE_STACK_SECONDS and not _message.text.is_empty():
-		var lines := Array(_message.text.split("
-"))
+		var lines := Array(_message.text.split("\n"))
 		lines.append(text)
-		_message.text = "
-".join(lines.slice(-MESSAGE_LINES))
+		_message.text = "\n".join(lines.slice(-MESSAGE_LINES))
 	else:
 		_message.text = text
 	_message_left = MESSAGE_SECONDS
+	_message_link = ""
+	_message.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _on_message_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and not _message_link.is_empty():
+		_window.open_codex(_message_link)
+		_message.text = ""
+		_message_link = ""
+		_message.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		get_viewport().set_input_as_handled()
 
 
 func open_window(tab: String, cell: Vector2i) -> void:
@@ -225,6 +241,8 @@ func _process(delta: float) -> void:
 		_message_left -= delta
 		if _message_left <= 0.0:
 			_message.text = ""
+			_message_link = ""
+			_message.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func _apply_scale(dp: float) -> void:

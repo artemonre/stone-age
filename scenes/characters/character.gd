@@ -6,6 +6,8 @@ extends MapObject
 signal task_changed(text: String)
 signal stats_changed
 signal message(text: String)
+## A message about something new in the codex; tapping it opens the entry.
+signal codex_message(text: String, id: String)
 
 const WALK_MINUTES := 10.0
 ## Dragging something heavy makes every step slower.
@@ -50,6 +52,8 @@ func _ready() -> void:
 	inventory.changed.connect(stats_changed.emit)
 	inventory.changed.connect(_check_knowledge)
 	knowledge.changed.connect(_on_discovery)
+	knowledge.noticed.connect(func(id: String) -> void:
+		codex_message.emit("New in the codex: %s" % Data.codex.island[id].name, id))
 	GameClock.ticked.connect(_on_ticked)
 
 
@@ -171,9 +175,9 @@ func _on_discovery(id: String, state: Knowledge.State) -> void:
 	var def := Data.discovery(id)
 	match state:
 		Knowledge.State.IDEA:
-			message.emit("New idea: %s" % def.idea)
+			codex_message.emit("New idea: %s" % def.idea, id)
 		Knowledge.State.THEORY:
-			message.emit("Worked out how to make: %s." % def.name)
+			codex_message.emit("Worked out how to make: %s." % def.name, id)
 
 
 ## A broken arm drops what that hand held, right when it happens.

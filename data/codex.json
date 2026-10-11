@@ -1,0 +1,53 @@
+{
+	"_about": "Codex entries beyond technologies (docs/design/discoveries.md). The island's nature and places, added when first observed. from: what on a hex reveals it (object:<type>, terrain:<terrain>, resource:<kind>). Technologies take their reality text from data/discoveries.json.",
+	"topics": {
+		"fire": "Fire", "water": "Water", "food": "Food", "tools": "Tools", "shelter": "Shelter", "clothing": "Clothing", "island": "The island"
+	},
+	"island": {
+		"palm": {
+			"name": "Coconut palm", "from": ["object:palm"],
+			"text": "Leaves for roofs, bedding and weaving; coconuts high up in the crown.",
+			"reality": "Coconut palms grow all over the tropics, spread partly by nuts that float for months at sea. Nearly every part is useful: water and food from the nut, fibre from the husk, wood from the trunk, thatch from the leaves."
+		},
+		"tree": {
+			"name": "Jungle tree", "from": ["object:tree"],
+			"text": "Branches for fire and building; logs once it's chopped down.",
+			"reality": "Dead, dry branches burn far better than green wood, which is full of sap and water and mostly smokes."
+		},
+		"rock": {
+			"name": "Stones", "from": ["object:rock", "terrain:stone"],
+			"text": "For a fireplace, for cracking things open, and for knapping sharp flakes.",
+			"reality": "Fine-grained stones such as flint and obsidian break into razor-sharp flakes; coarse stones are better for hammering and grinding. Stone tools are humanity's oldest technology."
+		},
+		"crabs": {
+			"name": "Shore crabs", "from": ["resource:crabs"],
+			"text": "Caught by hand along the waterline. They come back after a while.",
+			"reality": "Shore crabs hide under stones and in burrows and come out at low tide and at night. Like all seafood, they are safest cooked."
+		},
+		"shellfish": {
+			"name": "Shellfish", "from": ["resource:shellfish"],
+			"text": "Picked off rocks in the shallow water. Raw ones can upset the stomach.",
+			"reality": "Mussels, clams and sea snails are easy food: huge heaps of discarded shells, called middens, mark ancient coastal campsites all over the world."
+		},
+		"fish": {
+			"name": "Fish in the shallows", "from": ["resource:fish"],
+			"text": "Caught with a spear from the shore. It takes practice.",
+			"reality": "Light bends where it enters the water, so a fish is deeper than it looks: spear fishers learn to aim below it."
+		},
+		"spring": {
+			"name": "Spring", "from": ["terrain:fresh_water"],
+			"text": "The island's fresh water, up on the mountain.",
+			"reality": "Spring water has filtered through rock and is often cleaner than a stream, but it can still carry germs. Boiling makes it safe."
+		},
+		"sea": {
+			"name": "The sea", "from": ["terrain:water"],
+			"text": "Salty: drinking it makes thirst worse. Good for washing wounds.",
+			"reality": "Seawater is about 3.5% salt, more than the kidneys can get rid of, so drinking it dehydrates the body faster than drinking nothing."
+		},
+		"cliff": {
+			"name": "Cliffs", "from": ["terrain:cliff"],
+			"text": "Walls of rock around the mountain. Stones lie at their foot, and a lean-to can lean on them.",
+			"reality": "Rock overhangs and cliff faces have sheltered people since the Stone Age; many of the oldest known campsites are under them."
+		}
+	}
+}
