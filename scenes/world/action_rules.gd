@@ -437,6 +437,9 @@ func _free_hands_for(ch: Character, task: Dictionary) -> void:
 		var s = hands[i]
 		if not (s is Dictionary) or is_same(s, tool):
 			continue
+		# More of the same goes onto the armful already held; once it's full, onto the ground.
+		if _gathers(task, s):
+			continue
 		ch.inventory.remove_at("hands", i)
 		var left := ch.inventory.stash(s)
 		if left.count > 0:
@@ -445,6 +448,14 @@ func _free_hands_for(ch: Character, task: Dictionary) -> void:
 	ch.inventory.changed.emit()
 	if not put_down.is_empty() and int(task.get("round", 1)) <= 1:
 		world.message.emit("You put down the %s to free your hands." % " and the ".join(put_down))
+
+
+## Whether a held stack is what this work brings in (stones while gathering stones).
+static func _gathers(task: Dictionary, s: Dictionary) -> bool:
+	var item: String = task.get("item", "")
+	if task.has("gives"):
+		item = task.gives.keys()[0]
+	return s.id == item and Data.stackable(s, Data.stack(item))
 
 
 static func _fits_tool(s: Dictionary, kind: String) -> bool:
@@ -466,13 +477,19 @@ func _give_from_work(ch: Character, task: Dictionary, item: Dictionary) -> void:
 		for s in hands:
 			if s is Dictionary and _fits_tool(s, kind):
 				tool_in_hand = true
+	var first := int(task.get("round", 1)) <= 1
 	if not tool_in_hand or not ch.inventory.needs_both_hands(item):
-		_give(ch, item)
+		var rest := ch.inventory.add(item)
+		if rest.count > 0:
+			world.drop(ch.cell, rest)
+			if first:
+				world.message.emit("Hands full: %s left on the ground." % Data.stack_name(rest))
 		return
 	var left := ch.inventory.stash(item)
 	if left.count > 0:
 		world.drop(ch.cell, left)
-		world.message.emit("The %s go on the ground: one hand holds a tool." % Data.item(left.id).name.to_lower())
+		if first:
+			world.message.emit("The %s go on the ground: one hand holds a tool." % Data.item(left.id).name.to_lower())
 
 
 ## How many more of a fuel the fire takes before it is full.

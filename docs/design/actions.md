@@ -102,6 +102,7 @@ Every action that can sensibly be done more than once has a **×** next to its b
 Actions done with the hands (gathering branches, leaves, stones and tinder, catching crabs, gathering shellfish, drinking from the spring, the sea or a rain catcher, lighting a fire, climbing a palm) need the hands free. When one starts:
 
 - A **fitting tool** carried anywhere goes into (or stays in) a hand and makes the work quicker (×0.6): an axe or a sharp edge for branches; a sharp edge for leaves, tinder and shellfish.
+- More of the same thing stays in the hands: gathered stones go onto the armful of stones already held, until it is full; the rest goes on the ground.
 - Everything else in the hands is put away into pockets or the bag if it fits, otherwise **put down on the ground** ("You put down the branches to free your hands.").
 - This only happens when the work brings something into the hands (gathering, crabs, shellfish). Work that doesn't (drinking, lighting a fire, climbing a palm) puts things down for a moment and picks them up again, so the hands stay as they are.
 - What is gathered goes into the free hands; what doesn't fit is left on the ground. With a tool in one hand an armful can't be held: it goes into pockets or the bag if it fits, otherwise on the ground, whole. A single thing goes into the free hand. Gathering several times builds a pile where you stand.
