@@ -90,6 +90,28 @@ Food is the missing piece today: only the crash snacks and drink cans exist, so 
 - **Palm trees**: a new object on the coast and the beach edge. They give **palm leaves** (the existing leaves item: roofs, bedding, weaving, sandals), coconuts (fallen or climbed) and a palm log when chopped. Jungle trees keep giving branches and logs.
 - Shallow-water hexes next to the shore for spear fishing; crab and shellfish spots on beach and rocky coast.
 
+## Crafting UI
+
+Making things has three entry points, each where it feels natural:
+
+1. **The item pop-up** (Inventory tab): one thing turned into another. Clothes → *Tear into strips*, *Tie into a bag*; a coconut → *Open*; a tool → *Sharpen*, *New handle*.
+2. **The Make tab** (Body · Inventory · Make · Codex): recipes with several ingredients, for everything at **Theory** or **Made**. Each row shows the item, the time, every ingredient with ✓ or ✗ (counted from hands, pockets, bag and the storage at hand, like actions), and **Make**, or the reason it can't be made. Stackable results get the − count + counter (as in Split). Making is an action like any other: the window closes, the character works with the bubble, the clock runs. **No ideas here**: they live in the Codex only.
+3. **The hex menu**: buildings made on a hex (fireplace, lean-to, drying rack, rain catcher, signs), as now.
+
+## Codex
+
+A tab in the character window. It covers a lot, not only technologies:
+
+- **Technologies**: grouped by topic (fire, water, food, tools, shelter, clothing), each with its state (idea, theory, made).
+- **Environment**: the island's nature and places (palms, crabs, fish, shellfish, the spring, cliffs; later poisonous plants and animals), added when first observed. This gives Observe its meaning.
+- Maybe later: **historical** entries. Undecided; possibly nobody needs them.
+
+An entry has: **what it is** (one line); **how** (from Theory: ingredients, time, what it gives, tips); **in reality** (from Made, or when observed: a short real-world note).
+
+New entries announce themselves with a short message (*"New idea: something to carry things in"*, *"You've worked out how: tie clothes into a bundle"*); tapping it opens the entry.
+
+**Skills** (practice shown as progress) are left out for now; they will likely be needed in Stone Age life. Fire practice stays a hidden number.
+
 ## Not now
 
 - Solar disinfection (in the ideas parking lot).
