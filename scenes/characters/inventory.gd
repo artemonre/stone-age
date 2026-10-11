@@ -3,7 +3,8 @@ extends RefCounted
 ## What a character carries and wears. Slots hold stacks: {id, count, data}.
 ## Sizes (docs/design/inventory.md):
 ## - tiny (tinder, a phone): a stack fits in one hand or a pocket;
-## - small and medium (bottles, branches): one per hand, or a stack as an armful in both hands;
+## - small (a can): one per hand or an armful in both hands, and one per pocket;
+## - medium (a bottle, branches): one per hand, or a stack as an armful in both hands;
 ## - large (an aluminium sheet): one at a time, in both hands;
 ## - drag (a log, the suitcase): one at a time, in the dragged slot.
 ## Big things stack only on the ground or in storage.
@@ -121,6 +122,8 @@ func add(item: Dictionary) -> Dictionary:
 		left = _fill(left, ["pockets", "hands", "bag"])
 	else:
 		left = _to_hands(left)
+		if size == "small":
+			left = _one_per_slot(left, "pockets")
 		left = _fill(left, ["bag"])
 	changed.emit()
 	return left
@@ -131,8 +134,13 @@ func stash(item: Dictionary) -> Dictionary:
 	var size := _size(item.id)
 	if size in ["large", "drag"]:
 		return item
-	var rows := ["pockets", "bag"] if size == "tiny" else ["bag"]
-	var left := _fill(item.duplicate(true), rows)
+	var left := item.duplicate(true)
+	if size == "tiny":
+		left = _fill(left, ["pockets", "bag"])
+	else:
+		if size == "small":
+			left = _one_per_slot(left, "pockets")
+		left = _fill(left, ["bag"])
 	changed.emit()
 	return left
 
@@ -298,6 +306,18 @@ func _to_hands(left: Dictionary) -> Dictionary:
 	for i in usable_hands():
 		if left.count > 0 and h[i] == null:
 			h[i] = Data.stack(left.id, 1, left.data)
+			left.count -= 1
+	return left
+
+
+## Puts single items into empty slots of a row (small things in pockets: one each).
+func _one_per_slot(left: Dictionary, row: String) -> Dictionary:
+	var list: Array = slots[row]
+	for i in list.size():
+		if left.count <= 0:
+			break
+		if list[i] == null:
+			list[i] = Data.stack(left.id, 1, left.data)
 			left.count -= 1
 	return left
 

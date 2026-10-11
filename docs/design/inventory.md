@@ -19,8 +19,8 @@ Before sewing, Stone Age people carried little and owned little: everything had 
   | Size | Examples | Carried |
   |---|---|---|
   | **Tiny** | tinder, snacks, phone, watch, glasses (later nails) | A stack in **one hand** or a **pocket** |
-  | **Small** | bottles, cans | **One per hand**, or a stack as an **armful in both hands** |
-  | **Medium** | branches, firewood, clothes, blankets, fireplace stones | Same as small |
+  | **Small** | cans, the first-aid kit | **One per hand**, or a stack as an **armful in both hands**; also **one per pocket** (no stacking) |
+  | **Medium** | water bottles, fish, branches, firewood, clothes, blankets, fireplace stones | One per hand or an armful; **not in pockets** |
   | **Large** | aluminium sheet | **One at a time, in both hands** |
   | **Very large** | a log, the suitcase | **Dragged**, one at a time |
 

@@ -6,13 +6,13 @@
 	"tinder": { "name": "Tinder", "icon": "tinder", "size": "tiny", "stack": 10, "wets": true, "decay_days": 3 },
 	"stones": { "name": "Stones", "icon": "stones", "size": "medium", "stack": 4 },
 
-	"water_bottle": { "name": "Water bottle", "icon": "bottle", "size": "small", "stack": 4, "capacity": 50 },
+	"water_bottle": { "name": "Water bottle", "icon": "bottle", "size": "medium", "stack": 4, "capacity": 50 },
 	"drink_can": { "name": "Drink can", "icon": "can_full", "size": "small", "stack": 4, "drink": { "water": 20, "food": 3 }, "becomes": "can" },
 	"can": { "name": "Can", "icon": "can", "size": "small", "stack": 4, "capacity": 20, "metal": true },
 
 	"snack": { "name": "Snack", "icon": "snack", "size": "tiny", "stack": 4, "eat": { "food": 15 } },
-	"raw_fish": { "name": "Raw fish", "icon": "fish", "size": "small", "stack": 4, "eat": { "food": 20 }, "raw": true, "cooks_to": "cooked_fish", "decay_days": 1 },
-	"cooked_fish": { "name": "Cooked fish", "icon": "fish_cooked", "size": "small", "stack": 4, "eat": { "food": 30 }, "decay_days": 2 },
+	"raw_fish": { "name": "Raw fish", "icon": "fish", "size": "medium", "stack": 4, "eat": { "food": 20 }, "raw": true, "cooks_to": "cooked_fish", "decay_days": 1 },
+	"cooked_fish": { "name": "Cooked fish", "icon": "fish_cooked", "size": "medium", "stack": 4, "eat": { "food": 30 }, "decay_days": 2 },
 
 	"clothes": { "name": "Clothes", "icon": "clothes", "size": "medium", "stack": 6, "wets": true, "bandage": true },
 	"blanket": { "name": "Blanket", "icon": "blanket", "size": "medium", "stack": 3, "wets": true, "warmth": 15 },
