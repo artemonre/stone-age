@@ -46,6 +46,8 @@ The game has two **separate** modes. They are not connected by a story. They sha
 > Realistic enough to learn real milestones of humanity, without becoming "too much".
 
 - **Real recipes, simplified execution.** *What* something needs and unlocks is grounded in reality. *How* it is done is a single action with a short animation, with no mini-games.
+- **Realistic, not real.** Close to reality, the way the manga *Dr. Stone* is: real ingredients and real recipes that teach something true, but not a simulation of every detail.
+- **Fun first, never fiddly.** Educational and realistic, but the gameplay has to stay interesting and fun. When realism would add busywork, micromanagement or nerdy detail that doesn't make the game better, it is simplified or left out. Example: tools wear only from heavy work, so the game never becomes about remaking tools.
 - **Codex.** Every discovery unlocks a short real-world encyclopedia entry, like the Civilopedia in *Civilization*. In Castaway mode it links survival skills to history ("What you just did, humans first did about 70,000 years ago") and tells real castaway and survival-at-sea stories (Selkirk, Pikelot, Kon-Tiki, Poon Lim, Callahan, Alvarenga).
 - **Grounded facts to build on:**
   - The "rule of threes" gives survival priorities: about 3 hours without shelter in harsh weather, 3 days without water, 3 weeks without food.
