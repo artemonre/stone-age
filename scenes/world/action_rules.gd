@@ -102,9 +102,13 @@ func cell_actions(cell: Vector2i) -> Array[String]:
 			ok = world.terrain_at(cell) != ""
 		elif target.begins_with("resource:"):
 			ok = world.resource_max(cell, target.substr(9)) > 0
-		if ok:
+		if ok and _known(world.player, id):
 			result.append(id)
 	return result
+
+
+func _known(ch: Character, action_id: String) -> bool:
+	return ch == null or ch.knowledge.knows_action(action_id)
 
 
 ## Actions on the character themselves (tapping the character).
@@ -127,7 +131,7 @@ func self_actions(ch: Character) -> Array[String]:
 				offered = not ch.body.unsplinted().is_empty()
 			"build_fireplace", "build_lean_to":
 				offered = world.object_at(ch.cell) == null
-		if offered:
+		if offered and _known(ch, id):
 			result.append(id)
 	return result
 
@@ -243,7 +247,7 @@ func finish(ch: Character, task: Dictionary) -> void:
 	var id: String = task.id
 	var target_kind: String = Data.action(id).get("target", "")
 	# The target may have changed on the way (a fire went out, a tree was cut).
-	if target_kind not in ["self", "item", "none"] and id not in cell_actions(task.target):
+	if target_kind not in ["self", "item", "none", "make"] and id not in cell_actions(task.target):
 		world.message.emit("Couldn't do it: it's not there any more.")
 		return
 	if target_kind != "item":
@@ -270,6 +274,7 @@ func finish(ch: Character, task: Dictionary) -> void:
 			var palm := world.object_at(task.target)
 			var n := mini(CLIMB_COCONUTS, palm.coconuts) if palm else 0
 			if n > 0:
+				_made(ch, id)
 				palm.coconuts -= n
 				world.drop(task.target, Data.stack("coconut", n))
 				world.message.emit("You climbed up with the rope around your feet. %d coconuts thud to the ground." % n)
@@ -285,11 +290,13 @@ func finish(ch: Character, task: Dictionary) -> void:
 			if ch.owns(task.stack):
 				var n := int(Data.item(task.stack.id).tears_to)
 				ch.use_one(task.stack)
+				_made(ch, id)
 				_give(ch, Data.stack("cloth_strips", n))
 				world.message.emit("Torn into %d strips: bandages, ties, wraps." % n)
 		"tie_bag":
 			if ch.owns(task.stack):
 				ch.use_one(task.stack)
+				_made(ch, id)
 				var bag := Data.stack(Data.item(task.stack.id).ties_to)
 				if ch.inventory.worn.get("shoulder") == null:
 					world.drop_all(ch.cell, ch.inventory.wear(bag))
@@ -300,17 +307,16 @@ func finish(ch: Character, task: Dictionary) -> void:
 			if ch.owns(task.stack) and int(task.stack.count) >= WRAP_STRIPS:
 				task.stack.count -= WRAP_STRIPS - 1
 				ch.use_one(task.stack)
+				_made(ch, id)
 				_put_on_feet(ch, Data.stack("foot_wraps"))
 		"weave_sandals":
 			if ch.owns(task.stack) and int(task.stack.count) >= SANDAL_LEAVES:
 				task.stack.count -= SANDAL_LEAVES - 1
 				ch.use_one(task.stack)
+				_made(ch, id)
 				_put_on_feet(ch, Data.stack("palm_sandals"))
-		"make_spear":
-			if ch.owns(task.stack) and _has_edge(ch):
-				ch.use_one(task.stack)
-				_give(ch, Data.stack("spear"))
-				world.message.emit("A sharpened stick: a spear for fishing.")
+		"make":
+			_make(ch, task.recipe)
 		"chop":
 			world.remove_object(task.target)
 			world.drop(task.target, Data.stack("logs", 2))
@@ -342,6 +348,7 @@ func finish(ch: Character, task: Dictionary) -> void:
 			_consume(ch, task.target, "branches", LEAN_TO_BRANCHES)
 			_consume(ch, task.target, roof, LEAN_TO_LEAVES if roof == "leaves" else 1)
 			world.build_lean_to(task.target, roof)
+			_made(ch, id)
 			world.message.emit("A lean-to! Shelter from rain and sun, and a dry place for your things.")
 		"repair":
 			var shelter := world.shelter_at(task.target)
@@ -421,8 +428,6 @@ func item_actions(ch: Character, sel: Dictionary) -> Array:
 				result.append(_option("put_on", "Put on", def.icon))
 			if def.has("opens_to"):
 				result.append(_option("open_coconut", "Open", "stones", _has_edge(ch), "needs a stone"))
-			if s.id == "branches":
-				result.append(_option("make_spear", "Make a spear", "spear", _has_edge(ch), "needs a stone"))
 			if def.has("tears_to"):
 				result.append(_option("tear_strips", "Tear into strips", "strips"))
 			if def.has("ties_to"):
@@ -470,7 +475,7 @@ func item_actions(ch: Character, sel: Dictionary) -> Array:
 					result.append(_option("split", "Split", def.icon, false, "too far away"))
 				else:
 					result.append(_option("split", "Split", def.icon, storage.can_split(sel.index), "no free space"))
-	return result
+	return result.filter(func(o: Dictionary) -> bool: return _known(ch, o.id))
 
 
 ## Splits a stack where it lies: `n` of it become a second stack beside it.
@@ -494,7 +499,7 @@ func item_action(ch: Character, id: String, sel: Dictionary) -> Dictionary:
 		var entry := ch.inventory.find(func(s: Dictionary) -> bool: return is_same(s, stack))
 		sel = {where = "carried", row = entry.row, index = entry.index, stack = stack, cell = sel.cell}
 	match id:
-		"eat", "drink_item", "focus_sunlight", "open_coconut", "make_spear", "tear_strips", "tie_bag", "make_wraps", "weave_sandals":
+		"eat", "drink_item", "focus_sunlight", "open_coconut", "tear_strips", "tie_bag", "make_wraps", "weave_sandals":
 			return make_item_task(id, sel.stack, ch.cell)
 		"untie":
 			var s := ch.inventory.remove_at(sel.row, sel.index)
@@ -689,6 +694,61 @@ func _drink_item(ch: Character, stack: Dictionary) -> void:
 	_empty_one(ch, stack)
 
 
+## The technology behind an action has been done at least once.
+func _made(ch: Character, action_id: String) -> void:
+	var id := Data.discovery_of_action(action_id)
+	if not id.is_empty():
+		ch.knowledge.advance(id, Knowledge.State.MADE)
+
+
+# --- Making things (the Make tab) ---------------------------------------------
+
+## Recipes the character knows, in data order.
+func recipes(ch: Character) -> Array[String]:
+	var result: Array[String] = []
+	for id: String in Data.discoveries:
+		if Data.discovery(id).has("make") and ch.knowledge.knows(id):
+			result.append(id)
+	return result
+
+
+## What a recipe needs and whether it's there: [{label, icon, ok}] for materials and tools.
+func recipe_needs(ch: Character, id: String) -> Array:
+	var make: Dictionary = Data.discovery(id).make
+	var result := []
+	for item: String in make.get("uses", {}):
+		var need := int(make.uses[item])
+		var have := _available(ch, ch.cell, item)
+		result.append({label = "%s %d/%d" % [Data.item(item).name.to_lower(), mini(have, need), need], icon = Data.item(item).icon, ok = have >= need})
+	for tool: String in make.get("tools", []):
+		match tool:
+			"edge":
+				result.append({label = "a stone to work it", icon = "stones", ok = _has_edge(ch)})
+	return result
+
+
+## A task that makes a recipe, or {} with nothing to do.
+func make_recipe_task(ch: Character, id: String) -> Dictionary:
+	var task := make_task(Data.discovery(id).make.action, ch.cell)
+	task.special = "make"
+	task.recipe = id
+	return task
+
+
+func _make(ch: Character, id: String) -> void:
+	var make: Dictionary = Data.discovery(id).make
+	for need: Dictionary in recipe_needs(ch, id):
+		if not need.ok:
+			world.message.emit("Couldn't make it: something is missing.")
+			return
+	for item: String in make.get("uses", {}):
+		_consume(ch, ch.cell, item, int(make.uses[item]))
+	for item: String in make.gives:
+		_give(ch, Data.stack(item, int(make.gives[item])))
+	ch.knowledge.advance(id, Knowledge.State.MADE)
+	world.message.emit("%s made." % Data.discovery(id).name)
+
+
 ## New footwear goes straight on if the feet are bare, else into the hands.
 func _put_on_feet(ch: Character, item: Dictionary) -> void:
 	var name: String = Data.item(item.id).name.to_lower()
@@ -734,6 +794,7 @@ func _open_coconut(ch: Character, stack: Dictionary) -> void:
 		return
 	var def := Data.item(stack.id)
 	ch.use_one(stack)
+	_made(ch, "open_coconut")
 	ch.body.restore({water = float(def.get("open_water", 0.0))})
 	for id: String in def.opens_to:
 		_give(ch, Data.stack(id, int(def.opens_to[id])))
@@ -839,6 +900,7 @@ func _light_fire(ch: Character, cell: Vector2i) -> void:
 
 
 func _start_fire(ch: Character, cell: Vector2i) -> void:
+	_made(ch, "light_fire")
 	_consume(ch, cell, "tinder", 1, is_dry)
 	_consume(ch, cell, "branches", 1, is_dry)
 	world.light_fire(world.object_at(cell), FIRST_FIRE_MINUTES)

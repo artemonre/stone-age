@@ -22,6 +22,7 @@ var inventory := Inventory.new()
 var fire_practice := 0
 ## Other things that get easier with practice: {skill: tries}.
 var practice := {}
+var knowledge := Knowledge.new()
 
 var _world: World
 var _queue: Array[Dictionary] = []
@@ -47,6 +48,8 @@ func _ready() -> void:
 	body.conditions_changed.connect(stats_changed.emit)
 	body.died.connect(func(_cause: String) -> void: command([]))
 	inventory.changed.connect(stats_changed.emit)
+	inventory.changed.connect(_check_knowledge)
+	knowledge.changed.connect(_on_discovery)
 	GameClock.ticked.connect(_on_ticked)
 
 
@@ -58,6 +61,7 @@ func to_save() -> Dictionary:
 		worn = inventory.worn,
 		fire_practice = fire_practice,
 		practice = practice,
+		knowledge = knowledge.to_save(),
 	}
 
 
@@ -71,6 +75,7 @@ func from_save(data: Dictionary) -> void:
 	body.from_save(data.body)
 	fire_practice = int(data.get("fire_practice", 0))
 	practice = data.get("practice", {})
+	knowledge.from_save(data.get("knowledge", {}))
 	inventory.changed.emit()
 
 
@@ -157,6 +162,20 @@ func knows_time() -> bool:
 	return inventory.is_worn("watch")
 
 
+func _check_knowledge() -> void:
+	if _world:
+		knowledge.check(self, _world)
+
+
+func _on_discovery(id: String, state: Knowledge.State) -> void:
+	var def := Data.discovery(id)
+	match state:
+		Knowledge.State.IDEA:
+			message.emit("New idea: %s" % def.idea)
+		Knowledge.State.THEORY:
+			message.emit("Worked out how to make: %s." % def.name)
+
+
 ## A broken arm drops what that hand held, right when it happens.
 func _check_hands() -> void:
 	if body.blocked_hands() == inventory.blocked_hands:
@@ -228,6 +247,7 @@ func _finish() -> void:
 		cell = task.to
 		position = _world.cell_to_position(cell)
 		_world.rules.on_step(self, cell)
+		_check_knowledge()
 	else:
 		_world.rules.finish(self, task)
 	if _queue.is_empty():

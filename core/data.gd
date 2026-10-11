@@ -15,6 +15,9 @@ var items := {}
 var actions := {}
 var conditions := {}
 var descriptions := {}
+## Technologies (data/discoveries.json), and which technology each action belongs to.
+var discoveries := {}
+var _action_discovery := {}
 
 
 func _init() -> void:
@@ -22,6 +25,15 @@ func _init() -> void:
 	actions = _load("res://data/actions.json")
 	conditions = _load("res://data/conditions.json")
 	descriptions = _load("res://data/descriptions.json")
+	var all := _load("res://data/discoveries.json")
+	for id: String in all:
+		if id.begins_with("_"):
+			continue
+		discoveries[id] = all[id]
+		for action: String in all[id].get("actions", []):
+			_action_discovery[action] = id
+		if all[id].has("make"):
+			_action_discovery[all[id].make.action] = id
 
 
 func item(id: String) -> Dictionary:
@@ -30,6 +42,15 @@ func item(id: String) -> Dictionary:
 
 func action(id: String) -> Dictionary:
 	return actions.get(id, {})
+
+
+func discovery(id: String) -> Dictionary:
+	return discoveries.get(id, {})
+
+
+## The technology an action needs; empty if anyone can do it.
+func discovery_of_action(action_id: String) -> String:
+	return _action_discovery.get(action_id, "")
 
 
 ## A new stack of items: {id, count, data}.

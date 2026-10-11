@@ -55,7 +55,7 @@ func setup(hud: Hud, character: Character, world: World) -> void:
 	add_child(root)
 	var header := HBoxContainer.new()
 	root.add_child(header)
-	for tab in ["body", "inventory"]:
+	for tab in ["body", "inventory", "make"]:
 		var button := _button(tab.capitalize(), "")
 		button.autowrap_mode = TextServer.AUTOWRAP_OFF
 		button.toggle_mode = true
@@ -148,10 +148,13 @@ func _rebuild() -> void:
 		_content.remove_child(child)
 		child.queue_free()
 	_anchor = null
-	if _tab == "body":
-		_build_body()
-	else:
-		_build_inventory()
+	match _tab:
+		"body":
+			_build_body()
+		"inventory":
+			_build_inventory()
+		"make":
+			_build_make()
 	_update_popup.call_deferred()
 
 
@@ -354,6 +357,49 @@ func _cell_grid() -> GridContainer:
 	grid.add_theme_constant_override("v_separation", _hud.px(8))
 	_content.add_child(grid)
 	return grid
+
+
+# --- Make tab -----------------------------------------------------------------------
+
+## Known recipes: what each makes, what it needs (ticked when it's at hand), and Make.
+func _build_make() -> void:
+	var rules := _world.rules
+	var ids := rules.recipes(_character)
+	if ids.is_empty():
+		_content.add_child(_label("Nothing to make yet."))
+	for id in ids:
+		var def := Data.discovery(id)
+		var make: Dictionary = def.make
+		var action := Data.action(make.action)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", _hud.px(8))
+		_content.add_child(row)
+		var result: String = make.gives.keys()[0]
+		row.add_child(_slot_button(Data.stack(result, int(make.gives[result])), {}))
+		var text := VBoxContainer.new()
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(text)
+		text.add_child(_label("%s   ·   %s" % [def.name, _duration(float(action.get("minutes", 0)))]))
+		var ready := true
+		for need: Dictionary in rules.recipe_needs(_character, id):
+			var line := _label(("✓ " if need.ok else "✗ ") + need.label, 12)
+			line.add_theme_color_override("font_color", Color(0.7, 0.95, 0.7) if need.ok else Color(1.0, 0.6, 0.5))
+			text.add_child(line)
+			ready = ready and need.ok
+		var button := _button("Make", "")
+		button.disabled = not ready
+		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		button.pressed.connect(func() -> void:
+			var task := rules.make_recipe_task(_character, id)
+			close()
+			task_requested.emit(task))
+		row.add_child(button)
+
+
+func _duration(minutes: float) -> String:
+	if minutes < 60.0:
+		return "%d min" % roundi(minutes)
+	return "%s h" % str(snappedf(minutes / 60.0, 0.5)).trim_suffix(".0")
 
 
 # --- Selected item: its actions pop up next to it ------------------------------------

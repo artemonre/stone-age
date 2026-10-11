@@ -1,0 +1,55 @@
+{
+	"_about": "Castaway technologies (docs/design/discoveries.md). start: the state at the start (unknown, idea, theory). opens_when: alternatives, each a list of conditions that must all hold, moving it to theory. actions: the actions it unlocks. make: a recipe for the Make tab.",
+	"fire": {
+		"name": "Fire", "topic": "fire", "start": "theory", "actions": ["build_fireplace", "light_fire"],
+		"idea": "Warmth, light, cooking and safe water.",
+		"how": "Build a ring of stones, then rub a hard stick against softer wood until the dust smoulders; feed the ember with tinder and branches."
+	},
+	"lean_to": {
+		"name": "Lean-to", "topic": "shelter", "start": "theory", "actions": ["build_lean_to"],
+		"idea": "A roof against rain and sun.",
+		"how": "A log as a ridgepole against a tree or a cliff, branches leaned on it, palm leaves or a metal sheet on top."
+	},
+	"spear": {
+		"name": "Spear", "topic": "food", "start": "theory",
+		"idea": "A long sharp stick to catch fish in the shallows.",
+		"how": "Rub a point onto a straight branch on a rough stone.",
+		"make": { "action": "make_spear", "uses": { "branches": 1 }, "tools": ["edge"], "gives": { "spear": 1 } }
+	},
+	"bundle_bag": {
+		"name": "Bundle bag", "topic": "clothing", "start": "idea", "actions": ["tie_bag"],
+		"opens_when": [["hold:clothes"]],
+		"idea": "Something to carry things in, with the hands free.",
+		"how": "Knot a piece of clothing into a bundle and sling it over the shoulder. It holds a few small things."
+	},
+	"cloth_strips": {
+		"name": "Cloth strips", "topic": "clothing", "start": "unknown", "actions": ["tear_strips"],
+		"opens_when": [["hold:clothes"]],
+		"idea": "Clothes are worth more torn up.",
+		"how": "Tear clothes into strips: bandages, ties for a splint, wraps for the feet."
+	},
+	"foot_wraps": {
+		"name": "Foot wraps", "topic": "clothing", "start": "unknown", "actions": ["make_wraps"],
+		"opens_when": [["hold:cloth_strips", "feet_worn"]],
+		"idea": "Something to protect bare feet.",
+		"how": "Wrap three cloth strips around the feet. Quick to make, quick to wear out."
+	},
+	"palm_sandals": {
+		"name": "Palm sandals", "topic": "clothing", "start": "unknown", "actions": ["weave_sandals"],
+		"opens_when": [["hold:leaves", "feet_worn"]],
+		"idea": "Shoes from what the island gives.",
+		"how": "Weave four palm leaves into soles with straps. They last a few days."
+	},
+	"opening_coconuts": {
+		"name": "Opening coconuts", "topic": "food", "start": "unknown", "actions": ["open_coconut"],
+		"opens_when": [["hold:coconut"]],
+		"idea": "Water and food in a hard shell.",
+		"how": "Strip the husk and crack the nut on a stone. Drink the water first; the white meat is food, the shell halves and the husk are useful too."
+	},
+	"climbing_loop": {
+		"name": "Climbing loop", "topic": "food", "start": "unknown", "actions": ["climb_palm"],
+		"opens_when": [["hold:rope", "near:palm"]],
+		"idea": "A way up a palm trunk.",
+		"how": "Tie a loop of rope between the feet and grip the trunk with it, climbing like a caterpillar. Bring down several coconuts at once."
+	}
+}

@@ -9,6 +9,8 @@ signal menu_closed
 signal task_requested(task: Dictionary)
 
 const MESSAGE_SECONDS := 3.5
+const MESSAGE_STACK_SECONDS := 1.0
+const MESSAGE_LINES := 3
 ## Desktop monitors report a low dpi; keep the HUD readable there when testing.
 const MIN_DP := 1.5
 ## Size of a tool icon on an action button, and the space around it.
@@ -122,8 +124,16 @@ func show_hex(cell: Vector2i) -> void:
 	_update_debug()
 
 
+## Messages that come together (two discoveries at once) stack, up to MESSAGE_LINES.
 func show_message(text: String) -> void:
-	_message.text = text
+	if _message_left > MESSAGE_SECONDS - MESSAGE_STACK_SECONDS and not _message.text.is_empty():
+		var lines := Array(_message.text.split("
+"))
+		lines.append(text)
+		_message.text = "
+".join(lines.slice(-MESSAGE_LINES))
+	else:
+		_message.text = text
 	_message_left = MESSAGE_SECONDS
 
 
