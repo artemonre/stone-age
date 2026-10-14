@@ -175,6 +175,7 @@ func _finger_distance() -> float:
 func _tap(screen_position: Vector2, long_press := false) -> void:
 	if _hud.is_menu_open():
 		_close_action_menu()
+		_hud.close_settings()
 		return
 	var world_position := get_viewport().get_canvas_transform().affine_inverse() * screen_position
 	var cell := _world.position_to_cell(world_position)

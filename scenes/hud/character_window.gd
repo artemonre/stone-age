@@ -13,6 +13,8 @@ const WEAR_RIGHT := ["wrist", "legs", "feet"]
 const WEAR_NAMES := {head = "Head", body = "Body", layer = "Over body", legs = "Legs", feet = "Feet", wrist = "Wrist", shoulder = "Shoulder"}
 const ROW_NAMES := {hands = "Hands", pockets = "Pockets", bag = "Bag", dragged = "Dragged"}
 const REBUILD_EVERY := 0.25
+## Item actions that ask how many first (more than one in the stack).
+const AMOUNT_ACTIONS := ["take", "put_in", "drop"]
 ## Item actions that can be done several times in a row.
 const REPEATABLE := ["eat", "drink_item", "open_coconut", "tear_strips", "knap_stone", "twist_rope", "make_wraps", "weave_sandals"]
 const DEBUG_CONDITIONS := ["wound", "deep_wound", "infection", "fracture_arm", "fracture_leg", "stomach", "poisoned"]
@@ -530,12 +532,16 @@ func _update_popup() -> void:
 		_build_split(box)
 	elif not _count_for.is_empty() and is_same(_count_for.stack, _selected.stack):
 		var picker := CountPicker.new()
-		picker.setup(_hud, _count_for.label, _count_for.most)
+		var amount: bool = _count_for.get("amount", false)
+		picker.setup(_hud, _count_for.label, _count_for.most, -1, {}, "OK" if amount else "Do it")
 		var id: String = _count_for.id
 		var sel := _selected
-		picker.chosen.connect(func(times: int) -> void:
+		picker.chosen.connect(func(n: int) -> void:
 			_count_for = {}
-			_on_item_action(id, sel, times))
+			if amount:
+				_on_item_action(id, sel, 1, n)
+			else:
+				_on_item_action(id, sel, n))
 		picker.cancelled.connect(func() -> void:
 			_count_for = {}
 			_update_popup())
@@ -561,6 +567,14 @@ func _build_actions(box: VBoxContainer) -> void:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var id: String = option.id
 		var sel := _selected
+		var label: String = option.label
+		if id in AMOUNT_ACTIONS and int(sel.stack.count) > 1:
+			# How many to take, put in or drop: a counter first, then OK.
+			button.pressed.connect(func() -> void:
+				_count_for = {id = id, label = "%s: %s" % [label, Data.item(sel.stack.id).name], most = int(sel.stack.count), stack = sel.stack, amount = true}
+				_update_popup())
+			grid.add_child(button)
+			continue
 		button.pressed.connect(func() -> void: _on_item_action(id, sel))
 		var most := _world.rules.max_repeat_item(_character, id, sel) if option.enabled and id in REPEATABLE else 1
 		if most <= 1:
@@ -572,7 +586,6 @@ func _build_actions(box: VBoxContainer) -> void:
 		pair.add_child(button)
 		var more := _button("×", "")
 		more.custom_minimum_size = Vector2(_hud.px(30), _hud.px(44))
-		var label: String = option.label
 		more.pressed.connect(func() -> void:
 			_count_for = {id = id, label = label, most = most, stack = sel.stack}
 			_update_popup())
@@ -663,13 +676,13 @@ func _on_background_input(event: InputEvent) -> void:
 		_rebuild()
 
 
-func _on_item_action(id: String, sel: Dictionary, times := 1) -> void:
+func _on_item_action(id: String, sel: Dictionary, times := 1, amount := -1) -> void:
 	if id == "split":
 		_split_for = sel.stack
 		_split_count = int(sel.stack.count) / 2
 		_update_popup()
 		return
-	var task := _world.rules.item_action(_character, id, sel)
+	var task := _world.rules.item_action(_character, id, sel, amount)
 	_selected = {}
 	_popup.hide()
 	if not task.is_empty():

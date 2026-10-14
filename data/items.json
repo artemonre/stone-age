@@ -28,8 +28,8 @@
 	"smoked_fish": { "name": "Smoked fish", "icon": "fish_smoked", "size": "medium", "stack": 4, "eat": { "food": 25 }, "decay_days": 10 },
 	"spear": { "name": "Spear", "icon": "spear", "size": "medium", "tool": "spear" },
 	"gig": { "name": "Pronged spear", "icon": "gig", "size": "medium", "tool": "spear", "catch_bonus": 0.2, "wear_scale": 1.25 },
-	"sharp_stone": { "name": "Sharp stone", "icon": "sharp_stone", "size": "small", "stack": 4, "blade": true },
-	"aluminium_shard": { "name": "Aluminium shard", "icon": "shard", "size": "small", "stack": 4, "blade": true },
+	"sharp_stone": { "name": "Sharp stone", "icon": "sharp_stone", "size": "tiny", "stack": 4, "blade": true },
+	"aluminium_shard": { "name": "Aluminium shard", "icon": "shard", "size": "tiny", "stack": 4, "blade": true },
 	"stone_axe": { "name": "Stone axe", "icon": "axe", "size": "medium", "tool": "axe", "handle": true },
 
 	"clothes": { "name": "Clothes", "icon": "clothes", "size": "medium", "stack": 6, "wets": true, "tears_to": 4, "ties_to": "bundle_bag" },

@@ -59,14 +59,25 @@ var _menu_args := []
 @onready var _event_text: Label = %EventText
 @onready var _model: Button = %Model
 @onready var _pause: Button = %Pause
+@onready var _settings: PanelContainer = %SettingsPanel
 
 
 func _ready() -> void:
 	_apply_scale(maxf(MIN_DP, DisplayServer.screen_get_dpi() / 160.0))
-	%Wait.pressed.connect(wait_pressed.emit)
-	%CharacterButton.pressed.connect(func() -> void: open_window(_window.last_tab(), _character.cell))
-	_model.pressed.connect(_on_model_pressed)
-	_pause.pressed.connect(_on_pause_pressed)
+	%Wait.pressed.connect(func() -> void:
+		close_settings()
+		wait_pressed.emit())
+	# The bottom bar: each button opens its tab of the character window.
+	%CharacterButton.pressed.connect(func() -> void: open_window("body", _character.cell))
+	%InventoryButton.pressed.connect(func() -> void: open_window("inventory", _character.cell))
+	%MakeButton.pressed.connect(func() -> void: open_window("make", _character.cell))
+	%Settings.pressed.connect(_toggle_settings)
+	_model.pressed.connect(func() -> void:
+		_on_model_pressed()
+		close_settings())
+	_pause.pressed.connect(func() -> void:
+		_on_pause_pressed()
+		close_settings())
 	%EventOk.pressed.connect(_on_event_ok_pressed)
 	_update_controls()
 	var timer := Timer.new()
@@ -252,9 +263,30 @@ func is_action_menu_open() -> bool:
 	return _menu.visible
 
 
-## True while the action menu, the character window or an event covers part of the screen.
+## True while the action menu, the character window, settings or an event covers part of the screen.
 func is_menu_open() -> bool:
-	return _menu.visible or _event.visible or (_window != null and _window.visible)
+	return _menu.visible or _event.visible or _settings.visible or (_window != null and _window.visible)
+
+
+## Settings drop down under their button at the top right; the game waits while they are open.
+func _toggle_settings() -> void:
+	if _settings.visible:
+		close_settings()
+		return
+	hide_actions()
+	_update_controls()
+	_settings.show()
+	_settings.reset_size()
+	var button: Button = %Settings
+	var rect := button.get_global_rect()
+	_settings.position = Vector2(rect.end.x - _settings.size.x, rect.end.y + px(4)).round()
+	GameClock.hold("settings")
+
+
+func close_settings() -> void:
+	if _settings.visible:
+		_settings.hide()
+		GameClock.release("settings")
 
 
 ## Shows an event (a predator attack, a storm, a death) and holds the clock until it is
@@ -306,11 +338,15 @@ func _apply_scale(dp: float) -> void:
 	_menu_list.add_theme_constant_override("v_separation", px(8))
 	_needs.add_theme_constant_override("h_separation", px(12))
 	_menu.theme = theme
-	for overlay: PanelContainer in [_menu, _event]:
+	_settings.theme = theme
+	for overlay: PanelContainer in [_menu, _event, _settings]:
 		overlay.add_theme_stylebox_override("panel", panel_style())
-	for button: Button in [%CharacterButton, %Wait, %EventOk, _model, _pause]:
+	for button: Button in [%CharacterButton, %InventoryButton, %MakeButton, %Wait, %EventOk, %Settings, _model, _pause]:
 		_style_button(button)
-	%CharacterButton.icon = icon("bag", 20.0, 2.0)
+	%CharacterButton.icon = icon("shirt", 20.0, 2.0)
+	%InventoryButton.icon = icon("bag", 20.0, 2.0)
+	%MakeButton.icon = icon("axe", 20.0, 2.0)
+	_model.custom_minimum_size.x = px(160)
 
 
 func _style_button(button: Button) -> void:
@@ -410,7 +446,7 @@ func _update_debug() -> void:
 
 func _update_controls() -> void:
 	var real_time := GameClock.model == GameClock.Model.REAL_TIME
-	_model.text = "Real-time" if real_time else "Action-time"
+	_model.text = "Time: real-time" if real_time else "Time: action-time"
 	_pause.visible = real_time
 	_pause.text = "Resume" if GameClock.paused else "Pause"
 

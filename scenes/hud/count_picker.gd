@@ -16,7 +16,7 @@ var _minus: Button
 var _plus: Button
 
 
-func setup(hud: Hud, title: String, most: int, start := -1, gain := {}) -> void:
+func setup(hud: Hud, title: String, most: int, start := -1, gain := {}, confirm := "Do it") -> void:
 	_most = maxi(1, most)
 	_count = _most if start < 1 else mini(start, _most)
 	_gain = gain
@@ -52,7 +52,7 @@ func setup(hud: Hud, title: String, most: int, start := -1, gain := {}) -> void:
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", hud.px(8))
 	add_child(buttons)
-	var go := _button(hud, "Do it")
+	var go := _button(hud, confirm)
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	go.pressed.connect(func() -> void: chosen.emit(_count))
 	buttons.add_child(go)

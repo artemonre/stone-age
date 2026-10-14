@@ -22,10 +22,20 @@ mouse_filter = 2
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Clock" type="Label" parent="Margin/Layout/Info"]
+[node name="TopRow" type="HBoxContainer" parent="Margin/Layout/Info"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Clock" type="Label" parent="Margin/Layout/Info/TopRow"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 text = "Day 1  ·  08:00"
+
+[node name="Settings" type="Button" parent="Margin/Layout/Info/TopRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Settings"
 
 [node name="Conditions" type="HBoxContainer" parent="Margin/Layout/Info"]
 unique_name_in_owner = true
@@ -94,23 +104,17 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Character"
 
-[node name="Wait" type="Button" parent="Margin/Layout/Bottom"]
+[node name="InventoryButton" type="Button" parent="Margin/Layout/Bottom"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Wait 1 h"
+text = "Inventory"
 
-[node name="Model" type="Button" parent="Margin/Layout/Bottom"]
+[node name="MakeButton" type="Button" parent="Margin/Layout/Bottom"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Action-time"
-
-[node name="Pause" type="Button" parent="Margin/Layout/Bottom"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Pause"
+text = "Make"
 
 [node name="ActionMenu" type="PanelContainer" parent="."]
 unique_name_in_owner = true
@@ -129,3 +133,27 @@ horizontal_alignment = 1
 [node name="MenuList" type="GridContainer" parent="ActionMenu/Box"]
 unique_name_in_owner = true
 layout_mode = 2
+
+[node name="SettingsPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="Box" type="VBoxContainer" parent="SettingsPanel"]
+layout_mode = 2
+
+[node name="Wait" type="Button" parent="SettingsPanel/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Wait 1 h"
+
+[node name="Model" type="Button" parent="SettingsPanel/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Action-time"
+
+[node name="Pause" type="Button" parent="SettingsPanel/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Pause"

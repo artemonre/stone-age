@@ -421,6 +421,8 @@ func can_continue(ch: Character, task: Dictionary) -> String:
 			"drink_item":
 				if ch.body.needs.water >= 99.0:
 					return "you're not thirsty"
+		if id in ["eat", "drink_item"]:
+			return ""
 		var sel := _carried_sel(ch, task.stack)
 		for option: Dictionary in item_actions(ch, sel):
 			if option.id == id and not option.enabled:
@@ -549,9 +551,24 @@ func _fits(ch: Character, gives: Dictionary) -> int:
 ## The item task's stack, or another of the same kind once it is used up.
 func _restock(ch: Character, task: Dictionary) -> bool:
 	var s: Dictionary = task.stack
+	var same := func(x: Dictionary) -> bool: return x.id == s.id and (not has_water(s) or has_water(x))
+	if task.id in ["eat", "drink_item"]:
+		if int(s.count) > 0 and same.call(s) and (ch.owns(s) or _storage_with(ch, s) != null):
+			return true
+		var carried := ch.inventory.find(same)
+		if not carried.is_empty():
+			task.stack = carried.stack
+			return true
+		for c in [ch.cell] + world.neighbors(ch.cell):
+			var storage := world.storage_at(c)
+			if storage and world.is_near(ch.cell, c):
+				for x in storage.stacks:
+					if same.call(x):
+						task.stack = x
+						return true
+		return false
 	if ch.owns(s) and int(s.count) > 0:
 		return true
-	var same := func(x: Dictionary) -> bool: return x.id == s.id and (not has_water(s) or has_water(x))
 	var entry := ch.inventory.find(same)
 	if entry.is_empty():
 		for storage in _storages_at_hand(ch, ch.cell):
@@ -945,6 +962,12 @@ func item_actions(ch: Character, sel: Dictionary) -> Array:
 			if int(s.count) >= 2 and sel.row != "dragged":
 				var room := ch.inventory.split_slot(sel.row, sel.index) >= 0
 				result.append(_option("split", "Split", def.icon, room, "no free slot"))
+			if sel.row == "hands" and Data.item(s.id).get("size", "medium") in ["tiny", "small"]:
+				result.append(_option("put_away", "Put away", "bag", can_put_away(ch, s), "no room in pockets or bag"))
+			elif sel.row in ["pockets", "bag"]:
+				var hands: Array = ch.inventory.slots.hands
+				var free: bool = hands[0] == null or (ch.inventory.usable_hands() == 2 and hands[1] == null)
+				result.append(_option("hold", "Hold", "hand", free, "hands are full"))
 			if sel.row == "dragged":
 				result.append(_option("release", "Let go", "hand"))
 			else:
@@ -986,8 +1009,11 @@ func split(ch: Character, sel: Dictionary, n: int) -> bool:
 
 
 ## Does an item action. Returns a task to run if it takes time, else {} (done at once).
-func item_action(ch: Character, id: String, sel: Dictionary) -> Dictionary:
-	# Using something kept in storage: take one into the hands first, then use it from there.
+func item_action(ch: Character, id: String, sel: Dictionary, amount := -1) -> Dictionary:
+	# Eating and drinking straight from storage at hand, whatever the hands hold.
+	if sel.where == "storage" and id in ["eat", "drink_item"]:
+		return make_item_task(id, sel.stack, ch.cell)
+	# Using something else kept in storage: take one into the hands first, then use it from there.
 	if sel.where == "storage" and id != "take":
 		var stack := _take_from_storage(ch, sel, 1)
 		if stack.is_empty():
@@ -1001,7 +1027,14 @@ func item_action(ch: Character, id: String, sel: Dictionary) -> Dictionary:
 			var s := ch.inventory.remove_at(sel.row, sel.index)
 			_give(ch, Data.stack(Data.item(s.id).unties_to, 1, {wet = s.data.wet} if s.data.has("wet") else {}))
 		"drop":
-			world.drop(ch.cell, ch.inventory.remove_at(sel.row, sel.index))
+			world.drop(ch.cell, _part_of(ch, sel, amount))
+		"put_away":
+			var s := ch.inventory.remove_at(sel.row, sel.index)
+			var left := ch.inventory.stash(s)
+			if left.count > 0:
+				_give(ch, left)
+		"hold":
+			world.drop_all(ch.cell, ch.inventory.bring_to_hand(sel.row, sel.index))
 		"phone_off":
 			sel.stack.data.on = false
 			ch.inventory.changed.emit()
@@ -1020,14 +1053,33 @@ func item_action(ch: Character, id: String, sel: Dictionary) -> Dictionary:
 		"take_off":
 			world.drop_all(ch.cell, ch.inventory.take_off(sel.slot))
 		"put_in":
-			var s := ch.inventory.remove_at(sel.row, sel.index)
+			var s := _part_of(ch, sel, amount)
 			var left := world.storage_at(sel.cell).add(s)
 			if left.count > 0:
 				_give(ch, left)
 				world.message.emit("It's full.")
 		"take":
-			_take_from_storage(ch, sel, int(sel.stack.count))
+			_take_from_storage(ch, sel, amount if amount > 0 else int(sel.stack.count))
 	return {}
+
+
+## Takes `amount` of a carried stack out of the inventory (all of it when amount is -1).
+func _part_of(ch: Character, sel: Dictionary, amount: int) -> Dictionary:
+	var s: Dictionary = sel.stack
+	if amount <= 0 or amount >= int(s.count):
+		return ch.inventory.remove_at(sel.row, sel.index)
+	s.count -= amount
+	ch.inventory.normalize()
+	ch.inventory.changed.emit()
+	return Data.stack(s.id, amount, s.data)
+
+
+## Whether a carried stack in the hands would fit into pockets or the bag.
+func can_put_away(ch: Character, stack: Dictionary) -> bool:
+	var trial := Inventory.new()
+	trial.slots = ch.inventory.slots.duplicate(true)
+	trial.worn = ch.inventory.worn.duplicate(true)
+	return trial.stash(stack.duplicate(true)).count <= 0
 
 
 # --- Helpers ----------------------------------------------------------------
@@ -1166,28 +1218,72 @@ func _drink(ch: Character, water: String, amount: float) -> void:
 
 
 func _eat(ch: Character, stack: Dictionary) -> void:
-	if not ch.owns(stack):
+	var storage := _storage_with(ch, stack)
+	if not ch.owns(stack) and storage == null:
 		return
 	var def := Data.item(stack.id)
 	ch.body.eat(float(def.eat.food))
 	if def.get("raw", false):
 		_risk(ch, float(def.get("raw_risk", RAW_FOOD_RISK)), "stomach", "Raw food... your stomach doesn't like it.")
-	ch.use_one(stack)
+	_use_one(ch, stack, storage)
 
 
 func _drink_item(ch: Character, stack: Dictionary) -> void:
-	if not ch.owns(stack):
+	var storage := _storage_with(ch, stack)
+	if not ch.owns(stack) and storage == null:
 		return
 	var def := Data.item(stack.id)
 	if def.has("drink"):
 		ch.body.restore({water = def.drink.get("water", 0.0)})
 		ch.body.eat(float(def.drink.get("food", 0.0)))
-		ch.use_one(stack)
+		_use_one(ch, stack, storage)
 		if def.has("becomes"):
-			_give(ch, Data.stack(def.becomes))
+			# The empty can goes back where the full one was.
+			var empty := Data.stack(def.becomes)
+			if storage:
+				world.drop(ch.cell, storage.add(empty))
+			else:
+				_give(ch, empty)
 		return
 	_drink(ch, stack.data.water, float(def.capacity))
-	_empty_one(ch, stack)
+	if storage and not ch.owns(stack):
+		_empty_one_kept(storage, stack)
+	else:
+		_empty_one(ch, stack)
+
+
+## The storage within reach (this hex or one next to it) that holds this very stack, or null.
+func _storage_with(ch: Character, stack: Dictionary) -> Storage:
+	for c in [ch.cell] + world.neighbors(ch.cell):
+		if not world.is_near(ch.cell, c):
+			continue
+		var obj := world.object_at(c)
+		var pile := world.pile_at(c)
+		for storage: Storage in [obj.storage if obj else null, pile.storage if pile else null]:
+			if storage and storage.stacks.any(func(s: Dictionary) -> bool: return is_same(s, stack)):
+				return storage
+	return null
+
+
+## Uses up one of a stack, carried or kept in storage.
+func _use_one(ch: Character, stack: Dictionary, storage: Storage) -> void:
+	if ch.owns(stack) or storage == null:
+		ch.use_one(stack)
+		return
+	stack.count -= 1
+	storage.prune()
+
+
+## A container kept in storage is drunk from: it stays there, empty.
+func _empty_one_kept(storage: Storage, stack: Dictionary) -> void:
+	if int(stack.count) > 1:
+		stack.count -= 1
+		var empty := Data.stack(stack.id, 1, stack.data)
+		empty.data.erase("water")
+		storage.add(empty)
+	else:
+		stack.data.erase("water")
+	storage.changed.emit()
 
 
 ## What can go on the fire with water to boil: metal always; a plastic bottle or a coconut

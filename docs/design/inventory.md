@@ -129,3 +129,14 @@ One row per kind of slot:
 ## Splitting stacks
 
 Tap a stack of two or more → **Split**: "Split <item>", the first part, a − count + counter, the second part, then Split / Cancel. The second part goes beside the first: an empty slot in the same row (an armful of two becomes one item in each hand), or a free cell in the storage (any amount on the ground). Disabled when there is no room.
+
+## Taking, putting and moving things
+
+- **Take**, **Put inside** and **Drop** on a stack of more than one ask how many first: a counter (− count +, All) starting at all, then OK.
+- **Put away** moves a tiny or small thing from the hands into pockets or the bag; **Hold** takes a thing from a pocket or the bag into a free hand.
+- **Eating and drinking from storage at hand** (the crate, a pile, the lean-to) happens right there, whatever the hands hold: the bottle stays in the crate, empty; an empty can goes back where the full one was.
+- Sharp stones and aluminium shards are tiny: a few fit in a pocket.
+
+## Screen buttons
+
+The bottom bar has **Character**, **Inventory** and **Make**, each opening its tab of the character window. **Settings** (top right) holds Wait 1 h and the time model (and Pause in real-time); the game waits while they are open.
