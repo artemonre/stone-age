@@ -965,9 +965,7 @@ func item_actions(ch: Character, sel: Dictionary) -> Array:
 			if sel.row == "hands" and Data.item(s.id).get("size", "medium") in ["tiny", "small"]:
 				result.append(_option("put_away", "Put away", "bag", can_put_away(ch, s), "no room in pockets or bag"))
 			elif sel.row in ["pockets", "bag"]:
-				var hands: Array = ch.inventory.slots.hands
-				var free: bool = hands[0] == null or (ch.inventory.usable_hands() == 2 and hands[1] == null)
-				result.append(_option("hold", "Hold", "hand", free, "hands are full"))
+				result.append(_option("hold", "Hold", "hand", ch.inventory.usable_hands() > 0, "no free hand"))
 			if sel.row == "dragged":
 				result.append(_option("release", "Let go", "hand"))
 			else:
@@ -1034,7 +1032,7 @@ func item_action(ch: Character, id: String, sel: Dictionary, amount := -1) -> Di
 			if left.count > 0:
 				_give(ch, left)
 		"hold":
-			world.drop_all(ch.cell, ch.inventory.bring_to_hand(sel.row, sel.index))
+			world.drop_all(ch.cell, ch.inventory.hold(sel.row, sel.index))
 		"phone_off":
 			sel.stack.data.on = false
 			ch.inventory.changed.emit()
@@ -1061,6 +1059,65 @@ func item_action(ch: Character, id: String, sel: Dictionary, amount := -1) -> Di
 		"take":
 			_take_from_storage(ch, sel, amount if amount > 0 else int(sel.stack.count))
 	return {}
+
+
+## Drag and drop in the inventory window: `from` is a selection (carried or in storage), `to`
+## a carried slot {row, index} or a storage {storage, cell}. Returns false if it can't go there.
+func drag_item(ch: Character, from: Dictionary, to: Dictionary) -> bool:
+	var s: Dictionary = from.stack
+	if to.has("storage"):
+		if from.where != "carried" or not world.is_near(ch.cell, to.cell):
+			return false
+		var item := ch.inventory.remove_at(from.row, from.index)
+		var left: Dictionary = to.storage.add(item)
+		if left.count > 0:
+			if not ch.inventory.put_at(left, from.row, from.index):
+				_give(ch, left)
+			world.message.emit("It's full.")
+		ch.inventory.normalize()
+		ch.inventory.changed.emit()
+		return true
+	if from.where == "carried":
+		var moved: bool = ch.inventory.move(from.row, from.index, to.row, to.index)
+		ch.inventory.normalize()
+		return moved
+	# From storage into a slot: as much as that slot takes; what lay there goes into the storage.
+	if not world.is_near(ch.cell, from.cell):
+		world.message.emit("Too far away.")
+		return false
+	var storage: Storage = from.get("storage", world.storage_at(from.cell))
+	var amount := int(s.count)
+	if to.row == "pockets" and Data.item(s.id).get("size") == "small":
+		amount = 1
+	amount = mini(amount, Data.max_stack(s.id))
+	var item := storage.take_at(from.index, amount)
+	var target = ch.inventory.slots[to.row][to.index]
+	if target is String:
+		target = ch.inventory.slots.hands[0]
+	if target is Dictionary and Data.stackable(target, item):
+		var room := Data.max_stack(item.id) - int(target.count)
+		var n := mini(room, int(item.count))
+		var grown := Data.stack(target.id, int(target.count) + n, target.data)
+		var where := ch.inventory.find(func(x: Dictionary) -> bool: return is_same(x, target))
+		ch.inventory.remove_at(where.row, where.index)
+		if ch.inventory.put_at(grown, where.row, where.index):
+			item.count -= n
+		else:
+			ch.inventory.put_at(target, where.row, where.index)
+	elif target is Dictionary:
+		var where := ch.inventory.find(func(x: Dictionary) -> bool: return is_same(x, target))
+		ch.inventory.remove_at(where.row, where.index)
+		if ch.inventory.put_at(item, to.row, where.index if to.row == "hands" else to.index):
+			world.drop(ch.cell, storage.add(target))
+			item = {}
+		else:
+			ch.inventory.put_at(target, where.row, where.index)
+	elif ch.inventory.put_at(item, to.row, to.index):
+		item = {}
+	if not item.is_empty() and int(item.count) > 0:
+		world.drop(ch.cell, storage.add(item))
+	ch.inventory.changed.emit()
+	return true
 
 
 ## Takes `amount` of a carried stack out of the inventory (all of it when amount is -1).

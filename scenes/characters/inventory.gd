@@ -245,6 +245,91 @@ func split(row: String, index: int, n: int) -> bool:
 	return true
 
 
+## Whether a stack could lie in this slot by itself (whatever is there now): an armful or a
+## large thing needs both hands, a pocket holds tiny things or one small thing, the bag what
+## it was made for.
+func fits_slot(s: Dictionary, row: String, index: int) -> bool:
+	var size := _size(s.id)
+	match row:
+		"hands":
+			if size == "drag" or index >= usable_hands():
+				return false
+			return usable_hands() == 2 if _needs_both_hands(s) else true
+		"pockets":
+			return size == "tiny" or (size == "small" and int(s.count) == 1)
+		"bag":
+			return not _bag_for(size).is_empty() and int(s.count) <= Data.max_stack(s.id)
+		"dragged":
+			return size == "drag"
+	return false
+
+
+## Moves a stack to another slot: onto the same kind of thing (as much as fits), into an empty
+## slot, or swapping places with what is there. False (and nothing changes) if it can't go there.
+func move(from_row: String, from_index: int, to_row: String, to_index: int) -> bool:
+	if to_row == "hands" and slots.hands[to_index] is String:
+		to_index = 0
+	if from_row == "hands" and slots.hands[from_index] is String:
+		from_index = 0
+	if from_row == to_row and from_index == to_index:
+		return false
+	var a = slots[from_row][from_index]
+	if not (a is Dictionary):
+		return false
+	var backup := {}
+	for row: String in slots:
+		backup[row] = (slots[row] as Array).duplicate()
+	remove_at(from_row, from_index)
+	var b = slots[to_row][to_index]
+	if b is Dictionary:
+		remove_at(to_row, to_index)
+	var ok := false
+	if b is Dictionary and Data.stackable(a, b):
+		var total := int(a.count) + int(b.count)
+		var merged := Data.stack(b.id, mini(total, Data.max_stack(b.id)), b.data)
+		Data.merge_age(merged, a)
+		var rest := total - int(merged.count)
+		ok = put_at(merged, to_row, to_index) and (rest == 0 or put_at(Data.stack(a.id, rest, a.data), from_row, from_index))
+	else:
+		ok = put_at(a, to_row, to_index) and (not (b is Dictionary) or put_at(b, from_row, from_index))
+	if not ok:
+		slots = backup
+		return false
+	changed.emit()
+	return true
+
+
+## Puts a stack into an empty slot if it fits there (an armful takes both hands).
+func put_at(s: Dictionary, row: String, index: int) -> bool:
+	if not fits_slot(s, row, index):
+		return false
+	var list: Array = slots[row]
+	if row == "hands" and _needs_both_hands(s):
+		if list[0] != null or list[1] != null:
+			return false
+		list[0] = s
+		list[1] = BOTH_HANDS
+		return true
+	if list[index] != null:
+		return false
+	list[index] = s
+	return true
+
+
+## Takes a thing from a pocket or the bag into a hand: a free one, or swapping with what a
+## hand holds if that fits where this came from. Otherwise the hand is put away or emptied
+## (returned to be dropped).
+func hold(row: String, index: int) -> Array:
+	var hands: Array = slots.hands
+	for i in usable_hands():
+		if hands[i] == null:
+			return bring_to_hand(row, index)
+	for i in usable_hands():
+		if move(row, index, "hands", i):
+			return []
+	return bring_to_hand(row, index)
+
+
 ## Sets how many hands are blocked; returns stacks that no longer fit (to drop).
 func set_blocked_hands(n: int) -> Array:
 	blocked_hands = n

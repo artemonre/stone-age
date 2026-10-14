@@ -306,17 +306,18 @@ func _build_inventory() -> void:
 		_content.add_child(line)
 		for i in list.size():
 			var s = list[i]
+			var target := {row = row, index = i}
 			if row == "hands" and i >= inv.usable_hands():
 				var blocked := _slot_button(null, {})
 				blocked.disabled = true
 				blocked.text = "broken"
 				line.add_child(blocked)
 			elif s is String:
-				var both := _slot_button(list[0], {})
+				var both := _slot_button(list[0], {}, true, target)
 				both.disabled = true
 				line.add_child(both)
 			else:
-				line.add_child(_slot_button(s, {where = "carried", row = row, index = i, stack = s, cell = _cell}))
+				line.add_child(_slot_button(s, {where = "carried", row = row, index = i, stack = s, cell = _cell}, true, target))
 
 	var places: Array[Vector2i] = [_cell]
 	if _character.cell != _cell:
@@ -336,8 +337,11 @@ func _build_storage(place: Vector2i, storage: Storage, is_object: bool) -> void:
 		# The ground has no limits: just what lies there.
 		_content.add_child(_title(name if not storage.is_empty() else name + "  (nothing)"))
 		var grid := _cell_grid()
+		var into := {storage = storage, cell = place}
 		for i in storage.stacks.size():
-			grid.add_child(_slot_button(storage.stacks[i], _storage_sel(storage, i, place)))
+			grid.add_child(_slot_button(storage.stacks[i], _storage_sel(storage, i, place), true, into))
+		# An empty cell to drop things onto the ground.
+		grid.add_child(_slot_button(null, {}, true, into))
 		return
 	_content.add_child(_title(name))
 	var big := int(storage.limits.get("big", 0))
@@ -353,14 +357,15 @@ func _storage_cells(label: String, storage: Storage, place: Vector2i, kind: Stri
 	_content.add_child(_label(label, 12))
 	var grid := _cell_grid()
 	var filled := 0
+	var into := {storage = storage, cell = place}
 	for i in storage.stacks.size():
 		var s := storage.stacks[i]
 		if Storage.size_class(s.id) == kind:
-			grid.add_child(_slot_button(s, _storage_sel(storage, i, place)))
+			grid.add_child(_slot_button(s, _storage_sel(storage, i, place), true, into))
 			filled += 1
 	var free := 1 if capacity < 0 else capacity - filled
 	for k in free:
-		grid.add_child(_slot_button(null, {}))
+		grid.add_child(_slot_button(null, {}, true, into))
 
 
 func _storage_sel(storage: Storage, index: int, place: Vector2i) -> Dictionary:
@@ -709,10 +714,41 @@ func _selection_valid() -> bool:
 	return false
 
 
+# --- Drag and drop -----------------------------------------------------------------
+
+## A quick swipe scrolls the window; pressing a moment first picks the item up.
+const DRAG_HOLD_MS := 250
+var _press_ms := 0
+
+
+func _make_draggable(button: Button, sel: Dictionary, target: Dictionary) -> void:
+	button.button_down.connect(func() -> void: _press_ms = Time.get_ticks_msec())
+	button.set_drag_forwarding(
+		func(_at: Vector2) -> Variant:
+			if sel.is_empty() or Time.get_ticks_msec() - _press_ms < DRAG_HOLD_MS:
+				return null
+			var preview := TextureRect.new()
+			preview.texture = _hud.icon(Data.item(sel.stack.id).icon, 28.0, 0.0)
+			preview.modulate = Color(1, 1, 1, 0.85)
+			button.set_drag_preview(preview)
+			return {drag = sel},
+		func(_at: Vector2, data: Variant) -> bool:
+			return not target.is_empty() and data is Dictionary and data.has("drag"),
+		func(_at: Vector2, data: Variant) -> void:
+			if not _world.rules.drag_item(_character, data.drag, target):
+				_hud.show_message("It doesn't fit there.")
+			_selected = {}
+			_rebuild())
+
+
 # --- Building blocks ---------------------------------------------------------------
 
-func _slot_button(s: Variant, sel: Dictionary, show_count := true) -> Button:
+## A cell for an item. `sel` makes it selectable (and draggable after a short hold);
+## `target` makes it a place to drop things: a carried slot {row, index} or {storage, cell}.
+func _slot_button(s: Variant, sel: Dictionary, show_count := true, target := {}) -> Button:
 	var button := Button.new()
+	if not target.is_empty() or (not sel.is_empty() and s is Dictionary):
+		_make_draggable(button, sel if s is Dictionary else {}, target)
 	var side := _hud.px(56)
 	button.custom_minimum_size = Vector2(side, side)
 	button.add_theme_font_size_override("font_size", _hud.px(12))
