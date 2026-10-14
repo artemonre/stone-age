@@ -135,7 +135,7 @@ Tap a stack of two or more → **Split**: "Split <item>", the first part, a − 
 - **Take**, **Put inside** and **Drop** on a stack of more than one ask how many first: a counter (− count +, All) starting at all, then OK.
 - **Put away** moves a tiny or small thing from the hands into pockets or the bag; **Hold** takes a thing from a pocket or the bag into a free hand.
 - **Eating and drinking from storage at hand** (the crate, a pile, the lean-to) happens right there, whatever the hands hold: the bottle stays in the crate, empty; an empty can goes back where the full one was.
-- Sharp stones and aluminium shards are tiny: a few fit in a pocket.
+- Sharp stones and aluminium shards are small: one fits in a pocket.
 
 ## Screen buttons
 
