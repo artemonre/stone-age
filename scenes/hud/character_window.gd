@@ -152,6 +152,7 @@ func close() -> void:
 
 func _process(delta: float) -> void:
 	_pick_up_held()
+	_glide(delta)
 	if visible:
 		_place()
 	_paused.visible = GameClock.model == GameClock.Model.REAL_TIME
@@ -772,8 +773,19 @@ func _selection_valid() -> bool:
 ## Swiping scrolls the window anywhere, also over item cells and buttons: a press that moves
 ## more than SCROLL_SLOP before DRAG_HOLD_MS turns into a scroll, and its release isn't a tap.
 const SCROLL_SLOP := 10.0
+## A fling keeps scrolling after the finger lifts, slowing down by this much per second
+## (exponential), and stops below FLING_STOP pixels per second.
+const FLING_FRICTION := 3.5
+const FLING_STOP := 20.0
+## A finger resting this long before lifting doesn't fling.
+const FLING_REST_MS := 90
 var _swipe_from := Vector2.ZERO
 var _swipe_last := Vector2.ZERO
+## Scrolling speed (pixels per second) while flinging, the time of the last finger move, and
+## the part of a pixel not scrolled yet.
+var _fling := 0.0
+var _move_ms := 0
+var _fling_rest := 0.0
 var _swipe_down := false
 var _swiping := false
 var _swipe_ms := 0
@@ -795,11 +807,16 @@ func _input(event: InputEvent) -> void:
 		_swipe_ms = Time.get_ticks_msec()
 		_swiping = false
 		_drag_chance = false
-	elif press:
+		_fling = 0.0 # a touch stops a fling
+		_move_ms = 0
+	elif press and _swipe_down:
 		# The release goes on to the buttons (so they let go). A finger that moved isn't a
-		# tap, however fast it moved: the pressed button forgets its press first.
+		# tap, however fast it moved: the pressed button forgets its press first. (A touch
+		# release comes twice, as touch and as mouse: only the first counts.)
 		if _swiping or event.position.distance_to(_swipe_from) >= _hud.px(SCROLL_SLOP):
 			_cancel_press()
+		if not _swiping or Time.get_ticks_msec() - _move_ms > FLING_REST_MS:
+			_fling = 0.0
 		_swipe_down = false
 		_swiping = false
 		_hold_button = null
@@ -813,9 +830,30 @@ func _input(event: InputEvent) -> void:
 			_swiping = true
 			_hold_button = null
 			_cancel_press()
-		_scroll.scroll_vertical -= int(event.position.y - _swipe_last.y)
+		var step: float = event.position.y - _swipe_last.y
+		_scroll.scroll_vertical -= int(step)
+		# The finger's speed, smoothed over the last few moves, becomes the fling's speed.
+		var now := Time.get_ticks_msec()
+		var dt := maxf(0.001, (now - _move_ms) / 1000.0) if _move_ms > 0 else 0.016
+		if step != 0.0:
+			_fling = lerpf(_fling, -step / dt, 0.5)
+		_move_ms = now
 		_swipe_last = event.position
 		get_viewport().set_input_as_handled()
+
+
+## After a fling, the list glides on and slows down; it stops at either end.
+func _glide(delta: float) -> void:
+	if absf(_fling) < FLING_STOP or _swipe_down:
+		return
+	_fling_rest += _fling * delta
+	var whole := int(_fling_rest)
+	_fling_rest -= whole
+	var before := _scroll.scroll_vertical
+	_scroll.scroll_vertical += whole
+	if whole != 0 and _scroll.scroll_vertical == before:
+		_fling = 0.0
+	_fling *= exp(-FLING_FRICTION * delta)
 
 
 ## A swipe started on a button: every button held down stops being pressed, so lifting the
