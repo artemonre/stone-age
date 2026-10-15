@@ -144,7 +144,16 @@ func show_hex(cell: Vector2i) -> void:
 	_update_debug()
 
 
-## Messages that come together (two discoveries at once) stack, up to MESSAGE_LINES.
+## Where the character window goes: between the health bar and the message line (it covers
+## the need bars for now).
+func window_area() -> Rect2:
+	var top := _health_row.get_global_rect().end.y + px(6)
+	var bottom := _message.get_global_rect().position.y - px(6)
+	return Rect2(0, top, get_viewport().get_visible_rect().size.x, maxf(px(200), bottom - top))
+
+
+## Messages that come together (two discoveries at once) stack, up to MESSAGE_LINES. The last
+## message stays on screen until the next one.
 func show_message(text: String) -> void:
 	if _message_left > MESSAGE_SECONDS - MESSAGE_STACK_SECONDS and not _message.text.is_empty():
 		var lines := Array(_message.text.split("\n"))
@@ -312,12 +321,8 @@ func _on_event_ok_pressed() -> void:
 
 func _process(delta: float) -> void:
 	_update_clock()
-	if _message_left > 0.0:
-		_message_left -= delta
-		if _message_left <= 0.0:
-			_message.text = ""
-			_message_link = ""
-			_message.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The last message stays on screen; the timer only decides which messages stack.
+	_message_left = maxf(0.0, _message_left - delta)
 
 
 func _apply_scale(dp: float) -> void:

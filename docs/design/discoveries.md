@@ -2,7 +2,7 @@
 
 Status: **built** (M3), being play-tested. Numbers are first guesses.
 
-Built on top of the plan: rope also comes from twisting 2 coconut husks; coconut shell halves hold a little water; a plastic bottle (20% risk) or a shell (10%) can boil water on the embers once that is worked out, and stone boiling works in any container; the rain catcher is built on a hex (2 branches + 4 palm leaves or the sheet) and fills in rain; only food spoils in the hands and in storage; materials rot only lying wet on the ground, away from a fire, a shelter and the character. Every craft is in the Make tab (single-item ones too); item pop-ups keep them as shortcuts. Raw-food risk depends on the food: shellfish 50%, crab 35%, small fish 25%, fish 20%.
+Built on top of the plan: rope also comes from twisting 2 coconut husks; coconut shell halves hold a little water; a plastic bottle (20% risk) or a shell (10%) can boil water on the embers once that is worked out (after boiling in a metal can 3 times, holding a bottle or shell with spring or rain water), and stone boiling works in any container; the rain catcher is built on a hex (2 branches + 4 palm leaves or the sheet) and fills in rain; only food spoils in the hands and in storage; materials rot only lying wet on the ground, away from a fire, a shelter and the character. Every craft is in the Make tab (single-item ones too); item pop-ups keep them as shortcuts. Raw-food risk depends on the food: shellfish 50%, crab 35%, small fish 25%, fish 20%.
 
 The goal is a **minimum**: enough to survive on the island for a long time, not a long crafting chain. *Cast Away* is the yardstick: Chuck lived four years on coconuts, crabs, fish, rainwater, a friction fire, a cave, a few sharp edges and rope.
 

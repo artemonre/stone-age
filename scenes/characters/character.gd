@@ -287,6 +287,7 @@ func _finish() -> void:
 		_check_knowledge()
 	else:
 		_world.rules.finish(self, task)
+		stats_changed.emit()
 	if _queue.is_empty():
 		task_changed.emit("")
 

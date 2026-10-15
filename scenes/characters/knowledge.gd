@@ -98,6 +98,12 @@ func _holds(condition: String, ch: Character, world: World) -> bool:
 			return int(ch.practice.get(parts[1], 0)) >= int(parts[2])
 		"caught":
 			return int(ch.practice.get(parts[1] + "_hits", 0)) >= int(parts[2])
+		"done":
+			return int(ch.practice.get(parts[1], 0)) >= int(parts[2])
+		"hold_untreated":
+			# Holding this container with water that isn't safe yet (spring) or rainwater.
+			return not ch.inventory.find(func(s: Dictionary) -> bool:
+				return s.id == parts[1] and s.data.get("water", "") in ["stream", "rain"]).is_empty()
 		"raining":
 			return Weather.raining
 		"in_water":

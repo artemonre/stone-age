@@ -51,13 +51,10 @@ func setup(hud: Hud, character: Character, world: World) -> void:
 	_hud = hud
 	_character = character
 	_world = world
-	# The lower two thirds of the screen: the bars and the top of the world stay visible.
+	# Between the health bar and the message line (see Hud.window_area); placed each frame.
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	anchor_top = 1.0 / 3.0
 	offset_left = hud.px(8)
 	offset_right = -hud.px(8)
-	offset_top = 0
-	offset_bottom = -hud.px(8)
 	add_theme_stylebox_override("panel", hud.panel_style())
 
 	var root := VBoxContainer.new()
@@ -121,9 +118,16 @@ func last_tab() -> String:
 func open(tab: String, cell: Vector2i) -> void:
 	_cell = cell
 	_selected = {}
+	_place()
 	show()
 	GameClock.hold("window")
 	_show_tab(tab)
+
+
+func _place() -> void:
+	var area := _hud.window_area()
+	offset_top = area.position.y
+	offset_bottom = area.end.y - get_viewport().get_visible_rect().size.y
 
 
 ## Opens the codex at an entry (tapping a message about something new).
@@ -140,6 +144,8 @@ func close() -> void:
 
 
 func _process(delta: float) -> void:
+	if visible:
+		_place()
 	_paused.visible = GameClock.model == GameClock.Model.REAL_TIME
 	_since_rebuild += delta
 	if visible and _dirty and _since_rebuild >= REBUILD_EVERY:
@@ -560,6 +566,7 @@ func _update_popup() -> void:
 
 func _build_actions(box: VBoxContainer) -> void:
 	box.add_child(_title(Data.stack_name(_selected.stack)))
+	box.add_child(_label(Data.size_text(_selected.stack.id), 12))
 	var options := _world.rules.item_actions(_character, _selected)
 	var grid := GridContainer.new()
 	grid.columns = mini(3, maxi(1, options.size()))
@@ -714,6 +721,47 @@ func _selection_valid() -> bool:
 	return false
 
 
+# --- Scrolling --------------------------------------------------------------------
+
+## Swiping scrolls the window anywhere, also over item cells and buttons: a press that moves
+## more than SCROLL_SLOP before DRAG_HOLD_MS turns into a scroll, and its release isn't a tap.
+const SCROLL_SLOP := 10.0
+var _swipe_from := Vector2.ZERO
+var _swipe_down := false
+var _swiping := false
+var _swipe_ms := 0
+## A held press gets one chance to start dragging an item; if nothing is dragged, it scrolls.
+var _drag_chance := false
+
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_swipe_down = _scroll.get_global_rect().has_point(event.position)
+			_swipe_from = event.position
+			_swipe_ms = Time.get_ticks_msec()
+			_swiping = false
+			_drag_chance = false
+		else:
+			_swipe_down = false
+			if _swiping:
+				_swiping = false
+				# The finger was scrolling: the button under it shouldn't fire.
+				get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion and _swipe_down and not get_viewport().gui_is_dragging():
+		if not _swiping:
+			if event.position.distance_to(_swipe_from) < _hud.px(SCROLL_SLOP):
+				return
+			if Time.get_ticks_msec() - _swipe_ms >= DRAG_HOLD_MS and not _drag_chance:
+				_drag_chance = true
+				return
+			_swiping = true
+		_scroll.scroll_vertical -= int(event.relative.y)
+		get_viewport().set_input_as_handled()
+
+
 # --- Drag and drop -----------------------------------------------------------------
 
 ## A quick swipe scrolls the window; pressing a moment first picks the item up.
@@ -727,9 +775,21 @@ func _make_draggable(button: Button, sel: Dictionary, target: Dictionary) -> voi
 		func(_at: Vector2) -> Variant:
 			if sel.is_empty() or Time.get_ticks_msec() - _press_ms < DRAG_HOLD_MS:
 				return null
-			var preview := TextureRect.new()
-			preview.texture = _hud.icon(Data.item(sel.stack.id).icon, 28.0, 0.0)
-			preview.modulate = Color(1, 1, 1, 0.85)
+			# The dragged item floats in a frame above the finger, so it stays visible.
+			var side := _hud.px(56)
+			var frame := PanelContainer.new()
+			var style := _hud.panel_style()
+			style.set_border_width_all(_hud.px(2))
+			style.border_color = Color(1.0, 0.9, 0.6)
+			frame.add_theme_stylebox_override("panel", style)
+			frame.custom_minimum_size = Vector2(side, side)
+			frame.position = Vector2(-side / 2.0, -side - _hud.px(40))
+			var picture := TextureRect.new()
+			picture.texture = _hud.icon(Data.item(sel.stack.id).icon, 28.0, 0.0)
+			picture.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			frame.add_child(picture)
+			var preview := Control.new()
+			preview.add_child(frame)
 			button.set_drag_preview(preview)
 			return {drag = sel},
 		func(_at: Vector2, data: Variant) -> bool:

@@ -134,10 +134,13 @@ Tap a stack of two or more → **Split**: "Split <item>", the first part, a − 
 
 - **Take**, **Put inside** and **Drop** on a stack of more than one ask how many first: a counter (− count +, All) starting at all, then OK.
 - **Put away** moves a tiny or small thing from the hands into pockets or the bag; **Hold** takes a thing from a pocket or the bag into a hand: a free one, or swapping with what a hand holds if that fits where the other came from (otherwise the hand's thing is put away, or on the ground).
-- **Drag and drop**: press an item a moment, then drag it (a quick swipe scrolls the window). Onto a hand, pocket or bag slot it moves there: onto the same kind of thing as much as fits, into an empty slot, or swapping places if both fit. From storage, a slot takes what it can hold (one small thing in a pocket, an armful in the hands). Onto a storage or the ground it is put there. "It doesn't fit there." otherwise.
+- **Drag and drop**: press an item a moment, then drag it; it floats in a frame above the finger. A quick swipe scrolls the window anywhere, over cells and buttons too. Onto a hand, pocket or bag slot it moves there: onto the same kind of thing as much as fits, into an empty slot, or swapping places if both fit. From storage, a slot takes what it can hold (one small thing in a pocket, an armful in the hands). Onto a storage or the ground it is put there. "It doesn't fit there." otherwise.
 - **Eating and drinking from storage at hand** (the crate, a pile, the lean-to) happens right there, whatever the hands hold: the bottle stays in the crate, empty; an empty can goes back where the full one was.
 - Sharp stones and aluminium shards are small: one fits in a pocket.
 
 ## Screen buttons
 
-The bottom bar has **Character**, **Inventory** and **Make**, each opening its tab of the character window. **Settings** (top right) holds Wait 1 h and the time model (and Pause in real-time); the game waits while they are open.
+The bottom bar has **Character**, **Inventory** and **Make**, each opening its tab of the character window. The character window sits between the health bar and the message line (covering the need bars for now). Messages show just above the bottom bar; the last ones stay until new ones come. **Settings** (top right) holds Wait 1 h and the time model (and Pause in real-time); the game waits while they are open.
+
+- Bags (bundle and basket) take tiny, small and medium things, but nothing long or bulky: branches, firewood, palm leaves, spears and the axe stay out. An item's pop-up says its size and where it fits.
+- Work planned on a hex further away counts only what is carried and what lies at that hex: a pile under the character's feet stays behind.

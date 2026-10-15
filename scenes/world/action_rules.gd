@@ -1149,7 +1149,10 @@ func _option(id: String, label: String, icon: String, enabled := true, reason :=
 ## character's own hex and on the hex the action is done to. Not the other hexes around.
 func _storages_at_hand(ch: Character, cell: Vector2i) -> Array[Storage]:
 	var result: Array[Storage] = []
-	var cells: Array[Vector2i] = [ch.cell, cell]
+	# Planning work on a hex further away: the pile underfoot stays here, so it doesn't count.
+	var cells: Array[Vector2i] = [cell]
+	if world.is_near(ch.cell, cell):
+		cells.append(ch.cell)
 	for c in cells:
 		var obj := world.object_at(c)
 		var pile := world.pile_at(c)
@@ -1378,9 +1381,12 @@ func _boil(ch: Character) -> void:
 		else:
 			s.data.water = "boiled"
 			boiled += 1
+			if Data.item(s.id).get("metal", false):
+				ch.practice["boiling"] = int(ch.practice.get("boiling", 0)) + 1
 			if risk > 0.0:
 				ch.knowledge.advance("fire_containers", Knowledge.State.MADE)
 	ch.inventory.changed.emit()
+	ch.knowledge.check(ch, world)
 	if not lost.is_empty():
 		world.message.emit("The %s gave way in the heat. The water is lost." % lost[0])
 	elif salty:

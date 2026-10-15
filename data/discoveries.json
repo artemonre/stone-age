@@ -152,7 +152,7 @@
 			]
 		],
 		"idea": "Something to carry things in, with the hands free.",
-		"how": "Knot a piece of clothing into a bundle and sling it over the shoulder. It holds a few small things.",
+		"how": "Knot a piece of clothing into a bundle and sling it over the shoulder. It holds a few things: small and medium ones like fish or a bottle, but nothing long like branches or a spear.",
 		"reality": "A cloth tied into a bundle, like the Japanese furoshiki or the hobo's bindle, has carried belongings for centuries.",
 		"make": {
 			"action": "tie_bag",
@@ -318,12 +318,12 @@
 		"start": "unknown",
 		"opens_when": [
 			[
-				"hold:water_bottle",
-				"near_fire"
+				"done:boiling:3",
+				"hold_untreated:water_bottle"
 			],
 			[
-				"hold:coconut_shell",
-				"near_fire"
+				"done:boiling:3",
+				"hold_untreated:coconut_shell"
 			]
 		],
 		"idea": "Making water safe without a metal pot.",

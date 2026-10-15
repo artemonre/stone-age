@@ -11,6 +11,13 @@ const WATER_NAMES := {
 }
 
 const WET_NAMES := ["dry", "damp", "soaked"]
+const SIZE_TEXTS := {
+	"tiny": "Tiny · several fit in a pocket",
+	"small": "Small · one fits in a pocket",
+	"medium": "Medium · one in a hand, several in both; not in pockets",
+	"large": "Large · takes both hands",
+	"drag": "Very large · dragged along",
+}
 ## A tool below this sharpness is dull, a handle below this firmness is loose (docs/design/discoveries.md).
 const DULL_BELOW := 50.0
 const LOOSE_BELOW := 50.0
@@ -104,6 +111,16 @@ func merge_age(into: Dictionary, other: Dictionary) -> void:
 	var age := maxf(float(into.data.get("_age", 0.0)), float(other.data.get("_age", 0.0)))
 	if age > 0.0:
 		into.data._age = age
+
+
+## How big a thing is and where it fits, for the player: "Small · one fits in a pocket".
+func size_text(id: String) -> String:
+	var def := item(id)
+	var size: String = def.get("size", "medium")
+	var text: String = SIZE_TEXTS.get(size, size)
+	if def.get("bulky", false):
+		text += " · too long for a bag"
+	return text
 
 
 ## Food: things that can be eaten. Only food spoils in the hands and in storage.

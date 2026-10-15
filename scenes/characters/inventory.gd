@@ -119,12 +119,12 @@ func add(item: Dictionary) -> Dictionary:
 			slots.hands[1] = BOTH_HANDS
 			left.count -= 1
 	elif size == "tiny":
-		left = _fill(left, ["pockets", "hands"] + _bag_for(size))
+		left = _fill(left, ["pockets", "hands"] + _bag_for(size, left.id))
 	else:
 		left = _to_hands(left)
 		if size == "small":
 			left = _one_per_slot(left, "pockets")
-		left = _fill(left, _bag_for(size))
+		left = _fill(left, _bag_for(size, left.id))
 	changed.emit()
 	return left
 
@@ -136,11 +136,11 @@ func stash(item: Dictionary) -> Dictionary:
 		return item
 	var left := item.duplicate(true)
 	if size == "tiny":
-		left = _fill(left, ["pockets"] + _bag_for(size))
+		left = _fill(left, ["pockets"] + _bag_for(size, left.id))
 	else:
 		if size == "small":
 			left = _one_per_slot(left, "pockets")
-		left = _fill(left, _bag_for(size))
+		left = _fill(left, _bag_for(size, left.id))
 	changed.emit()
 	return left
 
@@ -258,7 +258,7 @@ func fits_slot(s: Dictionary, row: String, index: int) -> bool:
 		"pockets":
 			return size == "tiny" or (size == "small" and int(s.count) == 1)
 		"bag":
-			return not _bag_for(size).is_empty() and int(s.count) <= Data.max_stack(s.id)
+			return not _bag_for(size, s.id).is_empty() and int(s.count) <= Data.max_stack(s.id)
 		"dragged":
 			return size == "drag"
 	return false
@@ -498,10 +498,12 @@ func _clear_hand(i: int) -> Array:
 	return [left] if left.count > 0 else []
 
 
-## The bag row, if the bag worn takes things of this size (a bundle: only tiny and small).
-func _bag_for(size: String) -> Array:
+## The bag row, if the bag worn takes things of this size (long, bulky things never fit).
+func _bag_for(size: String, id := "") -> Array:
 	var bag = worn.get("shoulder")
 	if bag == null or size not in Data.item(bag.id).get("bag_holds", []):
+		return []
+	if not id.is_empty() and Data.item(id).get("bulky", false):
 		return []
 	return ["bag"]
 

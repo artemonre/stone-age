@@ -56,10 +56,6 @@ columns = 2
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Message" type="Label" parent="Margin/Layout/Info"]
-unique_name_in_owner = true
-layout_mode = 2
-autowrap_mode = 3
 
 [node name="Debug" type="Label" parent="Margin/Layout/Info"]
 unique_name_in_owner = true
@@ -93,6 +89,11 @@ autowrap_mode = 3
 unique_name_in_owner = true
 layout_mode = 2
 text = "OK"
+
+[node name="Message" type="Label" parent="Margin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
 
 [node name="Bottom" type="HBoxContainer" parent="Margin/Layout"]
 layout_mode = 2
