@@ -777,6 +777,8 @@ const SCROLL_SLOP := 10.0
 ## (exponential), and stops below FLING_STOP pixels per second.
 const FLING_FRICTION := 3.5
 const FLING_STOP := 20.0
+## Tabs whose lists glide on after a fling (the others scroll only while the finger moves).
+const FLING_TABS := ["make", "codex"]
 ## A finger resting this long before lifting doesn't fling.
 const FLING_REST_MS := 90
 var _swipe_from := Vector2.ZERO
@@ -817,7 +819,7 @@ func _input(event: InputEvent) -> void:
 		# tap, however fast it moved: the pressed button forgets its press first.
 		if _swiping or event.position.distance_to(_swipe_from) >= _hud.px(SCROLL_SLOP):
 			_cancel_press()
-		if not _swiping or Time.get_ticks_msec() - _move_ms > FLING_REST_MS:
+		if not _swiping or Time.get_ticks_msec() - _move_ms > FLING_REST_MS or _tab not in FLING_TABS:
 			_fling = 0.0
 		_swipe_down = false
 		_swiping = false
