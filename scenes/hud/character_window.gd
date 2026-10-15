@@ -796,8 +796,11 @@ var _drag_chance := false
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	# Touch arrives both as touch events and as mouse events made from them: handle both, and
-	# scroll by the finger's position (not its step), so a doubled event moves nothing.
+	# On a phone Godot also turns every touch into a mouse event (Emulate Mouse From Touch),
+	# for UI that only knows the mouse. Swipes read the real touch events and skip those
+	# copies; on a desktop the real mouse is read.
+	if event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
 	var press: bool = (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT) 		or (event is InputEventScreenTouch and event.index == 0)
 	var motion: bool = (event is InputEventMouseMotion and _swipe_down) 		or (event is InputEventScreenDrag and event.index == 0)
 	if press and event.pressed:
@@ -811,8 +814,7 @@ func _input(event: InputEvent) -> void:
 		_move_ms = 0
 	elif press and _swipe_down:
 		# The release goes on to the buttons (so they let go). A finger that moved isn't a
-		# tap, however fast it moved: the pressed button forgets its press first. (A touch
-		# release comes twice, as touch and as mouse: only the first counts.)
+		# tap, however fast it moved: the pressed button forgets its press first.
 		if _swiping or event.position.distance_to(_swipe_from) >= _hud.px(SCROLL_SLOP):
 			_cancel_press()
 		if not _swiping or Time.get_ticks_msec() - _move_ms > FLING_REST_MS:
