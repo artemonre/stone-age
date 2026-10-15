@@ -63,7 +63,9 @@ var _menu_args := []
 
 
 func _ready() -> void:
-	_apply_scale(maxf(MIN_DP, DisplayServer.screen_get_dpi() / 160.0))
+	# STONEAGE_DP lets a desktop run use a phone's scale when testing.
+	var forced := OS.get_environment("STONEAGE_DP")
+	_apply_scale(float(forced) if not forced.is_empty() else maxf(MIN_DP, DisplayServer.screen_get_dpi() / 160.0))
 	%Wait.pressed.connect(func() -> void:
 		close_settings()
 		wait_pressed.emit())
@@ -487,6 +489,12 @@ func _update_debug() -> void:
 	_debug.text = "hex %d,%d   ·   %d FPS   ·   v%s" % [
 		_hex.x, _hex.y, Engine.get_frames_per_second(),
 		ProjectSettings.get_setting("application/config/version")]
+	# Errors show here in red, so they can be read on a phone without a computer.
+	var errors := Errors.last()
+	if not errors.is_empty():
+		_debug.text += "\n" + "\n".join(errors)
+		_debug.add_theme_color_override("font_color", Palette.BAD.lightened(0.4))
+	_debug.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
 func _update_controls() -> void:
