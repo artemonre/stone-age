@@ -149,6 +149,7 @@ func close() -> void:
 
 
 func _process(delta: float) -> void:
+	_pick_up_held()
 	if visible:
 		_place()
 	_paused.visible = GameClock.model == GameClock.Model.REAL_TIME
@@ -770,10 +771,13 @@ func _input(event: InputEvent) -> void:
 		_swiping = false
 		_drag_chance = false
 	elif press:
-		# The release goes on to the buttons (so they let go); one a swipe started on was
-		# already told to forget its press (_cancel_press), so it doesn't click.
+		# The release goes on to the buttons (so they let go). A finger that moved isn't a
+		# tap, however fast it moved: the pressed button forgets its press first.
+		if _swiping or event.position.distance_to(_swipe_from) >= _hud.px(SCROLL_SLOP):
+			_cancel_press()
 		_swipe_down = false
 		_swiping = false
+		_hold_button = null
 	elif motion and _swipe_down and not get_viewport().gui_is_dragging():
 		if not _swiping:
 			if event.position.distance_to(_swipe_from) < _hud.px(SCROLL_SLOP):
@@ -782,22 +786,23 @@ func _input(event: InputEvent) -> void:
 				_drag_chance = true
 				return
 			_swiping = true
+			_hold_button = null
 			_cancel_press()
 		_scroll.scroll_vertical -= int(event.position.y - _swipe_last.y)
 		_swipe_last = event.position
 		get_viewport().set_input_as_handled()
 
 
-## A swipe started on a button: it stops being pressed, so lifting the finger won't click it.
+## A swipe started on a button: every button held down stops being pressed, so lifting the
+## finger won't click it.
 func _cancel_press() -> void:
-	var control := get_viewport().gui_get_hovered_control()
-	while control and not (control is BaseButton):
-		control = control.get_parent() as Control
-	if control:
-		var button := control as BaseButton
-		var was := button.disabled
-		button.disabled = true
-		button.disabled = was
+	for node in find_children("*", "BaseButton", true, false):
+		var button := node as BaseButton
+		var mode := button.get_draw_mode()
+		if mode == BaseButton.DRAW_PRESSED or mode == BaseButton.DRAW_HOVER_PRESSED:
+			var was := button.disabled
+			button.disabled = true
+			button.disabled = was
 
 
 # --- Drag and drop -----------------------------------------------------------------
@@ -805,6 +810,9 @@ func _cancel_press() -> void:
 ## A quick swipe scrolls the window; pressing a moment first picks the item up.
 const DRAG_HOLD_MS := 250
 var _press_ms := 0
+## The item cell being held down, and what it holds (picked up after DRAG_HOLD_MS).
+var _hold_button: Button
+var _hold_sel := {}
 ## Every cell something can be dropped onto: [{button, target}], for lighting them up.
 var _drop_targets := []
 
@@ -812,27 +820,17 @@ var _drop_targets := []
 func _make_draggable(button: Button, sel: Dictionary, target: Dictionary) -> void:
 	if not target.is_empty():
 		_drop_targets.append({button = button, target = target})
-	button.button_down.connect(func() -> void: _press_ms = Time.get_ticks_msec())
+	button.button_down.connect(func() -> void:
+		_press_ms = Time.get_ticks_msec()
+		# Held long enough without moving, this item is picked up (see _process).
+		_hold_button = button if not sel.is_empty() else null
+		_hold_sel = sel)
 	button.set_drag_forwarding(
 		func(_at: Vector2) -> Variant:
 			if sel.is_empty() or Time.get_ticks_msec() - _press_ms < DRAG_HOLD_MS:
 				return null
-			# The dragged item floats in a frame above the finger, so it stays visible.
-			var side := _hud.px(56)
-			var frame := PanelContainer.new()
-			var style := _hud.panel_style()
-			style.set_border_width_all(_hud.px(2))
-			style.border_color = Palette.TITLE
-			frame.add_theme_stylebox_override("panel", style)
-			frame.custom_minimum_size = Vector2(side, side)
-			frame.position = Vector2(-side / 2.0, -side - _hud.px(40))
-			var picture := TextureRect.new()
-			picture.texture = _hud.icon(Data.item(sel.stack.id).icon, 28.0, 0.0)
-			picture.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-			frame.add_child(picture)
-			var preview := Control.new()
-			preview.add_child(frame)
-			button.set_drag_preview(preview)
+			_hold_button = null
+			button.set_drag_preview(_drag_preview(sel))
 			_show_fits(sel)
 			return {drag = sel},
 		func(_at: Vector2, data: Variant) -> bool:
@@ -842,6 +840,39 @@ func _make_draggable(button: Button, sel: Dictionary, target: Dictionary) -> voi
 				_hud.show_message("It doesn't fit there.")
 			_selected = {}
 			_rebuild())
+
+
+## A long press picks the item up right away, without waiting for the finger to move.
+func _pick_up_held() -> void:
+	if _hold_button == null or not is_instance_valid(_hold_button) or not _swipe_down or _swiping:
+		return
+	if Time.get_ticks_msec() - _press_ms < DRAG_HOLD_MS or get_viewport().gui_is_dragging():
+		return
+	var button := _hold_button
+	_hold_button = null
+	_cancel_press()
+	Input.vibrate_handheld(30)
+	_show_fits(_hold_sel)
+	button.force_drag({drag = _hold_sel}, _drag_preview(_hold_sel))
+
+
+## The dragged item floats in a frame above the finger, so it stays visible.
+func _drag_preview(sel: Dictionary) -> Control:
+	var side := _hud.px(56)
+	var frame := PanelContainer.new()
+	var style := _hud.panel_style()
+	style.set_border_width_all(_hud.px(2))
+	style.border_color = Palette.TITLE
+	frame.add_theme_stylebox_override("panel", style)
+	frame.custom_minimum_size = Vector2(side, side)
+	frame.position = Vector2(-side / 2.0, -side - _hud.px(40))
+	var picture := TextureRect.new()
+	picture.texture = _hud.icon(Data.item(sel.stack.id).icon, 28.0, 0.0)
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	frame.add_child(picture)
+	var preview := Control.new()
+	preview.add_child(frame)
+	return preview
 
 
 ## While dragging: the cells it fits into glow, the others fade.
