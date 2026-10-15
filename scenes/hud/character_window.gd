@@ -748,6 +748,7 @@ func _selection_valid() -> bool:
 ## more than SCROLL_SLOP before DRAG_HOLD_MS turns into a scroll, and its release isn't a tap.
 const SCROLL_SLOP := 10.0
 var _swipe_from := Vector2.ZERO
+var _swipe_last := Vector2.ZERO
 var _swipe_down := false
 var _swiping := false
 var _swipe_ms := 0
@@ -758,20 +759,23 @@ var _drag_chance := false
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		if event.pressed:
-			_swipe_down = _scroll.get_global_rect().has_point(event.position)
-			_swipe_from = event.position
-			_swipe_ms = Time.get_ticks_msec()
-			_swiping = false
-			_drag_chance = false
-		else:
-			_swipe_down = false
-			if _swiping:
-				_swiping = false
-				# The finger was scrolling: the button under it shouldn't fire.
-				get_viewport().set_input_as_handled()
-	elif event is InputEventMouseMotion and _swipe_down and not get_viewport().gui_is_dragging():
+	# Touch arrives both as touch events and as mouse events made from them: handle both, and
+	# scroll by the finger's position (not its step), so a doubled event moves nothing.
+	var press: bool = (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT) 		or (event is InputEventScreenTouch and event.index == 0)
+	var motion: bool = (event is InputEventMouseMotion and _swipe_down) 		or (event is InputEventScreenDrag and event.index == 0)
+	if press and event.pressed:
+		_swipe_down = _scroll.get_global_rect().has_point(event.position)
+		_swipe_from = event.position
+		_swipe_last = event.position
+		_swipe_ms = Time.get_ticks_msec()
+		_swiping = false
+		_drag_chance = false
+	elif press:
+		# The release goes on to the buttons (so they let go); one a swipe started on was
+		# already told to forget its press (_cancel_press), so it doesn't click.
+		_swipe_down = false
+		_swiping = false
+	elif motion and _swipe_down and not get_viewport().gui_is_dragging():
 		if not _swiping:
 			if event.position.distance_to(_swipe_from) < _hud.px(SCROLL_SLOP):
 				return
@@ -779,8 +783,22 @@ func _input(event: InputEvent) -> void:
 				_drag_chance = true
 				return
 			_swiping = true
-		_scroll.scroll_vertical -= int(event.relative.y)
+			_cancel_press()
+		_scroll.scroll_vertical -= int(event.position.y - _swipe_last.y)
+		_swipe_last = event.position
 		get_viewport().set_input_as_handled()
+
+
+## A swipe started on a button: it stops being pressed, so lifting the finger won't click it.
+func _cancel_press() -> void:
+	var control := get_viewport().gui_get_hovered_control()
+	while control and not (control is BaseButton):
+		control = control.get_parent() as Control
+	if control:
+		var button := control as BaseButton
+		var was := button.disabled
+		button.disabled = true
+		button.disabled = was
 
 
 # --- Drag and drop -----------------------------------------------------------------
