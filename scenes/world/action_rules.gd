@@ -1061,6 +1061,26 @@ func item_action(ch: Character, id: String, sel: Dictionary, amount := -1) -> Di
 	return {}
 
 
+## Whether a dragged thing could go there (for lighting up cells while dragging).
+func can_drop(ch: Character, from: Dictionary, to: Dictionary) -> bool:
+	var s: Dictionary = from.stack
+	if to.has("storage"):
+		return from.where == "carried" and world.is_near(ch.cell, to.cell)
+	if from.where == "storage":
+		if not world.is_near(ch.cell, from.cell):
+			return false
+		# From storage a pocket takes one small thing, the hands an armful.
+		var size: String = Data.item(s.id).get("size", "medium")
+		var probe := Data.stack(s.id, 1 if to.row == "pockets" and size == "small" else mini(int(s.count), Data.max_stack(s.id)), s.data)
+		return ch.inventory.fits_slot(probe, to.row, to.index)
+	# Between carried slots: try the move (merge, place or swap) on a copy of the inventory.
+	var trial := Inventory.new()
+	trial.slots = ch.inventory.slots.duplicate(true)
+	trial.worn = ch.inventory.worn.duplicate(true)
+	trial.blocked_hands = ch.inventory.blocked_hands
+	return trial.move(from.row, from.index, to.row, to.index)
+
+
 ## Drag and drop in the inventory window: `from` is a selection (carried or in storage), `to`
 ## a carried slot {row, index} or a storage {storage, cell}. Returns false if it can't go there.
 func drag_item(ch: Character, from: Dictionary, to: Dictionary) -> bool:

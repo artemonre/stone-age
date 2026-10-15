@@ -144,3 +144,23 @@ The bottom bar has **Character**, **Inventory** and **Make**, each opening its t
 
 - Bags (bundle and basket) take tiny, small and medium things, but nothing long or bulky: branches, firewood, palm leaves, spears and the axe stay out. An item's pop-up says its size and where it fits.
 - Work planned on a hex further away counts only what is carried and what lies at that hex: a pile under the character's feet stays behind.
+
+## Cells show what fits
+
+Inventories in games are usually same-size slots (Minecraft, Don't Starve), weight or capacity (Project Zomboid), or shaped grids (Resident Evil 4, Tarkov: intuitive to look at, fiddly to pack, hard on a phone). We use a light version of the grid with only two shapes and no rotating or packing:
+
+| Size | Cell |
+|---|---|
+| Tiny | a normal cell, a stack (also in a pocket) |
+| Small | a normal cell, one in a pocket (a stack in bags and storage) |
+| Medium | a normal cell; never in a pocket |
+| Large | a **wide** cell (two cells' room); in the hands it spans both |
+| Very large | the Dragged slot (wide) |
+
+- **Pocket cells are drawn smaller**: a small cell takes only small and tiny things. Hands, bags and storage have normal cells; storage "big" cells are wide.
+- **An armful** (two or more small or medium things in both hands) shows as one wide cell across both hands.
+- **While dragging**, cells the thing could go to glow green and the rest fade.
+
+## Look
+
+Panels and buttons look like the pages of an old book: paper, brown edges, ink text (scenes/hud/palette.gd). Text drawn straight over the map (the clock, messages) stays light with a dark outline.

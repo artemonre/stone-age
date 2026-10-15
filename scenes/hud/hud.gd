@@ -133,10 +133,50 @@ func icon(name: String, size_dp := ICON_DP, padding_dp := ICON_PADDING_DP) -> Te
 
 func panel_style() -> StyleBoxFlat:
 	var panel := StyleBoxFlat.new()
-	panel.bg_color = Color(0.11, 0.13, 0.17, 0.96)
-	panel.set_corner_radius_all(px(12))
+	panel.bg_color = Palette.PAPER
+	panel.border_color = Palette.BORDER
+	panel.set_border_width_all(px(2))
+	panel.set_corner_radius_all(px(10))
 	panel.set_content_margin_all(px(8))
 	return panel
+
+
+## The look of panels and everything on them: paper, ink, paper buttons.
+var paper_theme: Theme
+
+
+func _make_themes() -> Theme:
+	var map := Theme.new()
+	map.default_font_size = px(14)
+	map.set_color("font_outline_color", "Label", Color(0.1, 0.06, 0.03))
+	map.set_constant("outline_size", "Label", px(3))
+	_paper_buttons(map)
+	paper_theme = Theme.new()
+	paper_theme.default_font_size = px(14)
+	paper_theme.set_color("font_color", "Label", Palette.INK)
+	paper_theme.set_constant("outline_size", "Label", 0)
+	_paper_buttons(paper_theme)
+	return map
+
+
+## Buttons drawn as a deeper shade of paper with a brown edge; ink text.
+func _paper_buttons(theme: Theme) -> void:
+	var looks := {normal = Palette.PAPER_DEEP, hover = Palette.PAPER_HOVER, pressed = Palette.PAPER_PRESSED,
+		disabled = Palette.PAPER, focus = Palette.PAPER_DEEP}
+	for state: String in looks:
+		var box := StyleBoxFlat.new()
+		box.bg_color = looks[state]
+		box.border_color = Palette.BORDER if state != "disabled" else Color(Palette.BORDER, 0.5)
+		box.set_border_width_all(px(1))
+		box.set_corner_radius_all(px(6))
+		box.set_content_margin_all(px(4))
+		if state == "focus":
+			box.draw_center = false
+		theme.set_stylebox(state, "Button", box)
+	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		theme.set_color(key, "Button", Palette.INK)
+	theme.set_color("font_disabled_color", "Button", Color(Palette.INK_SOFT, 0.7))
+	theme.set_constant("outline_size", "Button", 0)
 
 
 func show_hex(cell: Vector2i) -> void:
@@ -327,10 +367,7 @@ func _process(delta: float) -> void:
 
 func _apply_scale(dp: float) -> void:
 	_dp = dp
-	var theme := Theme.new()
-	theme.default_font_size = px(14)
-	theme.set_color("font_outline_color", "Label", Color(0.1, 0.06, 0.03))
-	theme.set_constant("outline_size", "Label", px(3))
+	var theme := _make_themes()
 	_margin.theme = theme
 	for side in ["left", "right", "bottom"]:
 		_margin.add_theme_constant_override("margin_" + side, px(12))
@@ -342,8 +379,11 @@ func _apply_scale(dp: float) -> void:
 	_menu_list.add_theme_constant_override("h_separation", px(8))
 	_menu_list.add_theme_constant_override("v_separation", px(8))
 	_needs.add_theme_constant_override("h_separation", px(12))
-	_menu.theme = theme
-	_settings.theme = theme
+	_menu.theme = paper_theme
+	_settings.theme = paper_theme
+	_event.theme = paper_theme
+	_menu_title.add_theme_color_override("font_color", Palette.TITLE)
+	_event_title.add_theme_color_override("font_color", Palette.TITLE)
 	for overlay: PanelContainer in [_menu, _event, _settings]:
 		overlay.add_theme_stylebox_override("panel", panel_style())
 	for button: Button in [%CharacterButton, %InventoryButton, %MakeButton, %Wait, %EventOk, %Settings, _model, _pause]:

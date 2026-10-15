@@ -24,7 +24,7 @@ func setup(hud: Hud, title: String, most: int, start := -1, gain := {}, confirm 
 	var heading := Label.new()
 	heading.text = title
 	heading.add_theme_font_size_override("font_size", hud.px(15))
-	heading.add_theme_color_override("font_color", Color(1.0, 0.9, 0.6))
+	heading.add_theme_color_override("font_color", Palette.TITLE)
 	add_child(heading)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER

@@ -13,6 +13,10 @@ const WEAR_RIGHT := ["wrist", "legs", "feet"]
 const WEAR_NAMES := {head = "Head", body = "Body", layer = "Over body", legs = "Legs", feet = "Feet", wrist = "Wrist", shoulder = "Shoulder"}
 const ROW_NAMES := {hands = "Hands", pockets = "Pockets", bag = "Bag", dragged = "Dragged"}
 const REBUILD_EVERY := 0.25
+## Item cells, in dp: a normal cell, a pocket (smaller) and the gap between cells.
+const CELL_DP := 56
+const POCKET_DP := 42
+const CELL_GAP_DP := 8
 ## Item actions that ask how many first (more than one in the stack).
 const AMOUNT_ACTIONS := ["take", "put_in", "drop"]
 ## Item actions that can be done several times in a row.
@@ -56,6 +60,7 @@ func setup(hud: Hud, character: Character, world: World) -> void:
 	offset_left = hud.px(8)
 	offset_right = -hud.px(8)
 	add_theme_stylebox_override("panel", hud.panel_style())
+	theme = hud.paper_theme
 
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", hud.px(8))
@@ -74,7 +79,7 @@ func setup(hud: Hud, character: Character, world: World) -> void:
 	header.add_child(spacer)
 	# The window covers the clock, so it says here that the game waits.
 	_paused = _label("Paused", 13)
-	_paused.add_theme_color_override("font_color", Color(1.0, 0.9, 0.6))
+	_paused.add_theme_color_override("font_color", Palette.TITLE)
 	_paused.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	header.add_child(_paused)
 	var close_button := _button("Close", "")
@@ -98,9 +103,9 @@ func setup(hud: Hud, character: Character, world: World) -> void:
 	_popup = PanelContainer.new()
 	_popup.top_level = true
 	var style := hud.panel_style()
-	style.bg_color = Color(0.17, 0.2, 0.26, 0.98)
+	style.bg_color = Palette.PAPER_HOVER
 	style.set_border_width_all(hud.px(1))
-	style.border_color = Color(1.0, 0.9, 0.6, 0.6)
+	style.border_color = Palette.TITLE
 	_popup.add_theme_stylebox_override("panel", style)
 	_popup.hide()
 	add_child(_popup)
@@ -170,6 +175,7 @@ func _rebuild() -> void:
 		_content.remove_child(child)
 		child.queue_free()
 	_anchor = null
+	_drop_targets.clear()
 	match _tab:
 		"body":
 			_build_body()
@@ -280,7 +286,7 @@ func _condition_row(c: Dictionary) -> Control:
 		title = "%s   ·   %s   ·   %s" % [def.name, c.location, Body.severity_name(c.severity)]
 	text.add_child(_label(title))
 	var trend := _label(Body.trend_text(c), 12)
-	trend.add_theme_color_override("font_color", Color(0.7, 0.95, 0.7) if float(c.get("rate", 0.0)) < 0.0 else Color(1.0, 0.6, 0.5))
+	trend.add_theme_color_override("font_color", Palette.GOOD if float(c.get("rate", 0.0)) < 0.0 else Palette.BAD)
 	text.add_child(trend)
 	var status := []
 	if c.type in ["wound", "deep_wound"]:
@@ -310,6 +316,7 @@ func _build_inventory() -> void:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", _hud.px(8))
 		_content.add_child(line)
+		var kind: String = {pockets = "pocket", dragged = "wide"}.get(row, "normal")
 		for i in list.size():
 			var s = list[i]
 			var target := {row = row, index = i}
@@ -319,11 +326,10 @@ func _build_inventory() -> void:
 				blocked.text = "broken"
 				line.add_child(blocked)
 			elif s is String:
-				var both := _slot_button(list[0], {}, true, target)
-				both.disabled = true
-				line.add_child(both)
+				continue # the second hand of an armful: drawn as part of the wide cell
 			else:
-				line.add_child(_slot_button(s, {where = "carried", row = row, index = i, stack = s, cell = _cell}, true, target))
+				var both: bool = row == "hands" and list[1] is String
+				line.add_child(_slot_button(s, {where = "carried", row = row, index = i, stack = s, cell = _cell}, true, target, "wide" if both else kind))
 
 	var places: Array[Vector2i] = [_cell]
 	if _character.cell != _cell:
@@ -345,7 +351,9 @@ func _build_storage(place: Vector2i, storage: Storage, is_object: bool) -> void:
 		var grid := _cell_grid()
 		var into := {storage = storage, cell = place}
 		for i in storage.stacks.size():
-			grid.add_child(_slot_button(storage.stacks[i], _storage_sel(storage, i, place), true, into))
+			var s := storage.stacks[i]
+			var wide := Storage.size_class(s.id) == "big"
+			grid.add_child(_slot_button(s, _storage_sel(storage, i, place), true, into, "wide" if wide else "normal"))
 		# An empty cell to drop things onto the ground.
 		grid.add_child(_slot_button(null, {}, true, into))
 		return
@@ -364,14 +372,16 @@ func _storage_cells(label: String, storage: Storage, place: Vector2i, kind: Stri
 	var grid := _cell_grid()
 	var filled := 0
 	var into := {storage = storage, cell = place}
+	# Cells for big things are twice as wide.
+	var look := "wide" if kind == "big" else "normal"
 	for i in storage.stacks.size():
 		var s := storage.stacks[i]
 		if Storage.size_class(s.id) == kind:
-			grid.add_child(_slot_button(s, _storage_sel(storage, i, place), true, into))
+			grid.add_child(_slot_button(s, _storage_sel(storage, i, place), true, into, look))
 			filled += 1
 	var free := 1 if capacity < 0 else capacity - filled
 	for k in free:
-		grid.add_child(_slot_button(null, {}, true, into))
+		grid.add_child(_slot_button(null, {}, true, into, look))
 
 
 func _storage_sel(storage: Storage, index: int, place: Vector2i) -> Dictionary:
@@ -379,13 +389,24 @@ func _storage_sel(storage: Storage, index: int, place: Vector2i) -> Dictionary:
 
 
 ## A grid of cells as wide as the window allows.
-func _cell_grid() -> GridContainer:
-	var grid := GridContainer.new()
-	grid.columns = maxi(3, int((get_viewport().get_visible_rect().size.x - _hud.px(48)) / _hud.px(64)))
-	grid.add_theme_constant_override("h_separation", _hud.px(8))
-	grid.add_theme_constant_override("v_separation", _hud.px(8))
+## Cells flow into rows as wide as the window allows (wide cells take the room of two).
+func _cell_grid() -> HFlowContainer:
+	var grid := HFlowContainer.new()
+	grid.add_theme_constant_override("h_separation", _hud.px(CELL_GAP_DP))
+	grid.add_theme_constant_override("v_separation", _hud.px(CELL_GAP_DP))
 	_content.add_child(grid)
 	return grid
+
+
+## Cell sizes show what fits: pockets are small cells, big things get wide ones.
+func _cell_size(kind: String) -> Vector2:
+	var side := _hud.px(CELL_DP)
+	match kind:
+		"pocket":
+			return Vector2(_hud.px(POCKET_DP), _hud.px(POCKET_DP))
+		"wide":
+			return Vector2(side * 2 + _hud.px(CELL_GAP_DP), side)
+	return Vector2(side, side)
 
 
 # --- Codex tab ----------------------------------------------------------------------
@@ -425,7 +446,7 @@ func _build_codex() -> void:
 		_content.add_child(_label("Nothing yet."))
 	var hint := _label("Observe things around you to learn about the island.", 12)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.modulate = Color(1, 1, 1, 0.7)
+	hint.add_theme_color_override("font_color", Palette.INK_SOFT)
 	_content.add_child(hint)
 
 
@@ -456,7 +477,7 @@ func _codex_entry(e: Dictionary) -> void:
 	if not e.reality.is_empty():
 		var real := _label("In reality: " + e.reality, 12)
 		real.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		real.add_theme_color_override("font_color", Color(0.75, 0.85, 1.0))
+		real.add_theme_color_override("font_color", Palette.NOTE)
 		box.add_child(real)
 
 
@@ -484,7 +505,7 @@ func _build_make() -> void:
 		var ready := true
 		for need: Dictionary in rules.recipe_needs(_character, id):
 			var line := _label(("✓ " if need.ok else "✗ ") + need.label, 12)
-			line.add_theme_color_override("font_color", Color(0.7, 0.95, 0.7) if need.ok else Color(1.0, 0.6, 0.5))
+			line.add_theme_color_override("font_color", Palette.GOOD if need.ok else Palette.BAD)
 			text.add_child(line)
 			ready = ready and need.ok
 		var button := _button("Make", "")
@@ -767,9 +788,13 @@ func _input(event: InputEvent) -> void:
 ## A quick swipe scrolls the window; pressing a moment first picks the item up.
 const DRAG_HOLD_MS := 250
 var _press_ms := 0
+## Every cell something can be dropped onto: [{button, target}], for lighting them up.
+var _drop_targets := []
 
 
 func _make_draggable(button: Button, sel: Dictionary, target: Dictionary) -> void:
+	if not target.is_empty():
+		_drop_targets.append({button = button, target = target})
 	button.button_down.connect(func() -> void: _press_ms = Time.get_ticks_msec())
 	button.set_drag_forwarding(
 		func(_at: Vector2) -> Variant:
@@ -780,7 +805,7 @@ func _make_draggable(button: Button, sel: Dictionary, target: Dictionary) -> voi
 			var frame := PanelContainer.new()
 			var style := _hud.panel_style()
 			style.set_border_width_all(_hud.px(2))
-			style.border_color = Color(1.0, 0.9, 0.6)
+			style.border_color = Palette.TITLE
 			frame.add_theme_stylebox_override("panel", style)
 			frame.custom_minimum_size = Vector2(side, side)
 			frame.position = Vector2(-side / 2.0, -side - _hud.px(40))
@@ -791,6 +816,7 @@ func _make_draggable(button: Button, sel: Dictionary, target: Dictionary) -> voi
 			var preview := Control.new()
 			preview.add_child(frame)
 			button.set_drag_preview(preview)
+			_show_fits(sel)
 			return {drag = sel},
 		func(_at: Vector2, data: Variant) -> bool:
 			return not target.is_empty() and data is Dictionary and data.has("drag"),
@@ -801,21 +827,44 @@ func _make_draggable(button: Button, sel: Dictionary, target: Dictionary) -> voi
 			_rebuild())
 
 
+## While dragging: the cells it fits into glow, the others fade.
+func _show_fits(sel: Dictionary) -> void:
+	for t: Dictionary in _drop_targets:
+		var button: Button = t.button
+		if not is_instance_valid(button):
+			continue
+		if _world.rules.can_drop(_character, sel, t.target):
+			var glow := StyleBoxFlat.new()
+			glow.bg_color = Palette.FITS
+			glow.border_color = Palette.GOOD
+			glow.set_border_width_all(_hud.px(2))
+			glow.set_corner_radius_all(_hud.px(6))
+			for state in ["normal", "disabled", "hover"]:
+				button.add_theme_stylebox_override(state, glow)
+		else:
+			button.modulate.a = 0.4
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_END and visible:
+		_dirty = true
+
+
 # --- Building blocks ---------------------------------------------------------------
 
 ## A cell for an item. `sel` makes it selectable (and draggable after a short hold);
 ## `target` makes it a place to drop things: a carried slot {row, index} or {storage, cell}.
-func _slot_button(s: Variant, sel: Dictionary, show_count := true, target := {}) -> Button:
+## `kind`: "normal", "pocket" (smaller) or "wide" (a big thing, or both hands).
+func _slot_button(s: Variant, sel: Dictionary, show_count := true, target := {}, kind := "normal") -> Button:
 	var button := Button.new()
 	if not target.is_empty() or (not sel.is_empty() and s is Dictionary):
 		_make_draggable(button, sel if s is Dictionary else {}, target)
-	var side := _hud.px(56)
-	button.custom_minimum_size = Vector2(side, side)
+	button.custom_minimum_size = _cell_size(kind)
 	button.add_theme_font_size_override("font_size", _hud.px(12))
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
 	if s is Dictionary:
-		button.icon = _hud.icon(Data.item(s.id).icon, 28.0, 0.0)
+		button.icon = _hud.icon(Data.item(s.id).icon, 24.0 if kind == "pocket" else 28.0, 0.0)
 		if show_count and int(s.count) > 1:
 			button.text = str(int(s.count))
 			button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
@@ -825,7 +874,7 @@ func _slot_button(s: Variant, sel: Dictionary, show_count := true, target := {})
 			2:
 				button.modulate = Color(0.65, 0.78, 1.0)
 		if not sel.is_empty() and not _selected.is_empty() and is_same(_selected.stack, s):
-			button.modulate = Color(1.0, 0.95, 0.6)
+			button.modulate = Palette.SELECTED
 			if _anchor == null:
 				_anchor = button
 	else:
@@ -861,7 +910,7 @@ func _label(text: String, size_dp := 14) -> Label:
 
 func _title(text: String) -> Label:
 	var label := _label(text, 15)
-	label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.6))
+	label.add_theme_color_override("font_color", Palette.TITLE)
 	return label
 
 
