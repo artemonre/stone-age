@@ -29,7 +29,13 @@ var _world: World
 var _tab := "body"
 ## The hex whose stored items are shown (the crate, a pile).
 var _cell := Vector2i.ZERO
-var _selected := {}
+## The item whose actions are shown. Choosing another item, or none, always starts again from
+## the list of actions: a half-done split or counter is forgotten.
+var _selected := {}:
+	set(value):
+		_selected = value
+		_split_for = null
+		_count_for = {}
 var _dirty := true
 var _since_rebuild := 0.0
 var _content: VBoxContainer
@@ -1032,6 +1038,7 @@ func _button(text: String, icon_name: String) -> Button:
 	button.custom_minimum_size = Vector2(_hud.px(48), _hud.px(44))
 	button.add_theme_font_size_override("font_size", _hud.px(13))
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	if not icon_name.is_empty():
 		button.icon = _hud.icon(icon_name, 20.0, 4.0)
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER

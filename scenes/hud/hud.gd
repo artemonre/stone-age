@@ -385,15 +385,23 @@ func _apply_scale(dp: float) -> void:
 		overlay.add_theme_stylebox_override("panel", panel_style())
 	for button: Button in [%CharacterButton, %InventoryButton, %MakeButton, %Wait, %EventOk, %Settings, _model, _pause]:
 		_style_button(button)
-	%CharacterButton.icon = icon("shirt", 20.0, 2.0)
-	%InventoryButton.icon = icon("bag", 20.0, 2.0)
-	%MakeButton.icon = icon("axe", 20.0, 2.0)
+	# The bottom bar: icon above the text, so three buttons fit side by side on a phone.
+	for pair: Array in [[%CharacterButton, "shirt"], [%InventoryButton, "bag"], [%MakeButton, "axe"]]:
+		var button: Button = pair[0]
+		button.icon = icon(pair[1], 20.0, 2.0)
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		button.custom_minimum_size.x = 0
+	_clock.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_clock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_model.custom_minimum_size.x = px(160)
 
 
 func _style_button(button: Button) -> void:
 	button.custom_minimum_size = Vector2(px(48), px(48))
 	button.add_theme_font_size_override("font_size", px(14))
+	# Text that doesn't fit is shortened with "…" instead of pushing the screen wider.
+	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
 
 ## An icon and a bar, added to a parent; returns {bar, fill} for updating.
