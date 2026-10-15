@@ -159,6 +159,10 @@ func close() -> void:
 
 func _process(delta: float) -> void:
 	_pick_up_held()
+	# The finger left the hovered cell for somewhere nothing can be dropped: back to normal.
+	if _hover_cell and is_instance_valid(_hover_cell) and get_viewport().gui_is_dragging() 			and not _hover_cell.get_global_rect().has_point(_finger):
+		_paint_cell(_hover_cell, false)
+		_hover_cell = null
 	_glide(delta)
 	if visible:
 		_place()
@@ -188,6 +192,8 @@ func _rebuild() -> void:
 	_anchor = null
 	_drop_targets.clear()
 	_codex_entries.clear()
+	_fits.clear()
+	_hover_cell = null
 	match _tab:
 		"body":
 			_build_body()
@@ -813,6 +819,8 @@ const FLING_TABS := ["make", "codex"]
 const FLING_REST_MS := 90
 var _swipe_from := Vector2.ZERO
 var _swipe_last := Vector2.ZERO
+## Where the finger (or the mouse) is now, from the input events.
+var _finger := Vector2.ZERO
 ## Scrolling speed (pixels per second) while flinging, the time of the last finger move, and
 ## the part of a pixel not scrolled yet.
 var _fling := 0.0
@@ -833,6 +841,8 @@ func _input(event: InputEvent) -> void:
 	# copies; on a desktop the real mouse is read.
 	if event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
+	if event is InputEventScreenTouch or event is InputEventScreenDrag or event is InputEventMouse:
+		_finger = event.position
 	var press: bool = (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT) 		or (event is InputEventScreenTouch and event.index == 0)
 	var motion: bool = (event is InputEventMouseMotion and _swipe_down) 		or (event is InputEventScreenDrag and event.index == 0)
 	if press and event.pressed:
@@ -912,6 +922,9 @@ var _hold_button: Button
 var _hold_sel := {}
 ## Every cell something can be dropped onto: [{button, target}], for lighting them up.
 var _drop_targets := []
+## While dragging: whether the dragged thing fits each cell, and the cell under the finger.
+var _fits := {}
+var _hover_cell: Button
 
 
 func _make_draggable(button: Button, sel: Dictionary, target: Dictionary) -> void:
@@ -931,6 +944,7 @@ func _make_draggable(button: Button, sel: Dictionary, target: Dictionary) -> voi
 			_show_fits(sel)
 			return {drag = sel},
 		func(_at: Vector2, data: Variant) -> bool:
+			_hover_drop(button)
 			return not target.is_empty() and data is Dictionary and data.has("drag"),
 		func(_at: Vector2, data: Variant) -> void:
 			if not _world.rules.drag_item(_character, data.drag, target):
@@ -974,20 +988,46 @@ func _drag_preview(sel: Dictionary) -> Control:
 
 ## While dragging: the cells it fits into glow, the others fade.
 func _show_fits(sel: Dictionary) -> void:
+	_fits.clear()
+	_hover_cell = null
 	for t: Dictionary in _drop_targets:
 		var button: Button = t.button
-		if not is_instance_valid(button):
-			continue
-		if _world.rules.can_drop(_character, sel, t.target):
-			var glow := StyleBoxFlat.new()
-			glow.bg_color = Palette.FITS
-			glow.border_color = Palette.GOOD
-			glow.set_border_width_all(_hud.px(2))
-			glow.set_corner_radius_all(_hud.px(6))
-			for state in ["normal", "disabled", "hover"]:
-				button.add_theme_stylebox_override(state, glow)
-		else:
-			button.modulate.a = 0.4
+		if is_instance_valid(button):
+			_fits[button] = _world.rules.can_drop(_character, sel, t.target)
+			_paint_cell(button, false)
+
+
+## The cell under the finger while dragging stands out: a strong edge where it fits, a red one
+## where it doesn't.
+func _hover_drop(button: Button) -> void:
+	if button == _hover_cell or not _fits.has(button):
+		return
+	if _hover_cell and is_instance_valid(_hover_cell):
+		_paint_cell(_hover_cell, false)
+	_hover_cell = button
+	_paint_cell(button, true)
+
+
+func _paint_cell(button: Button, hovered: bool) -> void:
+	var fits: bool = _fits.get(button, false)
+	if not fits and not hovered:
+		button.modulate.a = 0.4
+		for state in ["normal", "disabled", "hover"]:
+			button.remove_theme_stylebox_override(state)
+		return
+	button.modulate.a = 1.0
+	var look := StyleBoxFlat.new()
+	look.set_corner_radius_all(_hud.px(6))
+	if fits:
+		look.bg_color = Palette.FITS.lightened(0.25) if hovered else Palette.FITS
+		look.border_color = Palette.GOOD.darkened(0.2) if hovered else Palette.GOOD
+		look.set_border_width_all(_hud.px(4 if hovered else 2))
+	else:
+		look.bg_color = Palette.PAPER_DEEP
+		look.border_color = Palette.BAD
+		look.set_border_width_all(_hud.px(3))
+	for state in ["normal", "disabled", "hover"]:
+		button.add_theme_stylebox_override(state, look)
 
 
 func _notification(what: int) -> void:
