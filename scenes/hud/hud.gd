@@ -8,8 +8,7 @@ signal action_chosen(id: String, cell: Vector2i, times: int)
 signal menu_closed
 signal task_requested(task: Dictionary)
 
-const MESSAGE_SECONDS := 3.5
-const MESSAGE_STACK_SECONDS := 1.0
+## Lines in the message log at the bottom of the screen.
 const MESSAGE_LINES := 3
 ## Desktop monitors report a low dpi; keep the HUD readable there when testing.
 const MIN_DP := 1.5
@@ -33,9 +32,8 @@ var _world: World
 var _dp := 1.0
 var _hex := Vector2i.ZERO
 var _menu_cell := Vector2i.ZERO
-var _message_left := 0.0
-## The codex entry the message on screen is about; tapping the message opens it.
-var _message_link := ""
+## The message log on screen: [{text, link}], oldest first.
+var _log: Array[Dictionary] = []
 var _icon_cache := {}
 var _bars := {}
 var _window: CharacterWindow
@@ -100,10 +98,7 @@ func setup(character: Character, world: World) -> void:
 	character.body.conditions_changed.connect(_update_condition_icons)
 	character.task_changed.connect(func(text: String) -> void: _task.text = text)
 	character.message.connect(show_message)
-	character.codex_message.connect(func(text: String, id: String) -> void:
-		show_message(text)
-		_message_link = id
-		_message.mouse_filter = Control.MOUSE_FILTER_STOP)
+	character.codex_message.connect(show_message)
 	_message.gui_input.connect(_on_message_input)
 	world.message.connect(show_message)
 	_window = CharacterWindow.new()
@@ -194,26 +189,28 @@ func window_area() -> Rect2:
 	return Rect2(0, top, get_viewport().get_visible_rect().size.x, maxf(px(200), bottom - top))
 
 
-## Messages that come together (two discoveries at once) stack, up to MESSAGE_LINES. The last
-## message stays on screen until the next one.
-func show_message(text: String) -> void:
-	if _message_left > MESSAGE_SECONDS - MESSAGE_STACK_SECONDS and not _message.text.is_empty():
-		var lines := Array(_message.text.split("\n"))
-		lines.append(text)
-		_message.text = "\n".join(lines.slice(-MESSAGE_LINES))
-	else:
-		_message.text = text
-	_message_left = MESSAGE_SECONDS
-	_message_link = ""
-	_message.mouse_filter = Control.MOUSE_FILTER_IGNORE
+## Messages are a log: the last MESSAGE_LINES stay on screen, newest at the bottom; each new
+## one pushes the oldest out. A message about something new in the codex (`link`) opens its
+## entry when the log is tapped, while it is still on screen.
+func show_message(text: String, link := "") -> void:
+	_log.append({text = text, link = link})
+	if _log.size() > MESSAGE_LINES:
+		_log = _log.slice(-MESSAGE_LINES)
+	_message.text = "\n".join(_log.map(func(m: Dictionary) -> String: return m.text))
+	_message.mouse_filter = Control.MOUSE_FILTER_STOP if not _newest_link().is_empty() else Control.MOUSE_FILTER_IGNORE
+
+
+func _newest_link() -> String:
+	for i in range(_log.size() - 1, -1, -1):
+		if not str(_log[i].link).is_empty():
+			return _log[i].link
+	return ""
 
 
 func _on_message_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and not _message_link.is_empty():
-		_window.open_codex(_message_link)
-		_message.text = ""
-		_message_link = ""
-		_message.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var link := _newest_link()
+	if event is InputEventMouseButton and event.pressed and not link.is_empty():
+		_window.open_codex(link)
 		get_viewport().set_input_as_handled()
 
 
@@ -363,8 +360,6 @@ func _on_event_ok_pressed() -> void:
 
 func _process(delta: float) -> void:
 	_update_clock()
-	# The last message stays on screen; the timer only decides which messages stack.
-	_message_left = maxf(0.0, _message_left - delta)
 
 
 func _apply_scale(dp: float) -> void:
