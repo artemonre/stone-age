@@ -41,6 +41,8 @@ var _anchor: Button
 var _paused: Label
 ## The codex entry shown open (its texts below its name).
 var _codex_open := ""
+## The codex entries on screen: {id: {id, button, title, details, e}}.
+var _codex_entries := {}
 ## The stack being split (the split counter shows in the pop-up instead of the actions), and
 ## how many go to the second stack.
 var _split_for = null
@@ -177,6 +179,7 @@ func _rebuild() -> void:
 		child.queue_free()
 	_anchor = null
 	_drop_targets.clear()
+	_codex_entries.clear()
 	match _tab:
 		"body":
 			_build_body()
@@ -451,26 +454,47 @@ func _build_codex() -> void:
 	_content.add_child(hint)
 
 
+## An entry's name; tapping it shows or hides its texts in place (no rebuild, so it opens at
+## once). One entry is open at a time.
 func _codex_entry(e: Dictionary) -> void:
-	var open: bool = _codex_open == e.id
-	var text: String = e.name if e.state.is_empty() else "%s   ·   %s" % [e.name, e.state]
-	var button := _button(("▾ " if open else "▸ ") + text, "")
+	var title: String = e.name if e.state.is_empty() else "%s   ·   %s" % [e.name, e.state]
+	var button := _button("▸ " + title, "")
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.autowrap_mode = TextServer.AUTOWRAP_OFF
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var id: String = e.id
-	button.pressed.connect(func() -> void:
-		_codex_open = "" if _codex_open == id else id
-		_rebuild())
 	_content.add_child(button)
-	if not open:
-		return
+	var entry := {id = e.id, button = button, title = title, details = null, e = e}
+	_codex_entries[e.id] = entry
+	button.pressed.connect(func() -> void: _toggle_codex(e.id))
+	if _codex_open == e.id:
+		_show_codex(entry, true)
+
+
+func _toggle_codex(id: String) -> void:
+	var was := _codex_open
+	if _codex_entries.has(was):
+		_show_codex(_codex_entries[was], false)
+	_codex_open = "" if was == id else id
+	if not _codex_open.is_empty():
+		_show_codex(_codex_entries[id], true)
+
+
+func _show_codex(entry: Dictionary, open: bool) -> void:
+	entry.button.text = ("▾ " if open else "▸ ") + entry.title
+	if entry.details == null and open:
+		entry.details = _codex_details(entry.e)
+		_content.add_child(entry.details)
+		_content.move_child(entry.details, entry.button.get_index() + 1)
+	if entry.details != null:
+		entry.details.visible = open
+
+
+func _codex_details(e: Dictionary) -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", _hud.px(6))
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", _hud.px(12))
 	margin.add_child(box)
-	_content.add_child(margin)
 	for t: String in e.texts:
 		var line := _label(t, 13)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -480,6 +504,7 @@ func _codex_entry(e: Dictionary) -> void:
 		real.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		real.add_theme_color_override("font_color", Palette.NOTE)
 		box.add_child(real)
+	return margin
 
 
 # --- Make tab -----------------------------------------------------------------------
