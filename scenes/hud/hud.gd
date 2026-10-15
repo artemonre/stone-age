@@ -389,6 +389,12 @@ func _apply_scale(dp: float) -> void:
 	for button: Button in [%CharacterButton, %InventoryButton, %MakeButton]:
 		button.custom_minimum_size.x = 0
 	_clock.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	# Settings: just a cog.
+	var settings: Button = %Settings
+	settings.text = ""
+	settings.icon = icon("cog", 24.0, 4.0)
+	settings.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	settings.tooltip_text = "Settings"
 	_clock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_model.custom_minimum_size.x = px(160)
 
