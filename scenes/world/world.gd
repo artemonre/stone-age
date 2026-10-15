@@ -1000,8 +1000,6 @@ func _restore(saved: Dictionary) -> void:
 		var cell := Vector2i(p.cell[0], p.cell[1])
 		for s: Dictionary in p.items:
 			drop(cell, s)
-		for i in mini(p.items.size(), pile_at(cell).storage.stacks.size()):
-			pile_at(cell).storage.stacks[i].age = float(p.items[i].get("age", 0.0))
 	_washups = saved.get("washups", [])
 	for r: Dictionary in saved.get("resources", []):
 		_resources[Vector2i(r.cell[0], r.cell[1])] = r.taken
