@@ -78,15 +78,16 @@ func setup(hud: Hud, character: Character, world: World) -> void:
 	for tab in ["body", "inventory", "make", "codex"]:
 		var button := _button(tab.capitalize(), "")
 		button.autowrap_mode = TextServer.AUTOWRAP_OFF
+		# Tabs share the header's width; on a narrow screen their names shorten with "…".
+		button.custom_minimum_size.x = 0
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.toggle_mode = true
 		button.pressed.connect(func() -> void: _show_tab(tab))
 		header.add_child(button)
 		_tab_buttons[tab] = button
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(spacer)
 	# The window covers the clock, so it says here that the game waits.
 	_paused = _label("Paused", 13)
+	_paused.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_paused.add_theme_color_override("font_color", Palette.TITLE)
 	_paused.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	header.add_child(_paused)
@@ -215,7 +216,9 @@ func _build_body() -> void:
 	_content.add_child(row)
 	row.add_child(_wear_column(WEAR_LEFT))
 	var figure := BodyFigure.new()
-	figure.pixel_scale = maxi(2, roundi(_hud.px(150) / 40.0))
+	# The figure takes what the two columns of worn things leave, in whole pixels.
+	var room := size.x - _hud.px(16) - 2 * (_cell_size("pocket" if _narrow() else "normal").x + _hud.px(12)) - _hud.px(24)
+	figure.pixel_scale = clampi(floori(minf(room / 20.0, _hud.px(150) / 40.0)), 2, 12)
 	figure.conditions = _character.body.conditions
 	row.add_child(figure)
 	row.add_child(_wear_column(WEAR_RIGHT))
@@ -272,7 +275,8 @@ func _wear_column(slots: Array) -> VBoxContainer:
 	for slot: String in slots:
 		var s = _character.inventory.worn.get(slot)
 		var sel := {where = "worn", slot = slot, stack = s}
-		var button := _slot_button(s, sel)
+		# On a narrow window the worn things get the smaller cells, to leave room for the figure.
+		var button := _slot_button(s, sel, true, {}, "pocket" if _narrow() else "normal")
 		var box := VBoxContainer.new()
 		box.add_child(button)
 		var caption := _label(WEAR_NAMES[slot], 11)
@@ -324,9 +328,8 @@ func _build_inventory() -> void:
 		if list.is_empty():
 			continue
 		_content.add_child(_title(ROW_NAMES[row]))
-		var line := HBoxContainer.new()
-		line.add_theme_constant_override("separation", _hud.px(8))
-		_content.add_child(line)
+		# Rows wrap onto more lines on narrow screens (a basket has 6 slots).
+		var line := _cell_grid()
 		var kind: String = {pockets = "pocket", dragged = "wide"}.get(row, "normal")
 		for i in list.size():
 			var s = list[i]
@@ -407,6 +410,14 @@ func _cell_grid() -> HFlowContainer:
 	grid.add_theme_constant_override("v_separation", _hud.px(CELL_GAP_DP))
 	_content.add_child(grid)
 	return grid
+
+
+## A window narrower than this many dp gets compact layouts (smaller cells for worn things).
+const NARROW_DP := 330
+
+
+func _narrow() -> bool:
+	return size.x < _hud.px(NARROW_DP)
 
 
 ## Cell sizes show what fits: pockets are small cells, big things get wide ones.
@@ -534,10 +545,13 @@ func _build_make() -> void:
 		var text := VBoxContainer.new()
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(text)
-		text.add_child(_label("%s   ·   %s" % [def.name, _duration(float(action.get("minutes", 0)))]))
+		var heading := _label("%s   ·   %s" % [def.name, _duration(float(action.get("minutes", 0)))])
+		heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text.add_child(heading)
 		var ready := true
 		for need: Dictionary in rules.recipe_needs(_character, id):
 			var line := _label(("✓ " if need.ok else "✗ ") + need.label, 12)
+			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			line.add_theme_color_override("font_color", Palette.GOOD if need.ok else Palette.BAD)
 			text.add_child(line)
 			ready = ready and need.ok
@@ -627,7 +641,7 @@ func _build_actions(box: VBoxContainer) -> void:
 	if not text.is_empty():
 		var description := _label(text, 12)
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		description.custom_minimum_size.x = _hud.px(220)
+		description.custom_minimum_size.x = mini(_hud.px(220), int(size.x) - _hud.px(64))
 		box.add_child(description)
 	var options := _world.rules.item_actions(_character, _selected)
 	var grid := GridContainer.new()
@@ -679,6 +693,7 @@ func _build_split(box: VBoxContainer) -> void:
 	box.add_child(row)
 	row.add_child(_part_cell(s, total - _split_count))
 	var minus := _button("-", "")
+	minus.custom_minimum_size.x = _hud.px(40)
 	minus.disabled = _split_count <= 1
 	minus.pressed.connect(func() -> void:
 		_split_count -= 1
@@ -690,6 +705,7 @@ func _build_split(box: VBoxContainer) -> void:
 	count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(count)
 	var plus := _button("+", "")
+	plus.custom_minimum_size.x = _hud.px(40)
 	plus.disabled = _split_count >= total - 1
 	plus.pressed.connect(func() -> void:
 		_split_count += 1
@@ -718,7 +734,7 @@ func _build_split(box: VBoxContainer) -> void:
 
 ## One part of the stack being split: its icon and how many.
 func _part_cell(s: Dictionary, n: int) -> Button:
-	var cell := _slot_button(Data.stack(s.id, n, s.data), {})
+	var cell := _slot_button(Data.stack(s.id, n, s.data), {}, true, {}, "pocket")
 	_count_label(cell, n)
 	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return cell
