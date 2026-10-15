@@ -678,8 +678,7 @@ func _build_split(box: VBoxContainer) -> void:
 ## One part of the stack being split: its icon and how many.
 func _part_cell(s: Dictionary, n: int) -> Button:
 	var cell := _slot_button(Data.stack(s.id, n, s.data), {})
-	cell.text = str(n)
-	cell.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	_count_label(cell, n)
 	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return cell
 
@@ -873,6 +872,22 @@ func _notification(what: int) -> void:
 ## A cell for an item. `sel` makes it selectable (and draggable after a short hold);
 ## `target` makes it a place to drop things: a carried slot {row, index} or {storage, cell}.
 ## `kind`: "normal", "pocket" (smaller) or "wide" (a big thing, or both hands).
+## How many: a small number in the cell's bottom-right corner, over the cell, so a count
+## never makes the cell taller.
+func _count_label(button: Button, n: int) -> void:
+	var label := Label.new()
+	label.text = str(n)
+	label.add_theme_font_size_override("font_size", _hud.px(12))
+	label.add_theme_color_override("font_color", Palette.INK)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	label.offset_right = -_hud.px(4)
+	label.offset_bottom = -_hud.px(1)
+	button.add_child(label)
+
+
 func _slot_button(s: Variant, sel: Dictionary, show_count := true, target := {}, kind := "normal") -> Button:
 	var button := Button.new()
 	if not target.is_empty() or (not sel.is_empty() and s is Dictionary):
@@ -884,8 +899,7 @@ func _slot_button(s: Variant, sel: Dictionary, show_count := true, target := {},
 	if s is Dictionary:
 		button.icon = _hud.icon(Data.item(s.id).icon, 24.0 if kind == "pocket" else 28.0, 0.0)
 		if show_count and int(s.count) > 1:
-			button.text = str(int(s.count))
-			button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+			_count_label(button, int(s.count))
 		match Data.wetness(s):
 			1:
 				button.modulate = Color(0.85, 0.92, 1.0)
