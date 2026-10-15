@@ -142,7 +142,7 @@ Tap a stack of two or more → **Split**: "Split <item>", the first part, a − 
 
 The bottom bar has **Character**, **Inventory** and **Make**, each opening its tab of the character window. The character window sits between the health bar and the message line (covering the need bars for now). Messages are a log just above the bottom bar: the last three always stay on screen, newest at the bottom, each new one pushing the oldest out. Tapping the log opens the codex entry of the newest discovery message still in it. **Settings** (top right) holds Wait 1 h and the time model (and Pause in real-time); the game waits while they are open.
 
-- Bags (bundle and basket) take tiny, small and medium things, but nothing long or bulky: branches, firewood, palm leaves, spears and the axe stay out. An item's pop-up says its size and where it fits.
+- Bags (bundle and basket) take tiny, small and medium things, but nothing long or bulky: branches, firewood, palm leaves, spears and the axe stay out. An item's pop-up shows its name, its size (Tiny, Small, Medium, Large, Very large) and a short description; bags also say how many things they hold.
 - Work planned on a hex further away counts only what is carried and what lies at that hex: a pile under the character's feet stays behind.
 
 ## Cells show what fits

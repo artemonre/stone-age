@@ -614,7 +614,15 @@ func _update_popup() -> void:
 
 func _build_actions(box: VBoxContainer) -> void:
 	box.add_child(_title(Data.stack_name(_selected.stack)))
-	box.add_child(_label(Data.size_text(_selected.stack.id), 12))
+	var about := _label(Data.size_text(_selected.stack.id), 12)
+	about.add_theme_color_override("font_color", Palette.INK_SOFT)
+	box.add_child(about)
+	var text := Data.description(_selected.stack.id)
+	if not text.is_empty():
+		var description := _label(text, 12)
+		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		description.custom_minimum_size.x = _hud.px(220)
+		box.add_child(description)
 	var options := _world.rules.item_actions(_character, _selected)
 	var grid := GridContainer.new()
 	grid.columns = mini(3, maxi(1, options.size()))

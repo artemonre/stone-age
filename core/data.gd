@@ -11,13 +11,7 @@ const WATER_NAMES := {
 }
 
 const WET_NAMES := ["dry", "damp", "soaked"]
-const SIZE_TEXTS := {
-	"tiny": "Tiny · several fit in a pocket",
-	"small": "Small · one fits in a pocket",
-	"medium": "Medium · one in a hand, several in both; not in pockets",
-	"large": "Large · takes both hands",
-	"drag": "Very large · dragged along",
-}
+const SIZE_NAMES := {"tiny": "Tiny", "small": "Small", "medium": "Medium", "large": "Large", "drag": "Very large"}
 ## A tool below this sharpness is dull, a handle below this firmness is loose (docs/design/discoveries.md).
 const DULL_BELOW := 50.0
 const LOOSE_BELOW := 50.0
@@ -113,14 +107,19 @@ func merge_age(into: Dictionary, other: Dictionary) -> void:
 		into.data._age = age
 
 
-## How big a thing is and where it fits, for the player: "Small · one fits in a pocket".
+## How big a thing is: "Small".
 func size_text(id: String) -> String:
+	var size: String = item(id).get("size", "medium")
+	return SIZE_NAMES.get(size, size.capitalize())
+
+
+## What a thing is, for the player; a bag also says how many things it holds.
+func description(id: String) -> String:
 	var def := item(id)
-	var size: String = def.get("size", "medium")
-	var text: String = SIZE_TEXTS.get(size, size)
-	if def.get("bulky", false):
-		text += " · too long for a bag"
-	return text
+	var text: String = def.get("description", "")
+	if def.has("bag_slots"):
+		text += " Holds %d things." % int(def.bag_slots)
+	return text.strip_edges()
 
 
 ## Food: things that can be eaten. Only food spoils in the hands and in storage.
