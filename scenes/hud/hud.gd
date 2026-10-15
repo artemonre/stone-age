@@ -8,6 +8,8 @@ signal action_chosen(id: String, cell: Vector2i, times: int)
 signal menu_closed
 signal task_requested(task: Dictionary)
 
+## The settings gear (generated: 8 teeth, a hole in the middle), drawn smooth by vector_icon().
+const COG_SVG := '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="#3a2a1c" fill-rule="evenodd" stroke="#3a2a1c" stroke-width="1.2" stroke-linejoin="round" d="M 20.008 8.866 L 22.744 9.643 L 22.744 14.357 L 20.008 15.134 L 19.879 15.446 L 21.264 17.931 L 17.931 21.264 L 15.446 19.879 L 15.134 20.008 L 14.357 22.744 L 9.643 22.744 L 8.866 20.008 L 8.554 19.879 L 6.069 21.264 L 2.736 17.931 L 4.121 15.446 L 3.992 15.134 L 1.256 14.357 L 1.256 9.643 L 3.992 8.866 L 4.121 8.554 L 2.736 6.069 L 6.069 2.736 L 8.554 4.121 L 8.866 3.992 L 9.643 1.256 L 14.357 1.256 L 15.134 3.992 L 15.446 4.121 L 17.931 2.736 L 21.264 6.069 L 19.879 8.554 Z M 15.600 12.000 A 3.600 3.600 0 1 0 8.400 12.000 A 3.600 3.600 0 1 0 15.600 12.000 Z"/></svg>'
 ## Lines in the message log at the bottom of the screen.
 const MESSAGE_LINES := 3
 ## Desktop monitors report a low dpi; keep the HUD readable there when testing.
@@ -128,13 +130,12 @@ func icon(name: String, size_dp := ICON_DP, padding_dp := ICON_PADDING_DP) -> Te
 	return _icon_cache[key]
 
 
-## A smooth (not pixel-art) icon from an SVG file, rendered at this screen's size so it stays
-## sharp at any scale.
-func vector_icon(path: String, size_dp: float) -> Texture2D:
-	var key := "%s/%s" % [path, size_dp]
+## A smooth (not pixel-art) icon from SVG text on a 24x24 canvas, rendered at this screen's
+## size so it stays sharp at any scale.
+func vector_icon(svg: String, size_dp: float) -> Texture2D:
+	var key := "svg%d/%s" % [svg.hash(), size_dp]
 	if not _icon_cache.has(key):
 		var image := Image.new()
-		var svg := FileAccess.get_file_as_string(path)
 		image.load_svg_from_string(svg, px(size_dp) / 24.0)
 		_icon_cache[key] = ImageTexture.create_from_image(image)
 	return _icon_cache[key]
@@ -404,7 +405,7 @@ func _apply_scale(dp: float) -> void:
 	# Settings: just a cog.
 	var settings: Button = %Settings
 	settings.text = ""
-	settings.icon = vector_icon("res://art/ui/cog.svg", 24.0)
+	settings.icon = vector_icon(COG_SVG, 24.0)
 	settings.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	settings.tooltip_text = "Settings"
 	_clock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
