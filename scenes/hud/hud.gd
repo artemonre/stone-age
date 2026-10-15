@@ -128,6 +128,18 @@ func icon(name: String, size_dp := ICON_DP, padding_dp := ICON_PADDING_DP) -> Te
 	return _icon_cache[key]
 
 
+## A smooth (not pixel-art) icon from an SVG file, rendered at this screen's size so it stays
+## sharp at any scale.
+func vector_icon(path: String, size_dp: float) -> Texture2D:
+	var key := "%s/%s" % [path, size_dp]
+	if not _icon_cache.has(key):
+		var image := Image.new()
+		var svg := FileAccess.get_file_as_string(path)
+		image.load_svg_from_string(svg, px(size_dp) / 24.0)
+		_icon_cache[key] = ImageTexture.create_from_image(image)
+	return _icon_cache[key]
+
+
 func panel_style() -> StyleBoxFlat:
 	var panel := StyleBoxFlat.new()
 	panel.bg_color = Palette.PAPER
@@ -392,7 +404,7 @@ func _apply_scale(dp: float) -> void:
 	# Settings: just a cog.
 	var settings: Button = %Settings
 	settings.text = ""
-	settings.icon = icon("cog", 24.0, 4.0)
+	settings.icon = vector_icon("res://art/ui/cog.svg", 24.0)
 	settings.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	settings.tooltip_text = "Settings"
 	_clock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
