@@ -385,12 +385,8 @@ func _apply_scale(dp: float) -> void:
 		overlay.add_theme_stylebox_override("panel", panel_style())
 	for button: Button in [%CharacterButton, %InventoryButton, %MakeButton, %Wait, %EventOk, %Settings, _model, _pause]:
 		_style_button(button)
-	# The bottom bar: icon above the text, so three buttons fit side by side on a phone.
-	for pair: Array in [[%CharacterButton, "shirt"], [%InventoryButton, "bag"], [%MakeButton, "axe"]]:
-		var button: Button = pair[0]
-		button.icon = icon(pair[1], 20.0, 2.0)
-		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	# The bottom bar: text only, the three buttons sharing the width.
+	for button: Button in [%CharacterButton, %InventoryButton, %MakeButton]:
 		button.custom_minimum_size.x = 0
 	_clock.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_clock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
