@@ -205,7 +205,9 @@ func missing(ch: Character, id: String, cell: Vector2i) -> String:
 			if _available(ch, cell, "stones") < STONE_BOIL_STONES:
 				return "needs %d stones" % STONE_BOIL_STONES
 			if not _has(ch, cell, _untreated):
-				return "needs a container with water"
+				if _has(ch, cell, func(s: Dictionary) -> bool: return is_container(s) and s.data.get("water", "") == "rain"):
+					return "rainwater is already safe to drink"
+				return "needs a container with spring water"
 		"smoke_fish":
 			if _available(ch, cell, "raw_fish") + _available(ch, cell, "cooked_fish") < 1:
 				return "needs fish"
@@ -851,10 +853,13 @@ func finish(ch: Character, task: Dictionary) -> void:
 		"boil":
 			_boil(ch)
 		"stone_boil":
+			var stacks: Array = ch.inventory.entries().map(func(e: Dictionary) -> Dictionary: return e.stack)
+			for storage in _storages_at_hand(ch, task.target):
+				stacks.append_array(storage.stacks)
 			var boiled := 0
-			for entry: Dictionary in ch.inventory.entries():
-				if _untreated(entry.stack):
-					entry.stack.data.water = "boiled"
+			for s: Dictionary in stacks:
+				if _untreated(s):
+					s.data.water = "boiled"
 					boiled += 1
 			if boiled > 0:
 				_made(ch, id)
@@ -1743,16 +1748,41 @@ func _pick_up(ch: Character, cell: Vector2i) -> void:
 	if pile == null:
 		return
 	var taken: Array[String] = []
-	for s in pile.storage.stacks.duplicate():
-		var left := ch.inventory.add(s)
-		if left.count < s.count:
-			taken.append(Data.item(s.id).name.to_lower())
-		s.count = left.count
-	pile.storage.prune()
+	_pick_up_from(ch, pile, taken)
+	# Busy hands: what they hold goes into pockets and the bag where it fits, then try again.
+	if not pile.storage.is_empty() and _stash_hands(ch):
+		_pick_up_from(ch, pile, taken)
 	if taken.is_empty():
 		world.message.emit("No room: your hands, pockets and bag are full.")
 	elif not pile.storage.is_empty():
 		world.message.emit("Picked up the %s. The rest doesn't fit." % " and the ".join(taken))
+
+
+func _pick_up_from(ch: Character, pile: MapObject, taken: Array[String]) -> void:
+	for s in pile.storage.stacks.duplicate():
+		var left := ch.inventory.add(s)
+		var name: String = Data.item(s.id).name.to_lower()
+		if left.count < s.count and name not in taken:
+			taken.append(name)
+		s.count = left.count
+	pile.storage.prune()
+
+
+## Moves what the hands hold into pockets and the bag, as much as fits. Whether anything moved.
+func _stash_hands(ch: Character) -> bool:
+	var moved := false
+	var hands: Array = ch.inventory.slots.hands
+	for i in 2:
+		var s = hands[i]
+		if not (s is Dictionary):
+			continue
+		ch.inventory.remove_at("hands", i)
+		var left := ch.inventory.stash(s)
+		moved = moved or left.count < s.count
+		if left.count > 0 and not ch.inventory.put_at(left, "hands", i):
+			world.drop(ch.cell, left)
+	ch.inventory.changed.emit()
+	return moved
 
 
 ## The suitcase (wheels broken) is dragged with everything inside it.

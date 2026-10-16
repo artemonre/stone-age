@@ -644,6 +644,9 @@ func _build_actions(box: VBoxContainer) -> void:
 	about.add_theme_color_override("font_color", Palette.INK_SOFT)
 	box.add_child(about)
 	var text := Data.description(_selected.stack.id)
+	var fresh := Data.freshness(_selected.stack)
+	if not fresh.is_empty():
+		text = (text + "\n" + fresh).strip_edges()
 	if not text.is_empty():
 		var description := _label(text, 12)
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

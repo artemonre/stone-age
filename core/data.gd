@@ -122,6 +122,22 @@ func description(id: String) -> String:
 	return text.strip_edges()
 
 
+## How spoiled food looks and smells, by how much of its keeping time has passed (no number
+## shown). When the time is up it is gone. Empty while it's fresh.
+const SPOIL_STAGES := [[0.9, "Looks bad: it's about to go off."], [0.75, "Has a weird smell."], [0.5, "Doesn't smell quite fresh."]]
+
+
+func freshness(s: Dictionary) -> String:
+	var days := float(item(s.id).get("decay_days", 0.0))
+	if days <= 0.0:
+		return ""
+	var spent := float(s.get("data", {}).get("_age", 0.0)) / (days * GameClock.MINUTES_PER_DAY)
+	for stage: Array in SPOIL_STAGES:
+		if spent >= float(stage[0]):
+			return stage[1]
+	return ""
+
+
 ## Food: things that can be eaten. Only food spoils in the hands and in storage.
 func is_food(id: String) -> bool:
 	return item(id).has("eat")

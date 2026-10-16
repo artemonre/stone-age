@@ -159,6 +159,11 @@ Inspired by *Cast Away* and Kon-Tiki: the raft takes you to where ships pass.
 ## M7: Onboarding and polish
 - [ ] 🔶 **Tutorial approach** (the first day after the crash as a guided tutorial?)
 - [ ] UX pass for one-handed portrait play
+- [ ] 🔶 **UI, menus and layouts: a big rework.** What we have works but was built piece by piece. Known problem: some hexes offer so many actions that the list runs off the screen. Scrolling is not the answer. Ideas:
+  - **Fewer, smarter buttons:** show the 3–4 most likely actions (by what's in hand, the time of day and what was done here last), plus a "More…" button for the rest.
+  - **Group by what's on the hex:** one row per thing (fire, palm, pile, water). Tap a row to see its actions. Many actions come from piles and storage, and those can open the storage view instead.
+  - **Icon grid:** a bottom sheet of icon tiles with short labels. It fits 3–4 times more actions than full-width text buttons.
+  - Needs icons (M6). It may be needed before M7 if M4 adds many more actions.
 - [ ] Performance on low-end devices
 - [ ] Settings (sound, language)
 - [ ] 🔶 **Languages**
