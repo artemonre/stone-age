@@ -197,6 +197,7 @@ This part is planned only roughly. Each milestone gets detailed when we reach it
 - [ ] New biomes: steppe, river valley, forest, hills, marsh, mountains; plus big game (aurochs, deer, mammoth or bison depending on the setting)
 - [ ] Four seasons with real winters: cold becomes a main danger
 - [ ] Warm drinks and food that warm the body in the cold. This needs water and food to have a temperature (hot, warm, cooling down)
+- [ ] Stale water: water left standing for days (in a catcher, a container or a puddle) goes stale and needs boiling. A catcher made of leaves gets dirty sooner than one made of metal
 - [ ] Predators (wolves, bears, big cats depending on the setting) that come closer at night
 - [ ] Stone Age discovery tree, Paleolithic part: fire, knapping, hafted spear, cordage, hide clothing, cooking, traps, bone needle, bow, the dog
 - [ ] Map split into chunks: only nearby chunks are simulated in detail, distant ones roughly
