@@ -82,8 +82,8 @@ Completed. Numbers are first guesses, to be tuned while playing.
 
 **Done when:** you can survive (or fail) several in-game days on the island.
 
-## M3: Discovery system, tools and food
-Built, being play-tested: [design](docs/design/discoveries.md). Numbers are first guesses.
+## M3: Discovery system, tools and food ✅
+Done 2026-10-16 ([design](docs/design/discoveries.md)). Its numbers are first guesses, tuned later in the M7 balancing pass.
 
 - [x] 🔶 **Castaway discovery tree**: a minimum set (bag, cloth strips, sharp edge, cordage, spear, stone axe, climbing loop, coconuts, shell bowl, rain catcher, sandals and foot wraps, basket, smoking fish)
 - [x] Data-driven discoveries with four states: unknown, idea, theory, made. Fire, shelter, spear, axe and bag are free; the rest open on triggers (an ingredient in hand, the first rain...) (the system is shared with Part 2, the content is per mode)
