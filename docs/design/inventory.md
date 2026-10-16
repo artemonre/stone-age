@@ -40,7 +40,7 @@ Before sewing, Stone Age people carried little and owned little: everything had 
 - **Tools equip themselves.** A tool doesn't need to be held to *start* an action. When the action starts, the tool moves into a hand. Whatever was in that hand goes to the bag, or is dropped on the hex if there is no room. The tool stays in hand afterwards.
 - **Containers have contents, known or unknown.** A bottle holds *fresh water*, *seawater*, *boiled water*... and the player doesn't always know what's in it (water from an unknown source might be unsafe). Linked to sickness; see [water](water.md) for how containers stand heat and how water is made safe.
 - **Everything wears out**: tools, crash supplies, and structures too. Structures can be repaired.
-- **Food spoils.** Fresh food rots; preserved food (dried, smoked) keeps.
+- **Food spoils.** Fresh food rots; preserved food (dried, smoked) keeps. There's no meter: the description changes on the way ("Doesn't smell quite fresh." at half its keeping time, "Has a weird smell." at 75%, "Looks bad: it's about to go off." at 90%), then it's gone. Eating food that's going off does no harm yet.
 - **Dragging big things.** A big log can't be carried, only dragged: both hands are busy while moving (and walking is slower), free while standing still. The dragged item can be released onto the hex at any time. Pack frames and sledges later make heavy loads easier.
 
 ### Items left in the world
@@ -140,7 +140,7 @@ Tap a stack of two or more → **Split**: "Split <item>", the first part, a − 
 
 ## Screen buttons
 
-The bottom bar has **Character**, **Inventory** and **Make**, each opening its tab of the character window. The character window sits between the health bar and the message line (covering the need bars for now). Messages are a log just above the bottom bar: the last three always stay on screen, newest at the bottom, each new one pushing the oldest out. Tapping the log opens the codex entry of the newest discovery message still in it. **Settings** (top right) holds Wait 1 h and the time model (and Pause in real-time); the game waits while they are open.
+The bottom bar has **Character**, **Inventory** and **Make**, each opening its tab of the character window. The character window sits between the health bar and the message line (covering the need bars for now). Messages are a log just above the bottom bar: the last three always stay on screen, newest at the bottom, each new one pushing the oldest out. Tapping the log opens the codex entry of the newest discovery message still in it. **Settings** (top right) holds Wait 1 h and the time model (and Pause in real-time); the game waits while they are open. The character window also holds the clock, except while an item action or a craft started from it is under way: the window stays open and time runs until the character is done.
 
 - Bags (bundle and basket) take tiny, small and medium things, but nothing long or bulky: branches, firewood, palm leaves, spears and the axe stay out. An item's pop-up shows its name, its size (Tiny, Small, Medium, Large, Very large) and a short description; bags also say how many things they hold.
 - Work planned on a hex further away counts only what is carried and what lies at that hex: a pile under the character's feet stays behind.

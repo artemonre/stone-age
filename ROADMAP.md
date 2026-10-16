@@ -95,7 +95,7 @@ Built, being play-tested: [design](docs/design/discoveries.md). Numbers are firs
 - [x] Clothes: torn into cloth strips (bandages, splint ties, foot wraps, lashing) or tied into a bundle bag worn on the shoulder
 - [x] Feet: sneakers wear out; barefoot risks cuts; palm sandals and foot wraps
 - [x] Carriers: bundle bag, then a palm-leaf basket ([design](docs/design/inventory.md))
-- [x] Other containers on the fire: plastic bottle over embers, bamboo, coconut shell, stone boiling ([design](docs/design/water.md))
+- [x] Other containers on the fire: plastic bottle over embers, coconut shell, stone boiling (bamboo waits for jungle biomes in M4) ([design](docs/design/water.md))
 - [x] Tools: sharp edge (stone or aluminium), stone axe; chopping and splitting need an axe. Wear only from heavy work, head and handle wear separately, dull means slower, not broken
 
 **Done when:** you can live on island food with home-made tools, and the first discoveries open one after another, each with a codex entry.
@@ -103,6 +103,7 @@ Built, being play-tested: [design](docs/design/discoveries.md). Numbers are firs
 ## M4: World and dangers
 - [ ] 🔶 **Handmade or procedural island, and its size**. For now: a generated island (23 × 40 hexes, `tools/generate_island.py`) with the crash site in the south-west; the whole north-east is a mountain (cliffs all round, straight into the sea on the coast, one slope up) with the only spring on its plateau
 - [ ] Tropical biomes and terrain on hexes (jungle, beach, reef and lagoon, rocks, stream, clay)
+- [ ] Bamboo in the jungle: green bamboo sections as a pot over embers (may burn through), see [water design](docs/design/water.md)
 - [x] Mountains: plateaus ringed by cliff hexes (impassable rock with a face towards the lower side), slopes to walk up; stones at cliffs ([design](docs/design/heights.md))
 - [ ] Resource regrowth and depletion
 - [ ] Tides (the reef is reachable only at low tide)

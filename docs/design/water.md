@@ -30,7 +30,7 @@ Liquid water can't get hotter than 100 °C. As long as water is inside, it pulls
 ## Other ways to make water safe
 
 - **Solar disinfection (SODIS)**: a clear plastic bottle of water left in full sun for about **6 hours**. UV light and heat kill most germs. A real method recommended by the WHO, and a perfect use for the crash bottle, without fire.
-- **Rainwater**: safe when caught directly (a container left out in the rain, a leaf funnel).
+- **Rainwater**: safe when caught directly (a container left out in the rain, a leaf funnel). It can still be boiled. Stale rainwater is planned for Part 2 (ROADMAP M9).
 - **Coconuts**: the water inside a green coconut is safe to drink.
 - **Seawater**: boiling does **not** remove salt. It needs **distillation**: steam condensing on a cover (a solar still, or a lid over a boiling pot). A later discovery. Drinking seawater makes dehydration worse.
 
