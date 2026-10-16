@@ -102,7 +102,7 @@ static func is_empty_container(s: Dictionary) -> bool:
 
 ## Only metal containers go on the fire for now (docs/design/water.md).
 static func is_boilable(s: Dictionary) -> bool:
-	return Data.item(s.id).get("metal", false) and s.data.get("water", "") in ["stream", "sea"]
+	return Data.item(s.id).get("metal", false) and s.data.get("water", "") in BOILS
 
 
 # --- What can be done -------------------------------------------------------
@@ -205,9 +205,7 @@ func missing(ch: Character, id: String, cell: Vector2i) -> String:
 			if _available(ch, cell, "stones") < STONE_BOIL_STONES:
 				return "needs %d stones" % STONE_BOIL_STONES
 			if not _has(ch, cell, _untreated):
-				if _has(ch, cell, func(s: Dictionary) -> bool: return is_container(s) and s.data.get("water", "") == "rain"):
-					return "rainwater is already safe to drink"
-				return "needs a container with spring water"
+				return "needs a container with water"
 		"smoke_fish":
 			if _available(ch, cell, "raw_fish") + _available(ch, cell, "cooked_fish") < 1:
 				return "needs fish"
@@ -1378,11 +1376,16 @@ func _boilable(ch: Character) -> Callable:
 	return func(s: Dictionary) -> bool:
 		var def := Data.item(s.id)
 		var fits: bool = def.get("metal", false) or (others and def.has("fire_risk"))
-		return fits and s.data.get("water", "") in ["stream", "sea"]
+		return fits and s.data.get("water", "") in BOILS
 
 
+## Water that boiling changes: spring and rainwater (safe), sea water (salt).
+const BOILS := ["stream", "sea", "rain"]
+
+
+## Water the hot stones boil: anything fresh that isn't boiled yet.
 static func _untreated(s: Dictionary) -> bool:
-	return is_container(s) and s.data.get("water", "") == "stream"
+	return is_container(s) and s.data.get("water", "") in ["stream", "rain"]
 
 
 ## Every container with water that can go on the fire goes on together. A bottle can melt,
