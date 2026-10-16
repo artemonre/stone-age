@@ -113,6 +113,7 @@ Built, being play-tested: [design](docs/design/discoveries.md). Numbers are firs
 - [ ] Fog of war and exploration
 - [ ] Washed-up items: occasional finds on the beach (crash debris, driftwood)
 - [ ] Interruptible actions (an event stops a long action and holds the clock; the event popup already exists)
+- [ ] 🔶 **UI, menus and layouts: a big rework**, before M4's new actions crowd the hex menu more. Some hexes already offer more actions than fit on the screen, and scrolling is not the answer ([problems and suggestions](docs/design/ui.md))
 
 **Done when:** the island feels alive and dangerous, and exploring it is worth the risk.
 
@@ -159,11 +160,6 @@ Inspired by *Cast Away* and Kon-Tiki: the raft takes you to where ships pass.
 ## M7: Onboarding and polish
 - [ ] 🔶 **Tutorial approach** (the first day after the crash as a guided tutorial?)
 - [ ] UX pass for one-handed portrait play
-- [ ] 🔶 **UI, menus and layouts: a big rework.** What we have works but was built piece by piece. Known problem: some hexes offer so many actions that the list runs off the screen. Scrolling is not the answer. Ideas:
-  - **Fewer, smarter buttons:** show the 3–4 most likely actions (by what's in hand, the time of day and what was done here last), plus a "More…" button for the rest.
-  - **Group by what's on the hex:** one row per thing (fire, palm, pile, water). Tap a row to see its actions. Many actions come from piles and storage, and those can open the storage view instead.
-  - **Icon grid:** a bottom sheet of icon tiles with short labels. It fits 3–4 times more actions than full-width text buttons.
-  - Needs icons (M6). It may be needed before M7 if M4 adds many more actions.
 - [ ] Performance on low-end devices
 - [ ] Settings (sound, language)
 - [ ] 🔶 **Languages**
