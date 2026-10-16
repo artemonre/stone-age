@@ -112,6 +112,7 @@ Built, being play-tested: [design](docs/design/discoveries.md). Numbers are firs
 - [ ] Weather v2: wet and dry seasons, storms, heat
 - [ ] Fog of war and exploration
 - [ ] Washed-up items: occasional finds on the beach (crash debris, driftwood)
+- [ ] 🔶 **Herbal tea**: a plant on the island whose leaves are brewed in boiled water. A discovery with a codex entry. Its benefit is still to decide (a small boost to mood or health?)
 - [ ] Interruptible actions (an event stops a long action and holds the clock; the event popup already exists)
 - [ ] 🔶 **UI, menus and layouts: a big rework**, before M4's new actions crowd the hex menu more. Some hexes already offer more actions than fit on the screen, and scrolling is not the answer ([problems and suggestions](docs/design/ui.md))
 
@@ -195,6 +196,7 @@ This part is planned only roughly. Each milestone gets detailed when we reach it
 - [ ] 🔶 **Map generation and size**: the big land almost certainly needs procedural generation
 - [ ] New biomes: steppe, river valley, forest, hills, marsh, mountains; plus big game (aurochs, deer, mammoth or bison depending on the setting)
 - [ ] Four seasons with real winters: cold becomes a main danger
+- [ ] Warm drinks and food that warm the body in the cold. This needs water and food to have a temperature (hot, warm, cooling down)
 - [ ] Predators (wolves, bears, big cats depending on the setting) that come closer at night
 - [ ] Stone Age discovery tree, Paleolithic part: fire, knapping, hafted spear, cordage, hide clothing, cooking, traps, bone needle, bow, the dog
 - [ ] Map split into chunks: only nearby chunks are simulated in detail, distant ones roughly
