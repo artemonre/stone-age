@@ -45,6 +45,9 @@ var _popup: PanelContainer
 var _scroll: ScrollContainer
 var _anchor: Button
 var _paused: Label
+## An item action started from the window is under way: the window stays open and the clock
+## runs until the character is done, then holds again.
+var _working := false
 ## The codex entry shown open (its texts below its name).
 var _codex_open := ""
 ## The codex entries on screen: {id: {id, button, title, details, e}}.
@@ -153,6 +156,7 @@ func open_codex(id: String) -> void:
 func close() -> void:
 	_popup.hide()
 	hide()
+	_working = false
 	GameClock.release("window")
 	closed.emit()
 
@@ -166,7 +170,12 @@ func _process(delta: float) -> void:
 	_glide(delta)
 	if visible:
 		_place()
-	_paused.visible = GameClock.model == GameClock.Model.REAL_TIME
+		_working = _working and _character.is_busy()
+		if _working:
+			GameClock.release("window")
+		else:
+			GameClock.hold("window")
+	_paused.visible = GameClock.model == GameClock.Model.REAL_TIME and not _working
 	_since_rebuild += delta
 	if visible and _dirty and _since_rebuild >= REBUILD_EVERY:
 		_rebuild()
@@ -786,8 +795,9 @@ func _on_item_action(id: String, sel: Dictionary, times := 1, amount := -1) -> v
 	if not task.is_empty():
 		if times > 1:
 			task.repeat = times
-		close()
 		task_requested.emit(task)
+		_working = true
+		_rebuild()
 	else:
 		_rebuild()
 
