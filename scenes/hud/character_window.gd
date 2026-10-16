@@ -45,7 +45,7 @@ var _popup: PanelContainer
 var _scroll: ScrollContainer
 var _anchor: Button
 var _paused: Label
-## An item action started from the window is under way: the window stays open and the clock
+## An item action or crafting started from the window is under way: the window stays open and the clock
 ## runs until the character is done, then holds again.
 var _working := false
 ## The codex entry shown open (its texts below its name).
@@ -600,8 +600,9 @@ func _make(id: String, times: int) -> void:
 	var task := _world.rules.make_recipe_task(_character, id)
 	if times > 1:
 		task.repeat = times
-	close()
 	task_requested.emit(task)
+	_working = true
+	_rebuild()
 
 
 func _duration(minutes: float) -> String:
