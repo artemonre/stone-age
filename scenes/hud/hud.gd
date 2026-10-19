@@ -91,10 +91,11 @@ func _ready() -> void:
 	%Wait.pressed.connect(func() -> void:
 		close_settings()
 		wait_pressed.emit())
-	# The bottom bar: each button opens its tab of the character window.
-	%CharacterButton.pressed.connect(func() -> void: open_window("body", _character.cell))
-	%InventoryButton.pressed.connect(func() -> void: open_window("inventory", _character.cell))
-	%MakeButton.pressed.connect(func() -> void: open_window("make", _character.cell))
+	# The bottom bar: each button opens its tab of the character window, or closes the window
+	# when that tab is already open.
+	%CharacterButton.pressed.connect(func() -> void: toggle_window("body"))
+	%InventoryButton.pressed.connect(func() -> void: toggle_window("inventory"))
+	%MakeButton.pressed.connect(func() -> void: toggle_window("make"))
 	%Settings.pressed.connect(_toggle_settings)
 	_model.pressed.connect(func() -> void:
 		_on_model_pressed()
@@ -150,11 +151,7 @@ func setup(character: Character, world: World) -> void:
 	_style_button(_build_button)
 	_build_button.size_flags_vertical = Control.SIZE_SHRINK_END
 	# It opens the Build window, or closes it if it is open.
-	_build_button.pressed.connect(func() -> void:
-		if _window.is_showing("build"):
-			_window.close()
-		else:
-			open_window("build", _character.cell))
+	_build_button.pressed.connect(func() -> void: toggle_window("build"))
 	message_row.add_child(_build_button)
 	# Placing a building: a panel at the top and one at the bottom, the map free between them.
 	_build_layer = MarginContainer.new()
@@ -315,6 +312,15 @@ func _on_message_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and not link.is_empty():
 		_window.open_codex(link)
 		get_viewport().set_input_as_handled()
+
+
+## Opens a tab of the character window (switching from another tab), or closes the window if
+## that tab is the one open.
+func toggle_window(tab: String) -> void:
+	if _window.is_showing(tab):
+		_window.close()
+	else:
+		open_window(tab, _character.cell)
 
 
 func open_window(tab: String, cell: Vector2i) -> void:
