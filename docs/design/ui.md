@@ -34,7 +34,8 @@ for now.
 
 - The fireplace, the lean-to and the rain catcher are **constructions**. You can walk through
   them. While someone stands on one without being inside it (sleeping or resting in the lean-to),
-  it is drawn see-through.
+  it is drawn see-through. Inside it, the character disappears and the construction is solid
+  (the bubble with what they are doing stays).
 - It is used from its own hex or any hex next to it.
 - Nothing lies on a construction's hex: anything put down there goes into its storage if it has
   one (the lean-to), otherwise onto the land next to it, as in the water. Nothing is gathered

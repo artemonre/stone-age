@@ -187,11 +187,17 @@ func _process(_delta: float) -> void:
 		var d := t.position - player.position
 		var covers: bool = d.y > 0.0 and d.y <= SEE_THROUGH_DEPTH and absf(d.x) <= SEE_THROUGH_WIDTH
 		t.modulate.a = SEE_THROUGH_ALPHA if covers else 1.0
+	# Inside a construction (sleeping in the lean-to) the character can't be seen and the
+	# construction is solid; standing on it otherwise, the construction is see-through.
+	var inside := false
 	for cell: Vector2i in _objects:
 		var obj: MapObject = _objects[cell]
 		if obj.type in CONSTRUCTIONS:
-			var on_it := player.cell == cell and not is_inside(player, obj)
-			obj.modulate.a = CONSTRUCTION_SEE_THROUGH if on_it else 1.0
+			var here := player.cell == cell
+			inside = inside or (here and is_inside(player, obj))
+			obj.modulate.a = CONSTRUCTION_SEE_THROUGH if here and not is_inside(player, obj) else 1.0
+	# Only the character's own picture: the bubble over it still says what they are doing.
+	player.self_modulate.a = 0.0 if inside else 1.0
 
 
 func is_construction(cell: Vector2i) -> bool:
