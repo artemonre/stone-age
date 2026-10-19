@@ -45,6 +45,8 @@ var _log: Array[Dictionary] = []
 var _icon_cache := {}
 var _bars := {}
 var _window: CharacterWindow
+## Lays the settings out under the cog.
+var _settings_box: AnchorBox
 var _event_action := Callable()
 ## What the action menu shows, to go back to it from the counter.
 var _menu_args := []
@@ -124,8 +126,15 @@ func setup(character: Character, world: World) -> void:
 	_message.gui_input.connect(_on_message_input)
 	world.message.connect(show_message)
 	_window = CharacterWindow.new()
-	add_child(_window)
 	_window.setup(self, character, world)
+	# The window takes the middle of the screen layout, where the map shows otherwise; it covers
+	# the need bars and the task line while open.
+	var spacer: Control = $Margin/Layout/Spacer
+	spacer.add_sibling(_window)
+	_window.hide()
+	_window.visibility_changed.connect(func() -> void:
+		for part: Control in [spacer, _needs, _task, _debug]:
+			part.visible = not _window.visible)
 	_window.task_requested.connect(task_requested.emit)
 	_window.build_requested.connect(build_requested.emit)
 	# The Build button: just an icon, above Make, beside the message log.
@@ -160,6 +169,13 @@ func setup(character: Character, world: World) -> void:
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_layer.add_child(column)
 	_build_top = _paper_panel()
+	# The settings drop down under the cog, laid out by an AnchorBox over the whole screen.
+	_settings_box = AnchorBox.new()
+	_settings_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_settings_box.align = AnchorBox.Align.END
+	_settings_box.gap = px(4)
+	add_child(_settings_box)
+	_settings.reparent(_settings_box)
 	column.add_child(_build_top)
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -274,14 +290,6 @@ func _paper_buttons(theme: Theme) -> void:
 func show_hex(cell: Vector2i) -> void:
 	_hex = cell
 	_update_debug()
-
-
-## Where the character window goes: between the health bar and the message line (it covers
-## the need bars for now).
-func window_area() -> Rect2:
-	var top := _health_row.get_global_rect().end.y + px(6)
-	var bottom := _message.get_global_rect().position.y - px(6)
-	return Rect2(0, top, get_viewport().get_visible_rect().size.x, maxf(px(200), bottom - top))
 
 
 ## Messages are a log: the last MESSAGE_LINES stay on screen, newest at the bottom; each new
@@ -587,11 +595,8 @@ func _toggle_settings() -> void:
 		return
 	hide_actions()
 	_update_controls()
+	_settings_box.anchor_rect = (%Settings as Button).get_global_rect()
 	_settings.show()
-	_settings.reset_size()
-	var button: Button = %Settings
-	var rect := button.get_global_rect()
-	_settings.position = Vector2(rect.end.x - _settings.size.x, rect.end.y + px(4)).round()
 	GameClock.hold("settings")
 
 

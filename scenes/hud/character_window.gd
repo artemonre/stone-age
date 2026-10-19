@@ -44,6 +44,8 @@ var _content: VBoxContainer
 var _tab_buttons := {}
 ## The item actions pop up next to the selected item: this panel, and the cell it belongs to.
 var _popup: PanelContainer
+## Lays the pop-up out next to the selected item, over the scrolling content.
+var _popup_box: AnchorBox
 var _scroll: ScrollContainer
 var _anchor: Button
 var _paused: Label
@@ -75,10 +77,8 @@ func setup(hud: Hud, character: Character, world: World) -> void:
 	_hud = hud
 	_character = character
 	_world = world
-	# Between the health bar and the message line (see Hud.window_area); placed each frame.
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	offset_left = hud.px(8)
-	offset_right = -hud.px(8)
+	# The HUD puts the window in its layout, between the health bar and the message log.
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_theme_stylebox_override("panel", hud.panel_style())
 	theme = hud.paper_theme
 
@@ -113,11 +113,14 @@ func setup(hud: Hud, character: Character, world: World) -> void:
 	close_button.pressed.connect(close)
 	header.add_child(close_button)
 
+	# The scrolling content, with the item pop-up laid over it.
+	var stack := MarginContainer.new()
+	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(stack)
 	var scroll := ScrollContainer.new()
 	_scroll = scroll
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	root.add_child(scroll)
+	stack.add_child(scroll)
 	_content = VBoxContainer.new()
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_content.add_theme_constant_override("separation", hud.px(8))
@@ -126,15 +129,18 @@ func setup(hud: Hud, character: Character, world: World) -> void:
 	_content.mouse_filter = Control.MOUSE_FILTER_PASS
 	_content.gui_input.connect(_on_background_input)
 
+	_popup_box = AnchorBox.new()
+	_popup_box.gap = hud.px(4)
+	stack.add_child(_popup_box)
 	_popup = PanelContainer.new()
-	_popup.top_level = true
+	_popup.custom_minimum_size.x = hud.px(200)
 	var style := hud.panel_style()
 	style.bg_color = Palette.PAPER_HOVER
 	style.set_border_width_all(hud.px(1))
 	style.border_color = Palette.TITLE
 	_popup.add_theme_stylebox_override("panel", style)
 	_popup.hide()
-	add_child(_popup)
+	_popup_box.add_child(_popup)
 
 	character.stats_changed.connect(func() -> void: _dirty = true)
 	world.storage_changed.connect(func() -> void: _dirty = true)
@@ -154,16 +160,9 @@ func open(tab: String, cell: Vector2i) -> void:
 	_cell = cell
 	_build_open = ""
 	_selected = {}
-	_place()
 	show()
 	GameClock.hold("window")
 	_show_tab(tab)
-
-
-func _place() -> void:
-	var area := _hud.window_area()
-	offset_top = area.position.y
-	offset_bottom = area.end.y - get_viewport().get_visible_rect().size.y
 
 
 ## Opens the codex at an entry (tapping a message about something new).
@@ -188,7 +187,6 @@ func _process(delta: float) -> void:
 		_hover_cell = null
 	_glide(delta)
 	if visible:
-		_place()
 		_working = _working and _character.is_busy()
 		if _working:
 			GameClock.release("window")
@@ -793,7 +791,6 @@ func _update_popup() -> void:
 	else:
 		_build_actions(box)
 	_popup.show()
-	_popup.reset_size()
 	_place_popup.call_deferred()
 
 
@@ -908,22 +905,12 @@ func _part_cell(s: Dictionary, n: int) -> Button:
 	return cell
 
 
-## Right below the selected cell, or above it when there is no room below; inside the window.
+## Right below the selected cell, or above it when there is no room below; inside the window
+## (laid out by the AnchorBox).
 func _place_popup() -> void:
 	if not _popup.visible or _anchor == null or not is_instance_valid(_anchor):
 		return
-	var cell := _anchor.get_global_rect()
-	var area := _scroll.get_global_rect()
-	var size := _popup.get_combined_minimum_size()
-	size.x = minf(maxf(size.x, _hud.px(200)), area.size.x)
-	_popup.size = size
-	var gap := _hud.px(4)
-	var x := clampf(cell.get_center().x - size.x / 2.0, area.position.x, area.end.x - size.x)
-	var y := cell.end.y + gap
-	if y + size.y > area.end.y:
-		y = cell.position.y - gap - size.y
-	y = clampf(y, area.position.y, area.end.y - size.y)
-	_popup.global_position = Vector2(x, y).round()
+	_popup_box.anchor_rect = _anchor.get_global_rect()
 
 
 ## Tapping an empty spot in the window closes the actions.
