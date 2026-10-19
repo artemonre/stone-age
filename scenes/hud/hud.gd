@@ -137,7 +137,12 @@ func setup(character: Character, world: World) -> void:
 	_build_button.tooltip_text = "Build"
 	_style_button(_build_button)
 	_build_button.size_flags_vertical = Control.SIZE_SHRINK_END
-	_build_button.pressed.connect(func() -> void: open_window("build", _character.cell))
+	# It opens the Build window, or closes it if it is open.
+	_build_button.pressed.connect(func() -> void:
+		if _window.is_showing("build"):
+			_window.close()
+		else:
+			open_window("build", _character.cell))
 	message_row.add_child(_build_button)
 	_build_top = _overlay_panel(Control.PRESET_TOP_WIDE)
 	_build_bottom = _overlay_panel(Control.PRESET_BOTTOM_WIDE)

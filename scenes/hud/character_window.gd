@@ -64,6 +64,7 @@ var _count_for := {}
 var _make_count := ""
 ## The building whose card is open in the Build window ("" for the grid).
 var _build_open := ""
+var _build_title: Label
 ## The condition in the Body tab whose care actions are shown ("hunger", "thirst", "c0"...).
 var _care_open := ""
 ## Where a press on a condition started (a swipe doesn't open it).
@@ -96,6 +97,11 @@ func setup(hud: Hud, character: Character, world: World) -> void:
 		button.pressed.connect(func() -> void: _show_tab(tab))
 		header.add_child(button)
 		_tab_buttons[tab] = button
+	# The Build window is a window of its own: its title instead of the character tabs.
+	_build_title = _title("Build")
+	_build_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_build_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	header.add_child(_build_title)
 	# The window covers the clock, so it says here that the game waits.
 	_paused = _label("Paused", 13)
 	_paused.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -138,6 +144,10 @@ func setup(hud: Hud, character: Character, world: World) -> void:
 ## The tab shown last time, to reopen the window where the player left it.
 func last_tab() -> String:
 	return _tab
+
+
+func is_showing(tab: String) -> bool:
+	return visible and _tab == tab
 
 
 func open(tab: String, cell: Vector2i) -> void:
@@ -196,6 +206,8 @@ func _show_tab(tab: String) -> void:
 	_popup.hide()
 	for t: String in _tab_buttons:
 		_tab_buttons[t].button_pressed = t == tab
+		_tab_buttons[t].visible = tab != "build"
+	_build_title.visible = tab == "build"
 	_rebuild()
 
 
