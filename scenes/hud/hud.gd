@@ -7,6 +7,10 @@ signal wait_pressed
 signal action_chosen(id: String, cell: Vector2i, times: int)
 signal menu_closed
 signal task_requested(task: Dictionary)
+## Placing a building: chosen in the Build window, then confirmed or cancelled on the map.
+signal build_requested(id: String)
+signal build_confirmed
+signal build_cancelled
 
 ## The settings gear (generated: 8 teeth, a hole in the middle), drawn smooth by vector_icon().
 const COG_SVG := '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="#3a2a1c" fill-rule="evenodd" stroke="#3a2a1c" stroke-width="1.2" stroke-linejoin="round" d="M 20.008 8.866 L 22.744 9.643 L 22.744 14.357 L 20.008 15.134 L 19.879 15.446 L 21.264 17.931 L 17.931 21.264 L 15.446 19.879 L 15.134 20.008 L 14.357 22.744 L 9.643 22.744 L 8.866 20.008 L 8.554 19.879 L 6.069 21.264 L 2.736 17.931 L 4.121 15.446 L 3.992 15.134 L 1.256 14.357 L 1.256 9.643 L 3.992 8.866 L 4.121 8.554 L 2.736 6.069 L 6.069 2.736 L 8.554 4.121 L 8.866 3.992 L 9.643 1.256 L 14.357 1.256 L 15.134 3.992 L 15.446 4.121 L 17.931 2.736 L 21.264 6.069 L 19.879 8.554 Z M 15.600 12.000 A 3.600 3.600 0 1 0 8.400 12.000 A 3.600 3.600 0 1 0 15.600 12.000 Z"/></svg>'
@@ -26,6 +30,8 @@ const NEED_COLORS := {
 	food = Color(0.9, 0.65, 0.25),
 	rest = Color(0.65, 0.5, 0.9),
 }
+## The Walk choice in the action menu (docs/design/ui.md).
+const WALK := "walk_here"
 const PARTS_OF_DAY := [[5.0, "Night"], [11.0, "Morning"], [14.0, "Noon"], [18.0, "Afternoon"], [21.0, "Evening"], [24.0, "Night"]]
 
 var _character: Character
@@ -42,6 +48,17 @@ var _window: CharacterWindow
 var _event_action := Callable()
 ## What the action menu shows, to go back to it from the counter.
 var _menu_args := []
+## The big Walk button at the top of the action menu, for hexes that can be walked onto.
+var _walk: Button
+## Placing a building: what it needs (top), and Build / Cancel with its name and text (bottom).
+var _build_top: PanelContainer
+var _build_bottom: PanelContainer
+var _build_ok: Button
+var _build_button: Button
+## Whether the thirst icon is among the condition icons now.
+var _thirst_icon := false
+## A small card telling what an action needs (tapping an action that can't be done yet).
+var _hint: PanelContainer
 
 @onready var _margin: MarginContainer = $Margin
 @onready var _clock: Label = %Clock
@@ -107,6 +124,42 @@ func setup(character: Character, world: World) -> void:
 	add_child(_window)
 	_window.setup(self, character, world)
 	_window.task_requested.connect(task_requested.emit)
+	_window.build_requested.connect(build_requested.emit)
+	# The Build button: just an icon, above Make, beside the message log.
+	var message_row := HBoxContainer.new()
+	var layout := _message.get_parent()
+	layout.add_child(message_row)
+	layout.move_child(message_row, _message.get_index())
+	_message.reparent(message_row)
+	_message.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_build_button = Button.new()
+	_build_button.icon = icon("shelter", 24.0, 4.0)
+	_build_button.tooltip_text = "Build"
+	_style_button(_build_button)
+	_build_button.size_flags_vertical = Control.SIZE_SHRINK_END
+	_build_button.pressed.connect(func() -> void: open_window("build", _character.cell))
+	message_row.add_child(_build_button)
+	_build_top = _overlay_panel(Control.PRESET_TOP_WIDE)
+	_build_bottom = _overlay_panel(Control.PRESET_BOTTOM_WIDE)
+	_walk = Button.new()
+	_walk.text = "Walk"
+	_style_button(_walk)
+	_walk.custom_minimum_size.y = px(52)
+	_walk.add_theme_font_size_override("font_size", px(18))
+	_walk.pressed.connect(func() -> void:
+		_menu.hide()
+		action_chosen.emit(WALK, _menu_cell, 1))
+	_menu_title.get_parent().add_child(_walk)
+	_menu_title.get_parent().move_child(_walk, _menu_title.get_index() + 1)
+	# Added last, so the card shows above the character window too.
+	_hint = PanelContainer.new()
+	_hint.theme = paper_theme
+	var hint_style := panel_style()
+	hint_style.bg_color = Palette.PAPER_HOVER
+	hint_style.border_color = Palette.TITLE
+	_hint.add_theme_stylebox_override("panel", hint_style)
+	_hint.hide()
+	add_child(_hint)
 	_update_bars()
 	_update_condition_icons()
 
@@ -244,19 +297,30 @@ func show_actions(title: String, options: Array, cell: Vector2i, above: Vector2,
 	for child in _menu_list.get_children():
 		_menu_list.remove_child(child)
 		child.queue_free()
+	_walk.visible = options.any(func(o: Dictionary) -> bool: return o.id == WALK)
+	options = options.filter(func(o: Dictionary) -> bool: return o.id != WALK)
+	_menu_list.visible = not options.is_empty()
 	var fit := clampi(int(get_viewport().get_visible_rect().size.x / px(MENU_BUTTON_DP)), 2, 4)
 	_menu_list.columns = mini(fit, maxi(1, options.size()))
 	for option: Dictionary in options:
 		var button := Button.new()
-		button.text = option.label if option.enabled else "%s\n%s" % [option.label, option.reason]
+		button.text = option.label
 		button.icon = icon(option.tool)
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.disabled = not option.enabled
 		_style_button(button)
+		var needs: Array = option.get("needs", [])
+		corner_counts(button, needs)
 		var id: String = option.id
+		if not option.enabled:
+			# Dimmed, and tapping it tells what it needs.
+			inactive_look(button)
+			var label: String = option.label
+			button.pressed.connect(func() -> void: show_hint(label, needs))
+			_menu_list.add_child(button)
+			continue
 		button.pressed.connect(func() -> void:
 			_menu.hide()
 			action_chosen.emit(id, _menu_cell, 1))
@@ -315,9 +379,185 @@ func _place_menu(above: Vector2, below: Vector2) -> void:
 	_menu.position = Vector2(side, y).round()
 
 
+## A panel across the top or bottom of the screen, for placing a building.
+func _overlay_panel(preset: Control.LayoutPreset) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.theme = paper_theme
+	panel.add_theme_stylebox_override("panel", panel_style())
+	panel.set_anchors_preset(preset)
+	panel.offset_left = px(12)
+	panel.offset_right = -px(12)
+	if preset == Control.PRESET_BOTTOM_WIDE:
+		panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		panel.offset_bottom = -px(12)
+	else:
+		panel.offset_top = px(32)
+	panel.hide()
+	add_child(panel)
+	return panel
+
+
+## Placing a building: the rest of the interface hides; the top shows what it needs, the bottom
+## Build / Cancel with its name and full description.
+func show_build_mode(id: String) -> void:
+	hide_actions()
+	close_settings()
+	if _window.visible:
+		_window.close()
+	_margin.hide()
+	var def := Data.action(id)
+	for child in _build_bottom.get_children():
+		_build_bottom.remove_child(child)
+		child.queue_free()
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", px(6))
+	_build_bottom.add_child(box)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", px(8))
+	box.add_child(row)
+	_build_ok = Button.new()
+	_build_ok.text = "Build"
+	_style_button(_build_ok)
+	_build_ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_build_ok.pressed.connect(build_confirmed.emit)
+	row.add_child(_build_ok)
+	var cancel := Button.new()
+	cancel.text = "Cancel"
+	_style_button(cancel)
+	cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cancel.pressed.connect(build_cancelled.emit)
+	row.add_child(cancel)
+	var title := Label.new()
+	title.text = def.name
+	title.add_theme_font_size_override("font_size", px(16))
+	title.add_theme_color_override("font_color", Palette.TITLE)
+	box.add_child(title)
+	var text := Label.new()
+	text.text = def.description
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.add_theme_font_size_override("font_size", px(13))
+	box.add_child(text)
+	_build_bottom.reset_size()
+	_build_bottom.show()
+	_build_top.show()
+
+
+## What the building needs where the blueprint stands now; Build is active when all is met.
+func update_build_mode(needs: Array) -> void:
+	for child in _build_top.get_children():
+		_build_top.remove_child(child)
+		child.queue_free()
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", px(2))
+	_build_top.add_child(box)
+	for line in requirement_lines(needs, 13):
+		box.add_child(line)
+	_build_top.reset_size()
+	_build_ok.disabled = needs.any(func(n: Dictionary) -> bool: return not n.ok)
+
+
+func hide_build_mode() -> void:
+	_build_top.hide()
+	_build_bottom.hide()
+	_margin.show()
+
+
+func is_building() -> bool:
+	return _build_top != null and _build_top.visible
+
+
 func hide_actions() -> void:
 	_menu.hide()
+	hide_hint()
 	menu_closed.emit()
+
+
+## Two small numbers in the top corners of a button: resources met/all (left) and conditions
+## met/all (right). A side with nothing to meet shows nothing.
+func corner_counts(button: Button, needs: Array) -> void:
+	for side: Array in [["resource", Control.PRESET_TOP_LEFT], ["condition", Control.PRESET_TOP_RIGHT]]:
+		var counts := ActionRules.count_met(needs, side[0])
+		if counts[1] == 0:
+			continue
+		var label := Label.new()
+		label.text = "%d/%d" % counts
+		label.add_theme_font_size_override("font_size", px(11))
+		label.add_theme_color_override("font_color", Palette.GOOD if counts[0] == counts[1] else Palette.BAD)
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.set_anchors_preset(side[1])
+		if side[1] == Control.PRESET_TOP_RIGHT:
+			label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+			label.offset_right = -px(4)
+		else:
+			label.offset_left = px(4)
+		label.offset_top = px(1)
+		button.add_child(label)
+
+
+## A button for something that can't be done yet: it looks dimmed but can still be tapped.
+func inactive_look(button: Button) -> void:
+	var dim: StyleBox = button.get_theme_stylebox("disabled")
+	for state in ["normal", "hover", "pressed", "focus"]:
+		button.add_theme_stylebox_override(state, dim)
+	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(key, Color(Palette.INK_SOFT, 0.7))
+
+
+## A small card in the middle of the screen with what something needs, green when met and red
+## when not. Any tap closes it.
+func show_hint(title: String, needs: Array) -> void:
+	for child in _hint.get_children():
+		_hint.remove_child(child)
+		child.queue_free()
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", px(4))
+	_hint.add_child(box)
+	var heading := Label.new()
+	heading.text = title
+	heading.add_theme_font_size_override("font_size", px(16))
+	heading.add_theme_color_override("font_color", Palette.TITLE)
+	box.add_child(heading)
+	for line in requirement_lines(needs, 13):
+		box.add_child(line)
+	_hint.custom_minimum_size.x = minf(get_viewport().get_visible_rect().size.x - px(48), px(300))
+	_hint.reset_size()
+	_hint.show()
+	var screen := get_viewport().get_visible_rect().size
+	_hint.position = ((screen - _hint.get_combined_minimum_size()) / 2.0).round()
+
+
+func hide_hint() -> void:
+	if _hint:
+		_hint.hide()
+
+
+## Lines for a list of requirements under "Resources" and "Conditions", each green (met) or red.
+func requirement_lines(needs: Array, size_dp := 13) -> Array[Control]:
+	var lines: Array[Control] = []
+	for kind in ["resource", "condition"]:
+		var part := needs.filter(func(n: Dictionary) -> bool: return n.kind == kind)
+		if part.is_empty():
+			continue
+		var head := Label.new()
+		head.text = "Resources" if kind == "resource" else "Conditions"
+		head.add_theme_font_size_override("font_size", px(size_dp - 1))
+		head.add_theme_color_override("font_color", Palette.INK_SOFT)
+		lines.append(head)
+		for need: Dictionary in part:
+			var line := Label.new()
+			line.text = ("✓ " if need.ok else "✗ ") + need.label
+			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			line.add_theme_font_size_override("font_size", px(size_dp))
+			line.add_theme_color_override("font_color", Palette.GOOD if need.ok else Palette.BAD)
+			lines.append(line)
+	return lines
+
+
+## A tap anywhere closes the hint card.
+func _input(event: InputEvent) -> void:
+	if _hint and _hint.visible and event is InputEventMouseButton and event.pressed:
+		_hint.hide()
+		get_viewport().set_input_as_handled()
 
 
 func is_action_menu_open() -> bool:
@@ -326,7 +566,7 @@ func is_action_menu_open() -> bool:
 
 ## True while the action menu, the character window, settings or an event covers part of the screen.
 func is_menu_open() -> bool:
-	return _menu.visible or _event.visible or _settings.visible or (_window != null and _window.visible)
+	return (_hint != null and _hint.visible) or _menu.visible or _event.visible or _settings.visible or (_window != null and _window.visible)
 
 
 ## Settings drop down under their button at the top right; the game waits while they are open.
@@ -449,6 +689,10 @@ func _make_bar(icon_name: String, color: Color, parent: Container) -> Dictionary
 
 func _update_bars() -> void:
 	var body := _character.body
+	# Thirst shows among the condition icons; the row changes when it comes or goes.
+	if body.thirst().is_empty() == _thirst_icon:
+		_thirst_icon = not body.thirst().is_empty()
+		_update_condition_icons()
 	_bars.health.bar.value = body.health
 	# X-man mode: there is no health at all.
 	_bars.health.bar.visible = not body.immortal
@@ -470,6 +714,8 @@ func _update_condition_icons() -> void:
 	for child in _conditions.get_children():
 		child.queue_free()
 	var icons: Array[String] = []
+	if not _character.body.thirst().is_empty():
+		icons.append("drink")
 	if _character.body.hunger() != Body.Hunger.FED:
 		icons.append("food")
 	for c in _character.body.conditions:

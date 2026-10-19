@@ -53,6 +53,11 @@ const OBJECTS := {
 	"rain_catcher": {texture = preload("res://art/placeholder/rain_catcher.png"), anchor = Vector2(9, 12)},
 	"castaway": {texture = preload("res://art/placeholder/castaway.png"), anchor = Vector2(6, 12)},
 }
+## Things built on a hex (docs/design/ui.md): walked through, used from the hex or next to it;
+## nothing lies or is gathered on their hex.
+const CONSTRUCTIONS := ["fireplace", "lean_to", "rain_catcher"]
+## A construction someone stands on (not inside it) is drawn see-through.
+const CONSTRUCTION_SEE_THROUGH := 0.45
 const FIRE_TEXTURE := preload("res://art/placeholder/fire.png")
 const FIRE_ANCHOR := Vector2(8, 10)
 ## What lies on the ground looks like (docs/design/inventory.md):
@@ -157,6 +162,7 @@ var _heights := {}
 var _astar := HexAStar.new()
 
 @onready var _ground: TileMapLayer = $Ground
+var _blueprint: Sprite2D
 @onready var _marker: Sprite2D = $Marker
 @onready var _things: Node2D = $Objects
 @onready var _daylight: CanvasModulate = $Daylight
@@ -181,6 +187,21 @@ func _process(_delta: float) -> void:
 		var d := t.position - player.position
 		var covers: bool = d.y > 0.0 and d.y <= SEE_THROUGH_DEPTH and absf(d.x) <= SEE_THROUGH_WIDTH
 		t.modulate.a = SEE_THROUGH_ALPHA if covers else 1.0
+	for cell: Vector2i in _objects:
+		var obj: MapObject = _objects[cell]
+		if obj.type in CONSTRUCTIONS:
+			var on_it := player.cell == cell and not is_inside(player, obj)
+			obj.modulate.a = CONSTRUCTION_SEE_THROUGH if on_it else 1.0
+
+
+func is_construction(cell: Vector2i) -> bool:
+	var obj := object_at(cell)
+	return obj != null and obj.type in CONSTRUCTIONS
+
+
+## Inside a construction: resting or sleeping in the lean-to.
+func is_inside(character: Character, obj: MapObject) -> bool:
+	return obj.type == "lean_to" and character.cell == position_to_cell(obj.position) 		and character.current_action() in ["rest", "sleep"]
 
 
 func _draw() -> void:
@@ -277,6 +298,9 @@ func path_cost(path: Array[Vector2i]) -> float:
 
 ## How much of a kind of food a hex can hold (0: none lives there).
 func resource_max(cell: Vector2i, kind: String) -> int:
+	# Nothing is gathered on a construction's hex.
+	if is_construction(cell):
+		return 0
 	var t := terrain_at(cell)
 	var near_water := false
 	var near_land := false
@@ -296,8 +320,16 @@ func resource_max(cell: Vector2i, kind: String) -> int:
 		"shellfish":
 			return RESOURCES.shellfish.max if t == "shallow" and near_rocks else 0
 		"fish", "small_fish":
-			return RESOURCES[kind].max if t == "shallow" and near_land else 0
+			# One kind of catch per hex: shellfish by rocky shores, else fish or small fish.
+			if t != "shallow" or not near_land or near_rocks:
+				return 0
+			return RESOURCES[kind].max if catch_kind(cell) == kind else 0
 	return 0
+
+
+## Which fish a shallow hex away from rocks has: mostly fish, every third one small fish.
+static func catch_kind(cell: Vector2i) -> String:
+	return "small_fish" if posmod(cell.x + 2 * cell.y, 3) == 0 else "fish"
 
 
 ## How much is there now: what was left, plus what came back since.
@@ -467,6 +499,28 @@ func object_height(cell: Vector2i) -> float:
 	return OBJECTS[obj.type].anchor.y if obj else 8.0
 
 
+## The see-through building being placed: green where it can be built, red where not.
+func show_blueprint(type: String, cell: Vector2i, ok: bool) -> void:
+	if _blueprint == null:
+		_blueprint = Sprite2D.new()
+		_blueprint.centered = false
+		_blueprint.z_index = 10
+		add_child(_blueprint)
+	var def: Dictionary = OBJECTS[type]
+	_blueprint.texture = def.texture
+	_blueprint.offset = -def.anchor
+	_blueprint.position = cell_to_position(cell)
+	_blueprint.modulate = Color(0.45, 1.0, 0.45, 0.7) if ok else Color(1.0, 0.4, 0.35, 0.7)
+	_blueprint.show()
+	show_marker(cell)
+
+
+func hide_blueprint() -> void:
+	if _blueprint:
+		_blueprint.hide()
+	hide_marker()
+
+
 func show_marker(cell: Vector2i) -> void:
 	_marker.position = cell_to_position(cell)
 	_marker.show()
@@ -487,6 +541,44 @@ func plan_walk(character: Character, cell: Vector2i) -> Dictionary:
 	return {path = path} if not path.is_empty() else {}
 
 
+## Walking towards any hex: onto it if possible, otherwise to the reachable hex nearest to it
+## (the cheapest walk among the nearest). {} when there is nowhere to go.
+func plan_walk_near(character: Character, cell: Vector2i) -> Dictionary:
+	var plan := plan_walk(character, cell)
+	if not plan.is_empty() or cell == character.next_cell():
+		return plan
+	var start := character.next_cell()
+	var seen := {cell: true}
+	var ring: Array[Vector2i] = [cell]
+	for _step in 8:
+		var next: Array[Vector2i] = []
+		var best: Array[Vector2i] = []
+		var best_cost := INF
+		var here := false
+		for c in ring:
+			for n in neighbors(c):
+				if seen.has(n):
+					continue
+				seen[n] = true
+				next.append(n)
+				if n == start:
+					here = true
+					continue
+				if not is_passable(n):
+					continue
+				var path := find_path(start, n)
+				if not path.is_empty() and path_cost(path) < best_cost:
+					best = path
+					best_cost = path_cost(path)
+		# Already as close as it gets.
+		if here and best.is_empty():
+			return {}
+		if not best.is_empty():
+			return {path = best}
+		ring = next
+	return {}
+
+
 ## Doing an action on a hex: {path, action} or {} if it can't be reached.
 ## Most actions are done from the hex itself or a neighbour; some need standing on it.
 func plan_action(character: Character, cell: Vector2i, id: String) -> Dictionary:
@@ -497,7 +589,7 @@ func plan_action(character: Character, cell: Vector2i, id: String) -> Dictionary
 		return {path = [], action = action}
 	if Data.action(id).get("from_afar", false):
 		return {path = [], action = action}
-	if Data.action(id).get("stand_on", false):
+	if Data.action(id).get("stand_on", false) or Data.action(id).has("builds"):
 		if start == cell:
 			return {path = [], action = action}
 		var path := find_path(start, cell)
@@ -537,7 +629,21 @@ func find_path(start: Vector2i, goal: Vector2i) -> Array[Vector2i]:
 func add_object(type: String, cell: Vector2i) -> MapObject:
 	var obj := _spawn(type, cell)
 	_update_path_point(cell)
+	if type in CONSTRUCTIONS:
+		_clear_ground(cell)
 	return obj
+
+
+## A construction's hex keeps nothing on the ground: a pile there goes into its storage, or
+## onto the land next to it.
+func _clear_ground(cell: Vector2i) -> void:
+	var pile := pile_at(cell)
+	if pile == null:
+		return
+	var stacks: Array = pile.storage.stacks.duplicate()
+	pile.storage.stacks.clear()
+	pile.storage.changed.emit()
+	drop_all(cell, stacks)
 
 
 ## Removes the object on a hex (a chopped tree) and opens the hex for walking.
@@ -561,6 +667,13 @@ func drop(cell: Vector2i, item: Dictionary) -> void:
 		item = obj.storage.add(item)
 		if item.count <= 0:
 			return
+	if is_construction(cell):
+		cell = ground_cell_near(cell)
+		obj = object_at(cell)
+		if obj and obj.storage:
+			item = obj.storage.add(item)
+			if item.count <= 0:
+				return
 	var pile := pile_at(cell)
 	if pile == null:
 		pile = _spawn("pile", cell)
@@ -585,6 +698,32 @@ func dry_cell_near(cell: Vector2i) -> Vector2i:
 			return n
 		fallback = n
 	return fallback
+
+
+## Where something put down on a construction's hex ends up: the nearest land around it
+## that is dry, walkable and has no construction (a hex with a storage object only if nothing
+## better is near).
+func ground_cell_near(cell: Vector2i) -> Vector2i:
+	var seen := {cell: true}
+	var ring: Array[Vector2i] = [cell]
+	var fallback := Vector2i(-9999, -9999)
+	for _step in 4:
+		var next: Array[Vector2i] = []
+		for c in ring:
+			for n in neighbors(c):
+				if seen.has(n):
+					continue
+				seen[n] = true
+				next.append(n)
+				if not is_passable(n) or terrain_at(n) == "shallow" or is_construction(n):
+					continue
+				var obj := object_at(n)
+				if obj == null or obj.storage == null:
+					return n
+				if fallback.x == -9999:
+					fallback = n
+		ring = next
+	return fallback if fallback.x != -9999 else cell
 
 
 ## What is kept on a hex for the inventory window: an object's storage, else the pile.
@@ -1004,6 +1143,10 @@ func _restore(saved: Dictionary) -> void:
 	for r: Dictionary in saved.get("resources", []):
 		_resources[Vector2i(r.cell[0], r.cell[1])] = r.taken
 	_next_fall = float(saved.get("next_fall", -1.0))
+	# Older saves could have piles on a construction's hex: they move next to it.
+	for cell: Vector2i in _piles.keys():
+		if is_construction(cell):
+			_clear_ground(cell)
 	# Older saves could have a pile hidden under a storage object: move it inside.
 	for cell: Vector2i in _piles.keys():
 		var obj := object_at(cell)

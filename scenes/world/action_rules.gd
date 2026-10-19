@@ -62,6 +62,9 @@ const FISH_MAX_CHANCE := 0.7
 var world: World
 
 var _rng := RandomNumberGenerator.new()
+## While true, what is at hand includes storage and piles on every hex around the target
+## (building takes materials from all around the site).
+var _wide := false
 
 
 func _init(w: World) -> void:
@@ -153,129 +156,306 @@ func self_actions(ch: Character) -> Array[String]:
 			continue
 		var offered := true
 		match id:
-			"clean_wound":
-				offered = not ch.body.wounds("cleaned").is_empty()
-			"bandage":
-				offered = not ch.body.wounds("bandaged").is_empty()
-			"splint":
-				offered = not ch.body.unsplinted().is_empty()
-			"build_fireplace", "build_lean_to", "build_rain_catcher":
-				offered = world.object_at(ch.cell) == null
+			"clean_wound", "bandage", "splint":
+				# Treatment is done from the condition in the Body tab (care_options).
+				offered = false
+			"gather_stones_here", "gather_tinder":
+				# Nothing is gathered on a construction's hex.
+				offered = not world.is_construction(ch.cell)
 		if offered and _known(ch, id):
 			result.append(id)
 	return result
 
 
-## Why an action can't be done right now; empty if it can.
+## Constructions the character knows how to build (the Build window), as action ids.
+func buildings(ch: Character) -> Array[String]:
+	var result: Array[String] = []
+	for id: String in Data.actions:
+		if Data.actions[id].has("builds") and _known(ch, id):
+			result.append(id)
+	return result
+
+
+# --- Self-care from the Body tab (docs/design/ui.md) ----------------------------
+
+## What helps with a condition, as action ids: treatment for an injury, "eat_best" for hunger,
+## "drink_best" for thirst. `c` is a body condition, or {type = "hunger"} / {type = "thirst"}.
+func care_options(ch: Character, c: Dictionary) -> Array[String]:
+	var result: Array[String] = []
+	match c.type:
+		"hunger":
+			result.append("eat_best")
+		"thirst":
+			result.append("drink_best")
+		"wound", "deep_wound":
+			if not c.cleaned:
+				result.append("clean_wound")
+			if not c.bandaged:
+				result.append("bandage")
+		_:
+			if c.type in Body.FRACTURES and not c.bandaged:
+				result.append("splint")
+	return result.filter(func(id: String) -> bool: return id.ends_with("_best") or _known(ch, id))
+
+
+func care_label(id: String) -> String:
+	match id:
+		"eat_best":
+			return "Eat"
+		"drink_best":
+			return "Drink"
+	return Data.action(id).label
+
+
+func care_requirements(ch: Character, id: String) -> Array:
+	var r := []
+	match id:
+		"eat_best":
+			_resource(r, not best_food(ch).is_empty(), "Food at hand", "nothing to eat at hand")
+		"drink_best":
+			_resource(r, not best_drink(ch).is_empty(), "Something to drink at hand", "nothing to drink at hand")
+		_:
+			return requirements(ch, id, ch.cell)
+	return r
+
+
+## The task for a care action, or {} if there is nothing to do it with.
+func care_task(ch: Character, id: String) -> Dictionary:
+	match id:
+		"eat_best":
+			var food := best_food(ch)
+			if food.is_empty():
+				return {}
+			if food.risk > 0.0:
+				world.message.emit("Nothing safer at hand: the %s it is." % Data.item(food.stack.id).name.to_lower())
+			return make_item_task("eat", food.stack, ch.cell)
+		"drink_best":
+			var drink := best_drink(ch)
+			if drink.is_empty():
+				return {}
+			if drink.risk > 0.0:
+				world.message.emit("Nothing safer at hand: unboiled water it is.")
+			if drink.has("catcher"):
+				return make_task("drink_rain", ch.cell)
+			return make_item_task("drink_item", drink.stack, ch.cell)
+	return make_task(id, ch.cell)
+
+
+## What is carried, and kept on the character's own hex (its storage and pile).
+func _own_hex_stacks(ch: Character) -> Array:
+	var stacks: Array = ch.inventory.entries().map(func(e: Dictionary) -> Dictionary: return e.stack)
+	var obj := world.object_at(ch.cell)
+	var pile := world.pile_at(ch.cell)
+	for storage: Storage in [obj.storage if obj else null, pile.storage if pile else null]:
+		if storage:
+			stacks.append_array(storage.stacks)
+	return stacks
+
+
+## The best food at hand: {stack, risk} or {}. Safest first (raw food is a risk), then what fills
+## the most without overfilling (if everything overfills, the least), then what spoils soonest.
+func best_food(ch: Character) -> Dictionary:
+	var room := 100.0 - float(ch.body.needs.food)
+	var filling: float = Body.HUNGER[ch.body.hunger()].get("filling", 1.0)
+	var best := {}
+	for s: Dictionary in _own_hex_stacks(ch):
+		var def := Data.item(s.id)
+		if not def.has("eat") or int(s.count) <= 0:
+			continue
+		var risk := float(def.get("raw_risk", RAW_FOOD_RISK)) if def.get("raw", false) else 0.0
+		var option := {stack = s, risk = risk, fill = float(def.eat.food) * filling, spent = _spent(s)}
+		if best.is_empty() or _better(option, best, room):
+			best = option
+	return best
+
+
+## The best drink at hand: {stack, risk} or {catcher = true, risk} or {}. Never sea water;
+## unboiled spring water only when nothing safer is there. Same order as food.
+func best_drink(ch: Character) -> Dictionary:
+	var room := 100.0 - float(ch.body.needs.water)
+	var best := {}
+	var options := []
+	for s: Dictionary in _own_hex_stacks(ch):
+		var def := Data.item(s.id)
+		if int(s.count) <= 0:
+			continue
+		if def.has("drink"):
+			options.append({stack = s, risk = 0.0, fill = float(def.drink.get("water", 0.0)), spent = 0.0})
+		elif has_water(s) and s.data.water != "sea":
+			var risk: float = world.water_risk if s.data.water == "stream" else 0.0
+			options.append({stack = s, risk = risk, fill = float(def.capacity), spent = 0.0})
+	var catcher := world.object_at(ch.cell)
+	if catcher and catcher.type == "rain_catcher" and catcher.water >= CATCHER_DRINK:
+		options.append({catcher = true, risk = 0.0, fill = CATCHER_DRINK, spent = 0.0})
+	for option: Dictionary in options:
+		if best.is_empty() or _better(option, best, room):
+			best = option
+	return best
+
+
+## Is option a better pick than b, with this much room left in the need?
+static func _better(a: Dictionary, b: Dictionary, room: float) -> bool:
+	if not is_equal_approx(a.risk, b.risk):
+		return a.risk < b.risk
+	var a_fits: bool = a.fill <= room + 0.5
+	var b_fits: bool = b.fill <= room + 0.5
+	if a_fits != b_fits:
+		return a_fits
+	if not is_equal_approx(a.fill, b.fill):
+		return a.fill > b.fill if a_fits else a.fill < b.fill
+	return a.spent > b.spent
+
+
+## How much of its keeping time a stack has used up (0 fresh, 1 gone).
+static func _spent(s: Dictionary) -> float:
+	var days := float(Data.item(s.id).get("decay_days", 0.0))
+	if days <= 0.0:
+		return 0.0
+	return float(s.get("data", {}).get("_age", 0.0)) / (days * GameClock.MINUTES_PER_DAY)
+
+
+## Why an action can't be done right now (the first thing it lacks); empty if it can.
 func missing(ch: Character, id: String, cell: Vector2i) -> String:
-	if id in ["build_fireplace", "build_lean_to", "build_rain_catcher"] and world.object_at(cell) != null:
-		return "something already stands here"
-	if id in ["build_fireplace", "build_lean_to", "build_rain_catcher", "rest", "sleep"] and world.terrain_at(cell) == "shallow":
-		return "not in the water"
-	var tool: String = Data.action(id).get("tool", "")
-	if not tool.is_empty() and _usable_tool(ch, cell, tool).is_empty():
-		return "needs %s" % ("an axe" if tool == "axe" else "a " + tool)
+	for need: Dictionary in requirements(ch, id, cell):
+		if not need.ok:
+			return need.why
+	return ""
+
+
+## Everything an action needs here and now, in order: [{kind, label, ok, why}].
+## kind is "resource" (things to have at hand: materials, tools, a container) or "condition"
+## (the place, the weather, the fire having room...). label says it for the player ("Stones 2/4"),
+## why says what is missing ("needs 4 stones"). Building takes materials from the hexes
+## around the site too.
+func requirements(ch: Character, id: String, cell: Vector2i) -> Array:
+	var def := Data.action(id)
+	var builds: String = def.get("builds", "")
+	var was_wide := _wide
+	_wide = not builds.is_empty()
+	var r := []
+	if not builds.is_empty():
+		_condition(r, world.object_at(cell) == null, "Nothing else stands here", "something already stands here")
+		_condition(r, world.is_passable(cell) and world.terrain_at(cell) != "shallow", "Dry, open land", "not in the water")
+		_condition(r, cell == ch.next_cell() or not world.find_path(ch.next_cell(), cell).is_empty(),
+			"You can get there", "you can't get there")
+	elif id in ["rest", "sleep"]:
+		_condition(r, world.terrain_at(cell) != "shallow", "Out of the water", "not in the water")
+	var tool: String = def.get("tool", "")
+	if not tool.is_empty():
+		var name := "an axe" if tool == "axe" else "a " + tool
+		_resource(r, not _usable_tool(ch, cell, tool).is_empty(), name.capitalize(), "needs %s" % name)
 	match id:
 		"gather_tinder":
-			if Weather.raining:
-				return "everything is wet"
+			_condition(r, not Weather.raining, "Dry weather", "everything is wet")
 		"fill_container", "fill_sea":
-			if not _has(ch, cell, is_empty_container):
-				return "needs an empty container"
+			_resource(r, _has(ch, cell, is_empty_container), "An empty container", "needs an empty container")
 		"build_fireplace":
-			if _available(ch, cell, "stones") < FIREPLACE_STONES:
-				return "needs %d stones" % FIREPLACE_STONES
+			_items(r, ch, cell, "stones", FIREPLACE_STONES)
 		"light_fire":
-			if _available(ch, cell, "tinder", is_dry) < 1 or _available(ch, cell, "branches", is_dry) < 2:
-				return "needs tinder and 2 branches"
+			_items(r, ch, cell, "tinder", 1, is_dry, "Dry tinder", "needs tinder and 2 branches")
+			_items(r, ch, cell, "branches", 2, is_dry, "Dry branches", "needs tinder and 2 branches")
 		"add_branches":
-			if _available(ch, cell, "branches", is_burnable) < 1:
-				return "needs branches that aren't soaked"
-			if _fire_room(cell, "branches") < 1:
-				return "the fire is full"
+			_items(r, ch, cell, "branches", 1, is_burnable, "Branches, not soaked", "needs branches that aren't soaked")
+			_condition(r, _fire_room(cell, "branches") >= 1, "Room in the fire", "the fire is full")
 		"add_firewood":
-			if _available(ch, cell, "firewood", is_burnable) < 1:
-				return "needs firewood that isn't soaked"
-			if _fire_room(cell, "firewood") < 1:
-				return "the fire is full"
+			_items(r, ch, cell, "firewood", 1, is_burnable, "Firewood, not soaked", "needs firewood that isn't soaked")
+			_condition(r, _fire_room(cell, "firewood") >= 1, "Room in the fire", "the fire is full")
 		"boil_water":
-			if not _has(ch, cell, _boilable(ch)):
-				return "needs a can with water"
+			_resource(r, _has(ch, cell, _boilable(ch)), "A can with water", "needs a can with water")
 		"stone_boil":
-			if _available(ch, cell, "stones") < STONE_BOIL_STONES:
-				return "needs %d stones" % STONE_BOIL_STONES
-			if not _has(ch, cell, _untreated):
-				return "needs a container with water"
+			_items(r, ch, cell, "stones", STONE_BOIL_STONES)
+			_resource(r, _has(ch, cell, _untreated), "A container with water", "needs a container with water")
 		"smoke_fish":
-			if _available(ch, cell, "raw_fish") + _available(ch, cell, "cooked_fish") < 1:
-				return "needs fish"
-			if _available(ch, cell, "branches") < SMOKE_BRANCHES:
-				return "needs %d branches for a rack" % SMOKE_BRANCHES
+			var fish := _available(ch, cell, "raw_fish") + _available(ch, cell, "cooked_fish")
+			_resource(r, fish >= 1, "Fish", "needs fish")
+			_items(r, ch, cell, "branches", SMOKE_BRANCHES, Callable(), "Branches for a rack", "needs %d branches for a rack" % SMOKE_BRANCHES)
 		"build_rain_catcher":
-			if _available(ch, cell, "branches") < CATCHER_BRANCHES \
-					or (_available(ch, cell, "leaves") < CATCHER_LEAVES and _available(ch, cell, "aluminium_sheet") < 1):
-				return "needs %d branches and %d leaves or a metal sheet" % [CATCHER_BRANCHES, CATCHER_LEAVES]
+			_items(r, ch, cell, "branches", CATCHER_BRANCHES)
+			_roof(r, ch, cell, CATCHER_LEAVES)
 		"drink_rain":
 			var catcher := world.object_at(cell)
-			if catcher and catcher.water < CATCHER_DRINK:
-				return "not enough water in it"
+			_condition(r, catcher == null or catcher.water >= CATCHER_DRINK, "Enough water in it", "not enough water in it")
 		"fill_rain":
 			var catcher := world.object_at(cell)
-			if not _has(ch, cell, is_empty_container):
-				return "needs an empty container"
-			if catcher and catcher.water < 10.0:
-				return "not enough water in it"
+			_resource(r, _has(ch, cell, is_empty_container), "An empty container", "needs an empty container")
+			_condition(r, catcher == null or catcher.water >= 10.0, "Enough water in it", "not enough water in it")
 		"cook":
-			if _raw_food(ch, cell).is_empty():
-				return "needs raw food"
+			_resource(r, not _raw_food(ch, cell).is_empty(), "Raw food", "needs raw food")
 		"clean_wound":
-			if not _has(ch, cell, has_water):
-				return "needs water"
+			_resource(r, _has(ch, cell, has_water), "Water", "needs water")
 		"bandage":
-			if not _has_dressing(ch, cell):
-				return "needs a cloth strip or the first-aid kit"
+			_resource(r, _has_dressing(ch, cell), "A cloth strip or the first-aid kit", "needs a cloth strip or the first-aid kit")
 		"splint":
-			if _available(ch, cell, "branches") < 1:
-				return "needs a branch"
-			if not _has_dressing(ch, cell):
-				return "needs a cloth strip or the first-aid kit"
+			_items(r, ch, cell, "branches", 1, Callable(), "", "needs a branch")
+			_resource(r, _has_dressing(ch, cell), "A cloth strip or the first-aid kit", "needs a cloth strip or the first-aid kit")
 		"drag_suitcase":
-			if ch.inventory.is_dragging():
-				return "already dragging"
+			_condition(r, not ch.inventory.is_dragging(), "Not dragging anything", "already dragging")
 		"climb_palm":
-			if not _has(ch, cell, is_rope):
-				return "needs rope (a cable or a seat belt)"
+			_resource(r, _has(ch, cell, is_rope), "Rope (or a cable, a seat belt)", "needs rope (a cable or a seat belt)")
 			var palm := world.object_at(cell)
-			if palm and palm.coconuts <= 0:
-				return "no coconuts up there"
+			_condition(r, palm == null or palm.coconuts > 0, "Coconuts up there", "no coconuts up there")
 		"catch_crabs", "gather_shellfish":
-			if world.resource_left(cell, Data.action(id).resource) <= 0:
-				return "none left here for now"
+			_condition(r, world.resource_left(cell, def.resource) > 0, "Some left here", "none left here for now")
 		"scoop_fish":
-			if not _has(ch, cell, is_cloth):
-				return "needs a piece of clothing"
-			if world.resource_left(cell, "small_fish") <= 0:
-				return "no small fish here right now"
+			_resource(r, _has(ch, cell, is_cloth), "A piece of clothing", "needs a piece of clothing")
+			_condition(r, world.resource_left(cell, "small_fish") > 0, "Small fish here", "no small fish here right now")
 		"spear_fish":
-			if world.resource_left(cell, "fish") <= 0:
-				return "no fish here right now"
+			_condition(r, world.resource_left(cell, "fish") > 0, "Fish here", "no fish here right now")
 		"build_lean_to":
-			if not world.has_shelter_support(cell):
-				return "needs a tree, or the foot of a cliff"
-			if _available(ch, cell, "logs") < 1 or _available(ch, cell, "branches") < LEAN_TO_BRANCHES \
-					or (_available(ch, cell, "leaves") < LEAN_TO_LEAVES and _available(ch, cell, "aluminium_sheet") < 1):
-				return "needs a log, %d branches and %d leaves or a metal sheet" % [LEAN_TO_BRANCHES, LEAN_TO_LEAVES]
+			_condition(r, world.has_shelter_support(cell), "A tree or the foot of a cliff next to it", "needs a tree, or the foot of a cliff")
+			_items(r, ch, cell, "logs", 1)
+			_items(r, ch, cell, "branches", LEAN_TO_BRANCHES)
+			_roof(r, ch, cell, LEAN_TO_LEAVES)
 		"repair_shelter":
 			var shelter := world.shelter_at(cell)
-			if shelter and shelter.durability >= 99.0:
-				return "it's in good shape"
-			if _available(ch, cell, "leaves") < REPAIR_ITEMS and _available(ch, cell, "branches") < REPAIR_ITEMS:
-				return "needs %d leaves or branches" % REPAIR_ITEMS
+			_condition(r, shelter == null or shelter.durability < 99.0, "Needs repair", "it's in good shape")
+			var enough := _available(ch, cell, "leaves") >= REPAIR_ITEMS or _available(ch, cell, "branches") >= REPAIR_ITEMS
+			_resource(r, enough, "%d leaves or %d branches" % [REPAIR_ITEMS, REPAIR_ITEMS], "needs %d leaves or branches" % REPAIR_ITEMS)
 		"bedding_grass", "bedding_leaves":
-			var bed: Dictionary = World.BEDDING[Data.action(id).bedding]
-			if _available(ch, cell, bed.item, is_dry) < int(bed.count):
-				return "needs %d dry %s" % [bed.count, Data.item(bed.item).name.to_lower()]
-	return ""
+			var bed: Dictionary = World.BEDDING[def.bedding]
+			var bed_name: String = Data.item(bed.item).name.to_lower()
+			_items(r, ch, cell, bed.item, int(bed.count), is_dry, "Dry " + bed_name, "needs %d dry %s" % [bed.count, bed_name])
+	_wide = was_wide
+	return r
+
+
+## How many of an action's requirements of one kind are met: [met, all].
+static func count_met(needs: Array, kind: String) -> Array:
+	var met := 0
+	var all := 0
+	for need: Dictionary in needs:
+		if need.kind == kind:
+			all += 1
+			met += 1 if need.ok else 0
+	return [met, all]
+
+
+func _condition(r: Array, ok: bool, label: String, why: String) -> void:
+	r.append({kind = "condition", ok = ok, label = label, why = why})
+
+
+func _resource(r: Array, ok: bool, label: String, why: String) -> void:
+	r.append({kind = "resource", ok = ok, label = label, why = why})
+
+
+## A number of one item at hand: "Stones 2/4".
+func _items(r: Array, ch: Character, cell: Vector2i, id: String, count: int, filter := Callable(),
+		label := "", why := "") -> void:
+	var have := _available(ch, cell, id, filter)
+	var item_name: String = Data.item(id).name
+	if label.is_empty():
+		label = item_name
+	if why.is_empty():
+		why = "needs %d %s" % [count, item_name.to_lower()] if count > 1 else "needs a %s" % item_name.to_lower()
+	_resource(r, have >= count, "%s %d/%d" % [label, mini(have, count), count], why)
+
+
+## A roof: so many palm leaves, or one metal sheet.
+func _roof(r: Array, ch: Character, cell: Vector2i, leaves: int) -> void:
+	var have := _available(ch, cell, "leaves")
+	var ok := have >= leaves or _available(ch, cell, "aluminium_sheet") >= 1
+	_resource(r, ok, "Leaves %d/%d or a metal sheet" % [mini(have, leaves), leaves],
+		"needs %d leaves or a metal sheet" % leaves)
 
 
 func make_task(id: String, cell: Vector2i) -> Dictionary:
@@ -428,7 +608,7 @@ func can_continue(ch: Character, task: Dictionary) -> String:
 			if option.id == id and not option.enabled:
 				return option.reason
 		return ""
-	if target_kind not in ["self", "none"] and id not in cell_actions(task.target):
+	if target_kind not in ["self", "none", "build"] and id not in cell_actions(task.target):
 		return "it's not there any more"
 	var reason := missing(ch, id, task.target)
 	if not reason.is_empty():
@@ -677,10 +857,17 @@ func _wear_tool(ch: Character, task: Dictionary) -> void:
 
 ## Called when a task's time is up: applies its effects.
 func finish(ch: Character, task: Dictionary) -> void:
+	# Building takes materials from all around the site.
+	_wide = Data.action(task.id).has("builds")
+	_finish(ch, task)
+	_wide = false
+
+
+func _finish(ch: Character, task: Dictionary) -> void:
 	var id: String = task.id
 	var target_kind: String = Data.action(id).get("target", "")
 	# The target may have changed on the way (a fire went out, a tree was cut).
-	if target_kind not in ["self", "item", "none", "make"] and id not in cell_actions(task.target):
+	if target_kind not in ["self", "item", "none", "make", "build"] and id not in cell_actions(task.target):
 		world.message.emit("Couldn't do it: it's not there any more.")
 		return
 	if target_kind != "item":
@@ -1174,7 +1361,9 @@ func _storages_at_hand(ch: Character, cell: Vector2i) -> Array[Storage]:
 	var result: Array[Storage] = []
 	# Planning work on a hex further away: the pile underfoot stays here, so it doesn't count.
 	var cells: Array[Vector2i] = [cell]
-	if world.is_near(ch.cell, cell):
+	if _wide:
+		cells.append_array(world.neighbors(cell))
+	elif world.is_near(ch.cell, cell):
 		cells.append(ch.cell)
 	for c in cells:
 		var obj := world.object_at(c)

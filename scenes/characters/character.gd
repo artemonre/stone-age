@@ -101,6 +101,11 @@ func current_task() -> Dictionary:
 
 
 ## Game minutes the current task takes in total; 0 when idle.
+## The action being done now ("sleep", "cook"...), or "" when walking or idle.
+func current_action() -> String:
+	return _task.get("id", "") if _task.get("kind") == "act" else ""
+
+
 func current_task_minutes() -> float:
 	return _task.get("minutes", 0.0)
 

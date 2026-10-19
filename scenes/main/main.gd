@@ -35,6 +35,14 @@ var _since_save := 0.0
 var _press_time := 0
 ## The long press already opened the menu during this press: releasing does nothing more.
 var _long_fired := false
+## This press is the second tap of a double tap: releasing it walks there.
+var _double := false
+## The zoom a new game starts with (about DEFAULT_HEXES_ACROSS hexes across).
+var _default_zoom := 4
+## Placing a building: its action id, the hex the blueprint is on, and the view to go back to.
+var _build_id := ""
+var _build_cell := Vector2i.ZERO
+var _view_before := {}
 
 @onready var _world: World = $World
 @onready var _camera: Camera2D = $Camera
@@ -43,7 +51,8 @@ var _long_fired := false
 
 func _ready() -> void:
 	var width := get_viewport_rect().size.x
-	_set_zoom(int(width / (DEFAULT_HEXES_ACROSS * HEX_STEP_X + 8)))
+	_default_zoom = int(width / (DEFAULT_HEXES_ACROSS * HEX_STEP_X + 8))
+	_set_zoom(_default_zoom)
 	_camera.position = _world.player.position
 	_clamp_camera()
 	_hud.setup(_world.player, _world)
@@ -52,6 +61,9 @@ func _ready() -> void:
 	_world.observed.connect(func(title: String, text: String) -> void: _hud.show_event(title, text))
 	_hud.wait_pressed.connect(_on_wait_pressed)
 	_hud.action_chosen.connect(_on_action_chosen)
+	_hud.build_requested.connect(_start_building)
+	_hud.build_confirmed.connect(_confirm_building)
+	_hud.build_cancelled.connect(_stop_building)
 	_hud.menu_closed.connect(func() -> void:
 		GameClock.release("menu")
 		if not _world.player.is_busy():
@@ -95,6 +107,9 @@ func restart() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not _build_id.is_empty():
+		_building_input(event)
+		return
 	if event is InputEventScreenTouch:
 		_on_touch(event)
 	elif event is InputEventScreenDrag:
@@ -112,6 +127,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _on_touch(event: InputEventScreenTouch) -> void:
 	if event.pressed:
+		if event.double_tap:
+			_double = true
 		_touches[event.index] = event.position
 		if _touches.size() == 2:
 			_multi_touch = true
@@ -152,14 +169,24 @@ func _on_mouse_button(event: InputEventMouseButton) -> void:
 				_press_position = event.position
 				_press_time = Time.get_ticks_msec()
 				_long_fired = false
+				if event.double_click:
+					_double = true
 			elif _pressed:
 				_pressed = false
-				if not _dragging and not _multi_touch and not _long_fired:
+				var double := _double
+				_double = false
+				if _dragging or _multi_touch or _long_fired:
+					return
+				if double:
+					_walk_to(event.position)
+				else:
 					_tap(event.position)
 
 
 ## A long press opens the hex's menu as soon as the finger has been held long enough.
 func _process(_delta: float) -> void:
+	if not _build_id.is_empty():
+		return
 	if _pressed and not _dragging and not _multi_touch and not _long_fired 			and Time.get_ticks_msec() - _press_time >= LONG_PRESS * 1000.0:
 		_long_fired = true
 		_tap(_press_position, true)
@@ -201,16 +228,32 @@ func _tap(screen_position: Vector2, long_press := false) -> void:
 	_world.player.command(plan.path)
 
 
+## A double tap walks to any hex: one that can't be walked onto, as close as possible.
+func _walk_to(screen_position: Vector2) -> void:
+	_close_action_menu()
+	_hud.close_settings()
+	var world_position := get_viewport().get_canvas_transform().affine_inverse() * screen_position
+	var cell := _world.position_to_cell(world_position)
+	var plan := _world.plan_walk_near(_world.player, cell)
+	if plan.is_empty():
+		if cell != _world.player.next_cell():
+			_hud.show_message("Can't go there")
+		return
+	_world.show_marker(cell)
+	_world.player.command(plan.path)
+
+
 func _show_action_menu(cell: Vector2i, actions: Array[String], title: String) -> void:
 	var options := []
 	for id in actions:
 		if id == WALK_HERE:
-			options.append({id = id, label = "Go here", tool = "sneakers", enabled = true, reason = ""})
+			options.append({id = id, label = "Walk", tool = "sneakers", enabled = true, reason = ""})
 			continue
 		var def := Data.action(id)
+		var needs := _world.rules.requirements(_world.player, id, cell)
 		var reason := _world.rules.missing(_world.player, id, cell)
 		var times := _world.rules.max_repeat(_world.player, id, cell) if reason.is_empty() else 1
-		options.append({id = id, label = def.label, tool = def.get("icon", "hand"), enabled = reason.is_empty(), reason = reason,
+		options.append({id = id, label = def.label, tool = def.get("icon", "hand"), enabled = reason.is_empty(), reason = reason, needs = needs,
 			repeat = times, repeat_start = _world.rules.repeat_start(_world.player, id, times), repeat_yield = _world.rules.repeat_yield(id)})
 	_world.show_marker(cell)
 	GameClock.hold("menu")
@@ -233,6 +276,66 @@ func _on_action_chosen(id: String, cell: Vector2i, times: int) -> void:
 		return
 	_world.show_marker(cell)
 	_world.player.command(plan.path, plan.get("action", {}))
+
+
+# --- Placing a building (docs/design/ui.md) -------------------------------------
+
+## The map stays still at the default zoom around the character; the blueprint starts on the
+## character's hex and moves to any hex tapped.
+func _start_building(id: String) -> void:
+	_build_id = id
+	_view_before = {zoom = _zoom, position = _camera.position}
+	_set_zoom(_default_zoom)
+	_camera.position = _world.player.position
+	_clamp_camera()
+	_pressed = false
+	GameClock.hold("build")
+	_hud.show_build_mode(id)
+	_move_blueprint(_world.player.next_cell())
+
+
+func _move_blueprint(cell: Vector2i) -> void:
+	_build_cell = cell
+	var needs := _world.rules.requirements(_world.player, _build_id, cell)
+	var ok := not needs.any(func(n: Dictionary) -> bool: return not n.ok)
+	_world.show_blueprint(Data.action(_build_id).builds, cell, ok)
+	_hud.update_build_mode(needs)
+
+
+## Only taps count while placing: no panning, zooming or menus.
+func _building_input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
+		return
+	if event.pressed:
+		_pressed = true
+		_press_position = event.position
+	elif _pressed:
+		_pressed = false
+		if event.position.distance_to(_press_position) <= TAP_SLOP:
+			var world_position: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * event.position
+			_move_blueprint(_world.position_to_cell(world_position))
+
+
+func _confirm_building() -> void:
+	var plan := _world.plan_action(_world.player, _build_cell, _build_id)
+	var cell := _build_cell
+	_stop_building()
+	if plan.is_empty():
+		_hud.show_message("Can't get there")
+		return
+	_world.show_marker(cell)
+	_world.player.command(plan.path, plan.action)
+
+
+func _stop_building() -> void:
+	_build_id = ""
+	_world.hide_blueprint()
+	_hud.hide_build_mode()
+	GameClock.release("build")
+	if not _view_before.is_empty():
+		_set_zoom(_view_before.zoom)
+		_camera.position = _view_before.position
+		_clamp_camera()
 
 
 func _on_wait_pressed() -> void:

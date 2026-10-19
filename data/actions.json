@@ -14,9 +14,9 @@
 	"gather_tinder": { "hands": true, "hand_tools": ["blade"], "label": "Gather tinder", "doing": "Gathering tinder", "icon": "hand", "bubble": "tinder", "minutes": 20, "target": "self", "terrain": ["grass", "grass_dark"], "gives": { "tinder": 2 }, "costs": { "rest": 2 }, "special": "tinder" },
 
 	"drink": { "hands": true, "label": "Drink", "doing": "Drinking", "icon": "hand", "bubble": "drink", "minutes": 5, "target": "terrain:fresh_water", "special": "drink_source", "water": "stream" },
-	"drink_sea": { "hands": true, "label": "Drink seawater", "doing": "Drinking", "icon": "hand", "bubble": "drink", "minutes": 5, "target": "terrain:water,shallow", "special": "drink_source", "water": "sea" },
+	"drink_sea": { "hands": true, "label": "Drink seawater", "doing": "Drinking", "icon": "hand", "bubble": "drink", "minutes": 5, "target": "terrain:water", "special": "drink_source", "water": "sea" },
 	"fill_container": { "label": "Fill a container", "doing": "Filling", "icon": "bottle", "bubble": "bottle", "minutes": 5, "target": "terrain:fresh_water", "special": "fill", "water": "stream" },
-	"fill_sea": { "label": "Fill with seawater", "doing": "Filling", "icon": "bottle", "bubble": "bottle", "minutes": 5, "target": "terrain:water,shallow", "special": "fill", "water": "sea" },
+	"fill_sea": { "label": "Fill with seawater", "doing": "Filling", "icon": "bottle", "bubble": "bottle", "minutes": 5, "target": "terrain:water", "special": "fill", "water": "sea" },
 
 	"look_inside": { "label": "Look inside", "icon": "look", "minutes": 0, "target": "storage", "special": "open_window" },
 	"split_log": { "hard": true, "label": "Split a log", "doing": "Splitting wood", "icon": "axe", "bubble": "firewood", "minutes": 60, "target": "pile:logs", "tool": "axe", "wear": { "sharp": 8, "handle": 4 }, "costs": { "rest": 10 }, "injury": { "wound": 0.05 }, "special": "split" },
@@ -24,7 +24,7 @@
 	"look_pile": { "label": "Look through", "icon": "look", "minutes": 0, "target": "pile", "stand_on": true, "special": "open_window" },
 	"drag_suitcase": { "label": "Drag it", "doing": "Grabbing the suitcase", "icon": "hand", "minutes": 2, "target": "object:suitcase", "special": "drag_object" },
 
-	"build_fireplace": { "hard": true, "label": "Build a fireplace", "doing": "Building a fireplace", "icon": "fireplace", "bubble": "fireplace", "minutes": 30, "target": "self", "costs": { "rest": 5 }, "special": "build_fireplace" },
+	"build_fireplace": { "name": "Fireplace", "summary": "A ring of stones: a safe place for a fire.", "description": "Stones keep the fire together, out of the wind, and stop it creeping into dry grass. Here you cook, boil water, smoke fish and keep warm at night.", "builds": "fireplace", "hard": true, "label": "Build a fireplace", "doing": "Building a fireplace", "icon": "fireplace", "bubble": "fireplace", "minutes": 30, "target": "build", "costs": { "rest": 5 }, "special": "build_fireplace" },
 	"light_fire": { "hands": true, "hard": true, "label": "Light a fire", "doing": "Making fire", "icon": "hand", "bubble": "fire", "minutes": 30, "target": "fire_unlit", "costs": { "rest": 15 }, "special": "light_fire" },
 	"add_branches": { "label": "Add branches", "doing": "Feeding the fire", "icon": "branches", "minutes": 2, "target": "fire_lit", "special": "fuel", "fuel": "branches" },
 	"add_firewood": { "label": "Add firewood", "doing": "Feeding the fire", "icon": "firewood", "minutes": 2, "target": "fire_lit", "special": "fuel", "fuel": "firewood" },
@@ -32,12 +32,12 @@
 	"boil_water": { "label": "Boil water", "doing": "Boiling water", "icon": "can", "bubble": "boil", "minutes": 20, "target": "fire_lit", "special": "boil" },
 	"stone_boil": { "label": "Boil with hot stones", "doing": "Heating stones", "icon": "stones", "bubble": "boil", "minutes": 45, "target": "fire_lit", "costs": { "rest": 2 }, "special": "stone_boil" },
 	"smoke_fish": { "label": "Smoke fish", "doing": "Smoking fish", "icon": "fish_smoked", "bubble": "fish_smoked", "minutes": 180, "target": "fire_lit", "costs": { "rest": 2 }, "special": "smoke" },
-	"build_rain_catcher": { "label": "Build a rain catcher", "doing": "Building a rain catcher", "icon": "catcher", "bubble": "catcher", "minutes": 40, "target": "self", "costs": { "rest": 4 }, "special": "build_catcher" },
+	"build_rain_catcher": { "name": "Rain catcher", "summary": "Catches rainwater to drink.", "description": "Leaves or a metal sheet on a frame of branches, sloping into a container. Rainwater caught straight from the sky is safe to drink. It fills only when it rains.", "builds": "rain_catcher", "label": "Build a rain catcher", "doing": "Building a rain catcher", "icon": "catcher", "bubble": "catcher", "minutes": 40, "target": "build", "costs": { "rest": 4 }, "special": "build_catcher" },
 	"drink_rain": { "hands": true, "label": "Drink", "doing": "Drinking", "icon": "hand", "bubble": "drink", "minutes": 5, "target": "object:rain_catcher", "special": "drink_catcher" },
 	"fill_rain": { "label": "Fill a container", "doing": "Filling", "icon": "bottle", "bubble": "bottle", "minutes": 5, "target": "object:rain_catcher", "special": "fill_catcher" },
 	"cook": { "label": "Cook", "doing": "Cooking", "icon": "fish", "bubble": "fish_cooked", "minutes": 30, "target": "fire_lit", "special": "cook" },
 
-	"build_lean_to": { "hard": true, "label": "Build a lean-to", "doing": "Building a lean-to", "icon": "shelter", "bubble": "shelter", "minutes": 180, "target": "self", "costs": { "rest": 30 }, "injury": { "wound": 0.05 }, "special": "build_lean_to" },
+	"build_lean_to": { "name": "Lean-to", "summary": "A simple shelter against a tree or a cliff.", "description": "A log leaning on a tree or the foot of a cliff, branches along it and a roof of leaves or metal. Shelter from rain and sun, a dry place to sleep and to keep your things.", "builds": "lean_to", "hard": true, "label": "Build a lean-to", "doing": "Building a lean-to", "icon": "shelter", "bubble": "shelter", "minutes": 180, "target": "build", "costs": { "rest": 30 }, "injury": { "wound": 0.05 }, "special": "build_lean_to" },
 	"repair_shelter": { "label": "Repair", "doing": "Repairing the shelter", "icon": "leaves", "bubble": "shelter", "minutes": 30, "target": "object:lean_to", "costs": { "rest": 5 }, "special": "repair" },
 	"bedding_grass": { "label": "Grass bedding", "doing": "Making a bed", "icon": "tinder", "bubble": "tinder", "minutes": 20, "target": "object:lean_to", "special": "bedding", "bedding": "grass" },
 	"bedding_leaves": { "label": "Leaf bedding", "doing": "Making a bed", "icon": "leaves", "bubble": "leaves", "minutes": 20, "target": "object:lean_to", "special": "bedding", "bedding": "leaves" },

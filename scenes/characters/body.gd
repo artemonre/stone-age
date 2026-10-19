@@ -242,6 +242,15 @@ func eat(amount: float) -> void:
 		_on_hunger_changed()
 
 
+## Thirst shown as a condition: {name, hint}, or {} when not thirsty.
+func thirst() -> Dictionary:
+	if needs.water > 50.0:
+		return {}
+	if needs.water > NEED_LOW:
+		return {name = "Thirsty", hint = "Drink something soon."}
+	return {name = "Very thirsty", hint = "Thirst weakens you fast. Drink now."}
+
+
 func hunger() -> Hunger:
 	if needs.food > 50.0:
 		return Hunger.FED

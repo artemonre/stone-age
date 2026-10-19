@@ -7,6 +7,8 @@ extends PanelContainer
 signal closed
 ## A timed item action (eating, drinking...) for the character to perform.
 signal task_requested(task: Dictionary)
+## Build was chosen on a building's card: placing it on the map comes next.
+signal build_requested(id: String)
 
 const WEAR_LEFT := ["head", "body", "layer", "shoulder"]
 const WEAR_RIGHT := ["wrist", "legs", "feet"]
@@ -60,6 +62,12 @@ var _split_count := 1
 var _count_for := {}
 ## The recipe whose Make counter is open.
 var _make_count := ""
+## The building whose card is open in the Build window ("" for the grid).
+var _build_open := ""
+## The condition in the Body tab whose care actions are shown ("hunger", "thirst", "c0"...).
+var _care_open := ""
+## Where a press on a condition started (a swipe doesn't open it).
+var _care_press := Vector2.ZERO
 
 
 func setup(hud: Hud, character: Character, world: World) -> void:
@@ -134,6 +142,7 @@ func last_tab() -> String:
 
 func open(tab: String, cell: Vector2i) -> void:
 	_cell = cell
+	_build_open = ""
 	_selected = {}
 	_place()
 	show()
@@ -212,6 +221,8 @@ func _rebuild() -> void:
 			_build_make()
 		"codex":
 			_build_codex()
+		"build":
+			_build_buildings()
 	_update_popup.call_deferred()
 
 
@@ -242,26 +253,16 @@ func _build_body() -> void:
 	_content.add_child(_label("%s   ·   Feeling %s" % [health, body.temperature_name()]))
 	_content.add_child(_title("Conditions"))
 	var stage := body.hunger()
+	var thirst := body.thirst()
+	if not thirst.is_empty():
+		_care_row(_need_row("drink", thirst.name, thirst.hint), "thirst", {type = "thirst"})
 	if stage != Body.Hunger.FED:
 		var hunger: Dictionary = Body.HUNGER[stage]
-		var hunger_row := HBoxContainer.new()
-		hunger_row.add_theme_constant_override("separation", _hud.px(8))
-		var icon := TextureRect.new()
-		icon.texture = _hud.icon("food", 24.0, 0.0)
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		hunger_row.add_child(icon)
-		var text := VBoxContainer.new()
-		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		text.add_child(_label(hunger.name))
-		var hint := _label(hunger.hint, 12)
-		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		text.add_child(hint)
-		hunger_row.add_child(text)
-		_content.add_child(hunger_row)
-	if body.conditions.is_empty() and stage == Body.Hunger.FED:
+		_care_row(_need_row("food", hunger.name, hunger.hint), "hunger", {type = "hunger"})
+	if body.conditions.is_empty() and stage == Body.Hunger.FED and thirst.is_empty():
 		_content.add_child(_label("No injuries or illness."))
-	for c in body.conditions:
-		_content.add_child(_condition_row(c))
+	for i in body.conditions.size():
+		_care_row(_condition_row(body.conditions[i]), "c%d" % i, body.conditions[i])
 
 	_content.add_child(_title("Debug"))
 	var grid := GridContainer.new()
@@ -282,6 +283,73 @@ func _build_body() -> void:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.pressed.connect(extras[text])
 		grid.add_child(button)
+
+
+## A row for hunger or thirst: icon, name, hint.
+func _need_row(icon_name: String, title: String, hint_text: String) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", _hud.px(8))
+	var icon := TextureRect.new()
+	icon.texture = _hud.icon(icon_name, 24.0, 0.0)
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	row.add_child(icon)
+	var text := VBoxContainer.new()
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.add_child(_label(title))
+	var hint := _label(hint_text, 12)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.add_child(hint)
+	row.add_child(text)
+	return row
+
+
+## Adds a condition row; tapping it shows what helps (Clean, Bandage, Splint, Eat, Drink) right
+## under it. A condition nothing can be done about doesn't open.
+func _care_row(row: Control, key: String, c: Dictionary) -> void:
+	_content.add_child(row)
+	var options := _world.rules.care_options(_character, c)
+	if options.is_empty():
+		return
+	row.mouse_filter = Control.MOUSE_FILTER_STOP
+	for child in row.find_children("*", "Control", true, false):
+		(child as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.gui_input.connect(func(event: InputEvent) -> void:
+		if not (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
+			return
+		if event.pressed:
+			_care_press = event.global_position
+		elif event.global_position.distance_to(_care_press) < _hud.px(10):
+			_care_open = "" if _care_open == key else key
+			_rebuild())
+	if _care_open != key:
+		return
+	var buttons := HFlowContainer.new()
+	buttons.add_theme_constant_override("h_separation", _hud.px(8))
+	buttons.add_theme_constant_override("v_separation", _hud.px(8))
+	_content.add_child(buttons)
+	for id in options:
+		var label := _world.rules.care_label(id)
+		var needs := _world.rules.care_requirements(_character, id)
+		var button := _button(label, "")
+		button.custom_minimum_size.x = _hud.px(110)
+		_hud.corner_counts(button, needs)
+		if needs.any(func(n: Dictionary) -> bool: return not n.ok):
+			_hud.inactive_look(button)
+			button.pressed.connect(func() -> void: _hud.show_hint(label, needs))
+		else:
+			button.pressed.connect(func() -> void: _care(id))
+		buttons.add_child(button)
+
+
+func _care(id: String) -> void:
+	var task := _world.rules.care_task(_character, id)
+	if task.is_empty():
+		_rebuild()
+		return
+	_care_open = ""
+	task_requested.emit(task)
+	_working = true
+	_rebuild()
 
 
 func _wear_column(slots: Array) -> VBoxContainer:
@@ -594,6 +662,75 @@ func _build_make() -> void:
 					_make_count = ""
 					_rebuild())
 				_content.add_child(picker)
+
+
+# --- Build window (docs/design/ui.md) --------------------------------------------
+
+## Buildings as square buttons: icon, name, and resources and conditions met in the corners
+## (for building where the character stands). Tapping one opens its card.
+func _build_buildings() -> void:
+	if not _build_open.is_empty():
+		_build_card(_build_open)
+		return
+	var rules := _world.rules
+	var ids := rules.buildings(_character)
+	if ids.is_empty():
+		_content.add_child(_label("Nothing to build yet."))
+		return
+	var grid := HFlowContainer.new()
+	grid.add_theme_constant_override("h_separation", _hud.px(8))
+	grid.add_theme_constant_override("v_separation", _hud.px(8))
+	_content.add_child(grid)
+	for id in ids:
+		var def := Data.action(id)
+		var button := Button.new()
+		button.text = def.name
+		button.icon = _hud.icon(def.icon, 32.0, 4.0)
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		button.custom_minimum_size = Vector2(_hud.px(96), _hud.px(96))
+		button.add_theme_font_size_override("font_size", _hud.px(13))
+		_hud.corner_counts(button, rules.requirements(_character, id, _character.next_cell()))
+		button.pressed.connect(func() -> void:
+			_build_open = id
+			_rebuild())
+		grid.add_child(button)
+
+
+## A building's card: big icon, name, short description, what it needs here (green/red),
+## and Build / Close.
+func _build_card(id: String) -> void:
+	var def := Data.action(id)
+	var picture := TextureRect.new()
+	picture.texture = _hud.icon(def.icon, 64.0, 0.0)
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	_content.add_child(picture)
+	var title := _title(def.name)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_content.add_child(title)
+	var summary := _label(def.summary, 13)
+	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_content.add_child(summary)
+	for line in _hud.requirement_lines(_world.rules.requirements(_character, id, _character.next_cell()), 13):
+		_content.add_child(line)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", _hud.px(8))
+	_content.add_child(row)
+	var build := _button("Build", "")
+	build.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	build.pressed.connect(func() -> void:
+		_build_open = ""
+		close()
+		build_requested.emit(id))
+	row.add_child(build)
+	var back := _button("Close", "")
+	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	back.pressed.connect(func() -> void:
+		_build_open = ""
+		_rebuild())
+	row.add_child(back)
 
 
 func _make(id: String, times: int) -> void:

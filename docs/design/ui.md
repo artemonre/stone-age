@@ -1,9 +1,79 @@
 # UI, menus and layouts
 
-Status: **open, planned for M4.** Nothing here is built yet.
+Status: **M4.** Step 1 (below) is built and waiting for play-testing; the menu choice comes after it.
 
 The HUD works, but it was built one piece at a time while the systems grew. Before M4 adds
 more actions, it needs a proper pass on menus and layouts as a whole.
+
+## Step 1: fewer actions at every moment (M4, built 2026-10-19)
+
+Before choosing a new menu, cut what each menu has to show. The menu itself stays as it is
+for now.
+
+### Build window
+
+- A small icon button above **Make** opens the **Build** window: every construction (anything
+  built on a hex), as a grid of square buttons: icon, a one-line name, and two numbers in the top
+  corners: resources (left) and conditions (right) as met/all, e.g. 1/2. Nothing shows when
+  there are none. Only buildings the character knows appear (as in Make).
+- Tapping one opens its card: a bigger icon, the name, a short description, the resources and
+  the conditions (green when met right now, red when not), and **Build** / **Close**.
+- **Build** switches to placing: the rest of the interface hides; the map stays still (no panning
+  or zooming; it shows the default zoom around the character). Resources and conditions are at the
+  top of the screen; at the bottom the name and full description, with **Build** and **Cancel**
+  above them. A see-through blueprint of the building stands on the character's hex, green when
+  it can be built there and red when it can't. Tapping any hex moves it there. **Build** is active
+  only when everything is met; the character then walks to that hex and builds it.
+- Building, the character stands on the construction's hex, but takes materials from the hexes
+  around it too (only for constructing).
+- Conditions: nothing else stands on the hex; dry, open land; the character can get there; the
+  lean-to also needs a tree or the foot of a cliff next to it. A pile on the chosen hex is no
+  problem: it is moved to the land next to it.
+
+### Constructions
+
+- The fireplace, the lean-to and the rain catcher are **constructions**. You can walk through
+  them. While someone stands on one without being inside it (sleeping or resting in the lean-to),
+  it is drawn see-through.
+- It is used from its own hex or any hex next to it.
+- Nothing lies on a construction's hex: anything put down there goes into its storage if it has
+  one (the lean-to), otherwise onto the land next to it, as in the water. Nothing is gathered
+  there either (no stones or tinder underfoot, no crabs).
+
+### One main source per hex
+
+Every hex has one main thing to do something with, sometimes one extra:
+
+- a construction, a tree, a palm, a rock, the crate or suitcase, water, a spring...;
+- the extra is a pile next to a palm or a rock, crabs under a palm, or someone standing there.
+- Shallow water has one kind of catch: shellfish by rocky shores, otherwise fish or small fish.
+  Drinking or filling from the sea is offered only on deep water for now.
+- Gathering stones or tinder underfoot is offered on the character's own hex, except on a
+  construction.
+
+### Walk
+
+- A hex that can be walked onto has a big **Walk** button at the top of its menu, always in the
+  same place. Not on the character's own hex.
+- A double tap walks anywhere, also to a plain hex or one that can't be walked onto (as close as
+  possible). A single tap on a plain hex still walks straight away.
+
+### Actions that can't be done yet
+
+- An action button shows only its name, plus the two corner numbers (resources and
+  conditions, met/all). An inactive one is dimmed; tapping it opens a small card with what it
+  needs, green and red.
+
+### Self-care from the character window
+
+- Tapping a condition in the Body tab shows what helps: Clean and Bandage for a wound, Splint for
+  a fracture, Eat when hungry, Drink when thirsty. They are no longer in the hex menu.
+- **Eat** and **Drink** pick the best thing to hand (carried, or kept on the character's own hex,
+  including a rain catcher standing there): the safest first (no raw-food risk, no unboiled
+  water if there is something better; never sea water); then what fills the most without
+  overfilling (if everything overfills, the smallest); then what spoils soonest.
+- Eating and drinking a chosen item from the inventory stays as it is. Rest and sleep stay in the
+  hex menu for now.
 
 ## Known problems
 
