@@ -51,6 +51,7 @@ var _menu_args := []
 ## The big Walk button at the top of the action menu, for hexes that can be walked onto.
 var _walk: Button
 ## Placing a building: what it needs (top), and Build / Cancel with its name and text (bottom).
+var _build_layer: MarginContainer
 var _build_top: PanelContainer
 var _build_bottom: PanelContainer
 var _build_ok: Button
@@ -59,6 +60,8 @@ var _build_button: Button
 var _thirst_icon := false
 ## A small card telling what an action needs (tapping an action that can't be done yet).
 var _hint: PanelContainer
+## Holds the hint card in the middle of the screen (containers size wrapped text properly).
+var _hint_layer: CenterContainer
 
 @onready var _margin: MarginContainer = $Margin
 @onready var _clock: Label = %Clock
@@ -144,8 +147,26 @@ func setup(character: Character, world: World) -> void:
 		else:
 			open_window("build", _character.cell))
 	message_row.add_child(_build_button)
-	_build_top = _overlay_panel()
-	_build_bottom = _overlay_panel()
+	# Placing a building: a panel at the top and one at the bottom, the map free between them.
+	_build_layer = MarginContainer.new()
+	_build_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_build_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["left", "right", "bottom"]:
+		_build_layer.add_theme_constant_override("margin_" + side, px(12))
+	_build_layer.add_theme_constant_override("margin_top", px(32))
+	_build_layer.hide()
+	add_child(_build_layer)
+	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_build_layer.add_child(column)
+	_build_top = _paper_panel()
+	column.add_child(_build_top)
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(gap)
+	_build_bottom = _paper_panel()
+	column.add_child(_build_bottom)
 	_walk = Button.new()
 	_walk.text = "Walk"
 	_style_button(_walk)
@@ -157,14 +178,17 @@ func setup(character: Character, world: World) -> void:
 	_menu_title.get_parent().add_child(_walk)
 	_menu_title.get_parent().move_child(_walk, _menu_title.get_index() + 1)
 	# Added last, so the card shows above the character window too.
-	_hint = PanelContainer.new()
-	_hint.theme = paper_theme
+	_hint_layer = CenterContainer.new()
+	_hint_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_hint_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint_layer.hide()
+	add_child(_hint_layer)
+	_hint = _paper_panel()
 	var hint_style := panel_style()
 	hint_style.bg_color = Palette.PAPER_HOVER
 	hint_style.border_color = Palette.TITLE
 	_hint.add_theme_stylebox_override("panel", hint_style)
-	_hint.hide()
-	add_child(_hint)
+	_hint_layer.add_child(_hint)
 	_update_bars()
 	_update_condition_icons()
 
@@ -384,29 +408,11 @@ func _place_menu(above: Vector2, below: Vector2) -> void:
 	_menu.position = Vector2(side, y).round()
 
 
-## A panel for placing a building; _place_overlay puts it across the top or bottom.
-func _overlay_panel() -> PanelContainer:
+func _paper_panel() -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.theme = paper_theme
 	panel.add_theme_stylebox_override("panel", panel_style())
-	panel.hide()
-	add_child(panel)
 	return panel
-
-
-## Wrapped text knows its height only once laid out at full width: measure again a frame later.
-func _place_later(panel: PanelContainer, top: bool) -> void:
-	await get_tree().process_frame
-	_place_overlay(panel, top)
-
-
-## Full screen width (less the margins), at the top or the bottom, as tall as its content.
-func _place_overlay(panel: PanelContainer, top: bool) -> void:
-	var screen := get_viewport().get_visible_rect().size
-	panel.custom_minimum_size.x = screen.x - 2 * px(12)
-	panel.size = Vector2.ZERO
-	panel.reset_size()
-	panel.position = Vector2(px(12), px(32) if top else screen.y - px(12) - panel.size.y).round()
 
 
 ## Placing a building: the rest of the interface hides; the top shows what it needs, the bottom
@@ -449,10 +455,7 @@ func show_build_mode(id: String) -> void:
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.add_theme_font_size_override("font_size", px(13))
 	box.add_child(text)
-	_build_bottom.show()
-	_build_top.show()
-	_place_overlay(_build_bottom, false)
-	_place_later(_build_bottom, false)
+	_build_layer.show()
 
 
 ## What the building needs where the blueprint stands now; Build is active when all is met.
@@ -465,19 +468,16 @@ func update_build_mode(needs: Array) -> void:
 	_build_top.add_child(box)
 	for line in requirement_lines(needs, 13):
 		box.add_child(line)
-	_place_overlay(_build_top, true)
-	_place_later(_build_top, true)
 	_build_ok.disabled = needs.any(func(n: Dictionary) -> bool: return not n.ok)
 
 
 func hide_build_mode() -> void:
-	_build_top.hide()
-	_build_bottom.hide()
+	_build_layer.hide()
 	_margin.show()
 
 
 func is_building() -> bool:
-	return _build_top != null and _build_top.visible
+	return _build_layer != null and _build_layer.visible
 
 
 func hide_actions() -> void:
@@ -534,15 +534,12 @@ func show_hint(title: String, needs: Array) -> void:
 	for line in requirement_lines(needs, 13):
 		box.add_child(line)
 	_hint.custom_minimum_size.x = minf(get_viewport().get_visible_rect().size.x - px(48), px(300))
-	_hint.reset_size()
-	_hint.show()
-	var screen := get_viewport().get_visible_rect().size
-	_hint.position = ((screen - _hint.get_combined_minimum_size()) / 2.0).round()
+	_hint_layer.show()
 
 
 func hide_hint() -> void:
-	if _hint:
-		_hint.hide()
+	if _hint_layer:
+		_hint_layer.hide()
 
 
 ## Lines for a list of requirements under "Resources" and "Conditions", each green (met) or red.
@@ -569,8 +566,8 @@ func requirement_lines(needs: Array, size_dp := 13) -> Array[Control]:
 
 ## A tap anywhere closes the hint card.
 func _input(event: InputEvent) -> void:
-	if _hint and _hint.visible and event is InputEventMouseButton and event.pressed:
-		_hint.hide()
+	if _hint_layer and _hint_layer.visible and event is InputEventMouseButton and event.pressed:
+		_hint_layer.hide()
 		get_viewport().set_input_as_handled()
 
 
@@ -580,7 +577,7 @@ func is_action_menu_open() -> bool:
 
 ## True while the action menu, the character window, settings or an event covers part of the screen.
 func is_menu_open() -> bool:
-	return (_hint != null and _hint.visible) or _menu.visible or _event.visible or _settings.visible or (_window != null and _window.visible)
+	return (_hint_layer != null and _hint_layer.visible) or _menu.visible or _event.visible or _settings.visible or (_window != null and _window.visible)
 
 
 ## Settings drop down under their button at the top right; the game waits while they are open.

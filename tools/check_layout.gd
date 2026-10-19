@@ -77,8 +77,28 @@ func _process(_d: float) -> bool:
 		25:
 			_check("settings")
 			hud.close_settings()
-			for i in 4: hud.show_message("A long message number %d that goes on to see whether the log wraps on a narrow phone." % i)
+			hud.open_window("build", p.cell)
 		27:
+			_check("build window")
+			win._build_open = "build_lean_to"
+			win._rebuild()
+		29:
+			_check("build card")
+			win.close()
+			main._start_building("build_lean_to")
+		32:
+			_check("placing")
+			# The two panels must not cover each other.
+			if hud._build_top.get_global_rect().end.y > hud._build_bottom.get_global_rect().position.y:
+				bad_total += 1
+				print("  placing: the panels overlap")
+			main._stop_building()
+			hud.show_hint("Chop", main.get_node("World").rules.requirements(p, "build_lean_to", p.cell))
+		34:
+			_check("hint")
+			hud.hide_hint()
+			for i in 4: hud.show_message("A long message number %d that goes on to see whether the log wraps on a narrow phone." % i)
+		36:
 			_check("messages")
 			print("TOTAL ", bad_total)
 			quit()
