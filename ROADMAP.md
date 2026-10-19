@@ -116,6 +116,7 @@ Done 2026-10-16 ([design](docs/design/discoveries.md)). Its numbers are first gu
 - [ ] 🔶 **Herbal tea**: a plant on the island whose leaves are brewed in boiled water. A discovery with a codex entry. Its benefit is still to decide (a small boost to mood or health?)
 - [ ] Interruptible actions (an event stops a long action and holds the clock; the event popup already exists)
 - [ ] 🔶 **UI, menus and layouts: a big rework**, before M4's new actions crowd the hex menu more. Some hexes already offer more actions than fit on the screen, and scrolling is not the answer ([problems and suggestions](docs/design/ui.md))
+- [ ] 🔶 **Observe as a long press**: take Observe out of the tap menus. Either a long press still opens the menu and only that menu has Observe, or (suggested) the long press *is* Observe: hold any hex to look at it, no menu; tap is for doing, hold is for looking ([ui](docs/design/ui.md))
 
 **Done when:** the island feels alive and dangerous, and exploring it is worth the risk.
 
