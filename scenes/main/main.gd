@@ -20,9 +20,11 @@ const WALK_HERE := "walk_here"
 const AUTOSAVE_MINUTES := 60.0
 ## Holding a finger this long (seconds) is a long press: the hex's menu, with Observe.
 const LONG_PRESS := 0.45
-## A second tap this soon (seconds) after the first, near it, is a double tap. A hex menu from a
-## single tap waits this long before opening, so a double tap doesn't flash it first.
+## A second tap this soon (seconds) after the first, near it, is a double tap.
 const DOUBLE_TAP := 0.25
+## A hex menu from a single tap opens this much later (seconds), so a quick double tap doesn't
+## flash it; the hex is marked at once so the tap shows it was felt.
+const MENU_DELAY := 0.15
 
 var _zoom := 4
 var _pressed := false
@@ -127,7 +129,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and _pressed and not _multi_touch:
 		if not _dragging and event.position.distance_to(_press_position) > TAP_SLOP:
 			_dragging = true
-			_pending_menu = {}
+			_cancel_pending_menu()
 			_close_action_menu()
 		if _dragging:
 			_camera.position -= event.relative / _camera.zoom
@@ -139,7 +141,7 @@ func _on_touch(event: InputEventScreenTouch) -> void:
 		_touches[event.index] = event.position
 		if _touches.size() == 2:
 			_multi_touch = true
-			_pending_menu = {}
+			_cancel_pending_menu()
 			_pinch_start = _finger_distance()
 			_pinch_done = false
 	else:
@@ -181,7 +183,7 @@ func _on_mouse_button(event: InputEventMouseButton) -> void:
 				if _last_tap_time >= 0 and since <= DOUBLE_TAP * 1000.0 \
 						and event.position.distance_to(_last_tap_position) <= 2.0 * TAP_SLOP:
 					_double = true
-					_pending_menu = {}
+					_cancel_pending_menu()
 			elif _pressed:
 				_pressed = false
 				var double := _double
@@ -201,7 +203,7 @@ func _on_mouse_button(event: InputEventMouseButton) -> void:
 func _process(_delta: float) -> void:
 	if not _build_id.is_empty():
 		return
-	if not _pending_menu.is_empty() and Time.get_ticks_msec() - int(_pending_menu.at) >= DOUBLE_TAP * 1000.0:
+	if not _pending_menu.is_empty() and Time.get_ticks_msec() - int(_pending_menu.at) >= MENU_DELAY * 1000.0:
 		var menu := _pending_menu
 		_pending_menu = {}
 		_show_action_menu(menu.cell, menu.actions, menu.title)
@@ -246,12 +248,22 @@ func _tap(screen_position: Vector2, long_press := false) -> void:
 	_world.player.command(plan.path)
 
 
-## A long press opens the menu at once; a tap waits for the double-tap time first.
+## A long press opens the menu at once; a tap marks the hex at once and opens the menu a moment
+## later (MENU_DELAY).
 func _open_menu(cell: Vector2i, actions: Array[String], title: String, now: bool) -> void:
 	if now:
 		_show_action_menu(cell, actions, title)
 	else:
+		_world.show_marker(cell)
 		_pending_menu = {cell = cell, actions = actions, title = title, at = Time.get_ticks_msec()}
+
+
+func _cancel_pending_menu() -> void:
+	if _pending_menu.is_empty():
+		return
+	_pending_menu = {}
+	if not _world.player.is_busy():
+		_world.hide_marker()
 
 
 ## A double tap walks to any hex: one that can't be walked onto, as close as possible.

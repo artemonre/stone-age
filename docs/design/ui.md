@@ -58,8 +58,8 @@ Every hex has one main thing to do something with, sometimes one extra:
   same place. Not on the character's own hex.
 - A double tap walks anywhere, also to a plain hex or one that can't be walked onto (as close as
   possible). A single tap on a plain hex still walks straight away.
-- A hex menu from a single tap opens after 0.25 s, the time a second tap of a double tap
-  takes to come; a long press opens it at once.
+- A single tap on a hex with a menu marks the hex at once and opens the menu 0.15 s later, so a
+  quick double tap (second tap within 0.25 s) doesn't flash it; a long press opens it at once.
 
 ### Actions that can't be done yet
 
