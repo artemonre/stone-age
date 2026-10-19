@@ -144,8 +144,8 @@ func setup(character: Character, world: World) -> void:
 		else:
 			open_window("build", _character.cell))
 	message_row.add_child(_build_button)
-	_build_top = _overlay_panel(Control.PRESET_TOP_WIDE)
-	_build_bottom = _overlay_panel(Control.PRESET_BOTTOM_WIDE)
+	_build_top = _overlay_panel()
+	_build_bottom = _overlay_panel()
 	_walk = Button.new()
 	_walk.text = "Walk"
 	_style_button(_walk)
@@ -384,22 +384,29 @@ func _place_menu(above: Vector2, below: Vector2) -> void:
 	_menu.position = Vector2(side, y).round()
 
 
-## A panel across the top or bottom of the screen, for placing a building.
-func _overlay_panel(preset: Control.LayoutPreset) -> PanelContainer:
+## A panel for placing a building; _place_overlay puts it across the top or bottom.
+func _overlay_panel() -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.theme = paper_theme
 	panel.add_theme_stylebox_override("panel", panel_style())
-	panel.set_anchors_preset(preset)
-	panel.offset_left = px(12)
-	panel.offset_right = -px(12)
-	if preset == Control.PRESET_BOTTOM_WIDE:
-		panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		panel.offset_bottom = -px(12)
-	else:
-		panel.offset_top = px(32)
 	panel.hide()
 	add_child(panel)
 	return panel
+
+
+## Wrapped text knows its height only once laid out at full width: measure again a frame later.
+func _place_later(panel: PanelContainer, top: bool) -> void:
+	await get_tree().process_frame
+	_place_overlay(panel, top)
+
+
+## Full screen width (less the margins), at the top or the bottom, as tall as its content.
+func _place_overlay(panel: PanelContainer, top: bool) -> void:
+	var screen := get_viewport().get_visible_rect().size
+	panel.custom_minimum_size.x = screen.x - 2 * px(12)
+	panel.size = Vector2.ZERO
+	panel.reset_size()
+	panel.position = Vector2(px(12), px(32) if top else screen.y - px(12) - panel.size.y).round()
 
 
 ## Placing a building: the rest of the interface hides; the top shows what it needs, the bottom
@@ -442,9 +449,10 @@ func show_build_mode(id: String) -> void:
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.add_theme_font_size_override("font_size", px(13))
 	box.add_child(text)
-	_build_bottom.reset_size()
 	_build_bottom.show()
 	_build_top.show()
+	_place_overlay(_build_bottom, false)
+	_place_later(_build_bottom, false)
 
 
 ## What the building needs where the blueprint stands now; Build is active when all is met.
@@ -457,7 +465,8 @@ func update_build_mode(needs: Array) -> void:
 	_build_top.add_child(box)
 	for line in requirement_lines(needs, 13):
 		box.add_child(line)
-	_build_top.reset_size()
+	_place_overlay(_build_top, true)
+	_place_later(_build_top, true)
 	_build_ok.disabled = needs.any(func(n: Dictionary) -> bool: return not n.ok)
 
 
