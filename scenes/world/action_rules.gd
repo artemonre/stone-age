@@ -1117,30 +1117,32 @@ func item_actions(ch: Character, sel: Dictionary) -> Array:
 			if def.has("wear"):
 				result.append(_option("put_on", "Put on", def.icon))
 			if def.has("opens_to"):
-				result.append(_option("open_coconut", "Open", "stones", _has_edge(ch), "needs a stone"))
+				result.append(_option("open_coconut", "Open", "stones", [_need("resource", _has_edge(ch), "A stone", "needs a stone")]))
 			if def.has("tears_to"):
 				result.append(_option("tear_strips", "Tear into strips", "strips"))
 			if s.id == "husk":
-				result.append(_option("twist_rope", "Twist into rope", "rope", int(s.count) >= ROPE_HUSKS, "needs %d husks" % ROPE_HUSKS))
+				result.append(_option("twist_rope", "Twist into rope", "rope", [_count_need(s, ROPE_HUSKS)]))
 			if s.id == "stones":
-				result.append(_option("knap_stone", "Knap a sharp edge", "sharp_stone", int(s.count) >= 2, "needs 2 stones"))
+				result.append(_option("knap_stone", "Knap a sharp edge", "sharp_stone", [_count_need(s, 2)]))
 			if s.id == "aluminium_sheet":
 				result.append(_option("break_shard", "Break off a shard", "shard"))
 			if def.has("tool") and float(s.data.get("sharp", 100.0)) < 100.0:
 				var with_stone: bool = def.tool == "axe"
 				var can := _available(ch, ch.cell, "stones") > 0 if with_stone else _has_blade(ch)
-				result.append(_option("sharpen", "Sharpen", "stones", can, "needs a stone" if with_stone else "needs a sharp edge"))
+				var tool := "A stone" if with_stone else "A sharp edge"
+				result.append(_option("sharpen", "Sharpen", "stones", [_need("resource", can, tool, "needs " + tool.to_lower())]))
 			if def.get("handle", false) and float(s.data.get("handle", 100.0)) < 100.0:
-				var can := _available(ch, ch.cell, "branches") > 0 and _has_lashing(ch)
-				result.append(_option("new_handle", "New handle", "branches", can, "needs a branch and rope or 2 cloth strips"))
+				result.append(_option("new_handle", "New handle", "branches", [
+					_need("resource", _available(ch, ch.cell, "branches") > 0, "A branch", "needs a branch"),
+					_need("resource", _has_lashing(ch), "Rope or 2 cloth strips", "needs rope or 2 cloth strips")]))
 			if def.has("ties_to"):
 				result.append(_option("tie_bag", "Tie into a bag", "bundle"))
 			if def.has("unties_to"):
 				result.append(_option("untie", "Untie", def.unties_to))
 			if s.id == "cloth_strips":
-				result.append(_option("make_wraps", "Wrap your feet", "wraps", int(s.count) >= WRAP_STRIPS, "needs %d strips" % WRAP_STRIPS))
+				result.append(_option("make_wraps", "Wrap your feet", "wraps", [_count_need(s, WRAP_STRIPS)]))
 			if s.id == "leaves":
-				result.append(_option("weave_sandals", "Weave sandals", "sandals", int(s.count) >= SANDAL_LEAVES, "needs %d leaves" % SANDAL_LEAVES))
+				result.append(_option("weave_sandals", "Weave sandals", "sandals", [_count_need(s, SANDAL_LEAVES)]))
 			if s.id == "glasses" and _sun_fire_possible(ch):
 				result.append(_option("focus_sunlight", "Focus sunlight", "glasses"))
 			if s.data.has("battery"):
@@ -1151,11 +1153,11 @@ func item_actions(ch: Character, sel: Dictionary) -> Array:
 				result.append(_option("put_in", "Put inside", "bag"))
 			if int(s.count) >= 2 and sel.row != "dragged":
 				var room := ch.inventory.split_slot(sel.row, sel.index) >= 0
-				result.append(_option("split", "Split", def.icon, room, "no free slot"))
+				result.append(_option("split", "Split", def.icon, [_need("condition", room, "A free slot", "no free slot")]))
 			if sel.row == "hands" and Data.item(s.id).get("size", "medium") in ["tiny", "small"]:
-				result.append(_option("put_away", "Put away", "bag", can_put_away(ch, s), "no room in pockets or bag"))
+				result.append(_option("put_away", "Put away", "bag", [_need("condition", can_put_away(ch, s), "Room in pockets or bag", "no room in pockets or bag")]))
 			elif sel.row in ["pockets", "bag"]:
-				result.append(_option("hold", "Hold", "hand", ch.inventory.usable_hands() > 0, "no free hand"))
+				result.append(_option("hold", "Hold", "hand", [_need("condition", ch.inventory.usable_hands() > 0, "A free hand", "no free hand")]))
 			if sel.row == "dragged":
 				result.append(_option("release", "Let go", "hand"))
 			else:
@@ -1166,22 +1168,20 @@ func item_actions(ch: Character, sel: Dictionary) -> Array:
 				result.append(_option("focus_sunlight", "Focus sunlight", "glasses"))
 		"storage":
 			var reachable := world.is_near(ch.cell, sel.cell)
+			var reach := _need("condition", reachable, "Within reach", "too far away")
 			if def.has("eat"):
-				result.append(_option("eat", "Eat", "food", reachable, "too far away"))
+				result.append(_option("eat", "Eat", "food", [reach]))
 			if def.has("drink") or has_water(s):
-				result.append(_option("drink_item", "Drink", "drink", reachable, "too far away"))
+				result.append(_option("drink_item", "Drink", "drink", [reach]))
 			if def.has("wear"):
-				result.append(_option("put_on", "Put on", def.icon, reachable, "too far away"))
+				result.append(_option("put_on", "Put on", def.icon, [reach]))
 			if def.has("opens_to"):
-				var can_open := reachable and _has_edge(ch)
-				result.append(_option("open_coconut", "Open", "stones", can_open, "too far away" if not reachable else "needs a stone"))
-			result.append(_option("take", "Take", "hand", reachable, "too far away"))
+				result.append(_option("open_coconut", "Open", "stones", [_need("resource", _has_edge(ch), "A stone", "needs a stone"), reach]))
+			result.append(_option("take", "Take", "hand", [reach]))
 			if int(s.count) >= 2:
 				var storage: Storage = sel.get("storage", world.storage_at(sel.cell))
-				if not reachable:
-					result.append(_option("split", "Split", def.icon, false, "too far away"))
-				else:
-					result.append(_option("split", "Split", def.icon, storage.can_split(sel.index), "no free space"))
+				var space := _need("condition", reachable and storage.can_split(sel.index), "Free space", "no free space")
+				result.append(_option("split", "Split", def.icon, [reach, space]))
 	return result.filter(func(o: Dictionary) -> bool: return _known(ch, o.id))
 
 
@@ -1351,8 +1351,25 @@ func can_put_away(ch: Character, stack: Dictionary) -> bool:
 
 # --- Helpers ----------------------------------------------------------------
 
-func _option(id: String, label: String, icon: String, enabled := true, reason := "") -> Dictionary:
-	return {id = id, label = label, tool = icon, enabled = enabled, reason = reason}
+## An item action: enabled when everything it needs is met; reason is the first thing missing.
+func _option(id: String, label: String, icon: String, needs := []) -> Dictionary:
+	var reason := ""
+	for need: Dictionary in needs:
+		if not need.ok:
+			reason = need.why
+			break
+	return {id = id, label = label, tool = icon, enabled = reason.is_empty(), reason = reason, needs = needs}
+
+
+static func _need(kind: String, ok: bool, label: String, why: String) -> Dictionary:
+	return {kind = kind, ok = ok, label = label, why = why}
+
+
+## So many of the selected stack: "Husks 1/2".
+static func _count_need(s: Dictionary, count: int) -> Dictionary:
+	var name: String = Data.item(s.id).name
+	return _need("resource", int(s.count) >= count, "%s %d/%d" % [name, mini(int(s.count), count), count],
+		"needs %d %s" % [count, name.to_lower()])
 
 
 ## Storage at hand: piles and storage (the crate, the suitcase, the lean-to) on the

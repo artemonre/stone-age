@@ -815,12 +815,19 @@ func _build_actions(box: VBoxContainer) -> void:
 	grid.add_theme_constant_override("v_separation", _hud.px(8))
 	box.add_child(grid)
 	for option: Dictionary in options:
-		var button := _button(option.label if option.enabled else "%s\n%s" % [option.label, option.reason], option.tool)
-		button.disabled = not option.enabled
+		var button := _button(option.label, option.tool)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var id: String = option.id
 		var sel := _selected
 		var label: String = option.label
+		var needs: Array = option.get("needs", [])
+		_hud.corner_counts(button, needs)
+		if not option.enabled:
+			# Like the hex menu: dimmed, and tapping it tells what it needs.
+			_hud.inactive_look(button)
+			button.pressed.connect(func() -> void: _hud.show_hint(label, needs))
+			grid.add_child(button)
+			continue
 		if id in AMOUNT_ACTIONS and int(sel.stack.count) > 1:
 			# How many to take, put in or drop: a counter first, then OK.
 			button.pressed.connect(func() -> void:

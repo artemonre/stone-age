@@ -57,12 +57,15 @@ Every hex has one main thing to do something with, sometimes one extra:
   same place. Not on the character's own hex.
 - A double tap walks anywhere, also to a plain hex or one that can't be walked onto (as close as
   possible). A single tap on a plain hex still walks straight away.
+- A hex menu from a single tap opens after 0.25 s, the time a second tap of a double tap
+  takes to come; a long press opens it at once.
 
 ### Actions that can't be done yet
 
 - An action button shows only its name, plus the two corner numbers (resources and
   conditions, met/all). An inactive one is dimmed; tapping it opens a small card with what it
-  needs, green and red.
+  needs, green and red. The same goes for item actions in the inventory pop-up and the
+  care actions in the Body tab.
 
 ### Self-care from the character window
 
