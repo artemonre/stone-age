@@ -26,7 +26,10 @@ var discoveries := {}
 var recipes := {}
 ## The island's codex entries and topic names (data/codex.json).
 var codex := {}
+## Categories in the hex menu (data/menus.json): {id: {label, icon, actions}}.
+var menu_groups := {}
 var _action_discovery := {}
+var _action_group := {}
 
 
 func _init() -> void:
@@ -35,6 +38,10 @@ func _init() -> void:
 	conditions = _load("res://data/conditions.json")
 	descriptions = _load("res://data/descriptions.json")
 	codex = _load("res://data/codex.json")
+	menu_groups = _load("res://data/menus.json").groups
+	for group: String in menu_groups:
+		for action_id: String in menu_groups[group].actions:
+			_action_group[action_id] = group
 	var all := _load("res://data/discoveries.json")
 	for id: String in all:
 		if id.begins_with("_"):
@@ -51,6 +58,11 @@ func _init() -> void:
 				recipe.name = all[id].name
 			recipes[make.get("id", id)] = recipe
 			_action_discovery[make.action] = id
+
+
+## The hex-menu category an action belongs to, or "" if none.
+func group_of(action_id: String) -> String:
+	return _action_group.get(action_id, "")
 
 
 func item(id: String) -> Dictionary:

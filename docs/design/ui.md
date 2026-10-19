@@ -79,6 +79,22 @@ Every hex has one main thing to do something with, sometimes one extra:
 - Eating and drinking a chosen item from the inventory stays as it is. Rest and sleep stay in the
   hex menu for now.
 
+## Step 2: categories in the hex menu (M4, built 2026-10-19)
+
+- Actions that belong together are one **category** button that opens them as a second level of
+  the same menu (title, the options, **Back**). Options keep everything actions have: corner
+  numbers, dimmed with a hint card, × for doing several times, and what is at hand
+  ("Branches (4)"). A category with only one of its actions offered shows that action as a plain
+  button. Categories are data: `data/menus.json`; an action's `option` is its name inside one.
+- Lit fire: **Feed the fire** (Branches, Firewood) · **Cook** (one option per kind of raw food at
+  hand, e.g. Fish (2); Smoke fish) · **Boil water** (On the fire, With hot stones). Unlit: Light a
+  fire. **Warm up** is gone: a lit fire next to you warms you and dries your clothes anyway.
+- Lean-to: **Open** · **Look after** (Repair, Grass bedding, Leaf bedding). Own hex: **Rest**
+  (Rest, Sleep) and gathering underfoot. Palm: **Gather** (Leaves, Coconuts) · Chop down.
+- A pile is one button, **Pile**, opening it in the storage view, which has **Pick up all**;
+  splitting a log is an item action on the logs there.
+- Still to decide: Observe as a long press (ROADMAP M4).
+
 ## Known problems
 
 - **The hex menu overflows.** Some hexes offer so many actions that the list runs off the

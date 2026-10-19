@@ -454,7 +454,13 @@ func _build_storage(place: Vector2i, storage: Storage, is_object: bool) -> void:
 	var name := _world.describe(place) if is_object else "On the ground"
 	if storage.limits.is_empty():
 		# The ground has no limits: just what lies there.
-		_content.add_child(_title(name if not storage.is_empty() else name + "  (nothing)"))
+		var heading := HBoxContainer.new()
+		_content.add_child(heading)
+		var title := _title(name if not storage.is_empty() else name + "  (nothing)")
+		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		heading.add_child(title)
+		if not storage.is_empty():
+			heading.add_child(_pick_up_all(place))
 		var grid := _cell_grid()
 		var into := {storage = storage, cell = place}
 		for i in storage.stacks.size():
@@ -470,6 +476,26 @@ func _build_storage(place: Vector2i, storage: Storage, is_object: bool) -> void:
 		_storage_cells("Big", storage, place, "big", big)
 	_storage_cells("Small and medium", storage, place, "items", int(storage.limits.get("items", 0)))
 	_storage_cells("Tiny", storage, place, "", -1)
+
+
+## Picks up everything from the pile that fits (as the hex menu's Pick up did).
+func _pick_up_all(place: Vector2i) -> Button:
+	var needs := [{kind = "condition", ok = _world.is_near(_character.cell, place), label = "Within reach", why = "too far away"}]
+	needs.append_array(_world.rules.requirements(_character, "pick_up", place))
+	var button := _button("Pick up all", "")
+	button.autowrap_mode = TextServer.AUTOWRAP_OFF
+	# Its whole name always shows: the title beside it gives way instead.
+	button.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if needs.any(func(n: Dictionary) -> bool: return not n.ok):
+		_hud.inactive_look(button)
+		button.pressed.connect(func() -> void: _hud.show_hint("Pick up all", needs))
+	else:
+		button.pressed.connect(func() -> void:
+			task_requested.emit(_world.rules.make_task("pick_up", place))
+			_working = true
+			_rebuild())
+	return button
 
 
 ## One row of storage cells for a size class: one cell per stack, empty cells for the free

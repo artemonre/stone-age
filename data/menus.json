@@ -1,0 +1,11 @@
+{
+	"_about": "Categories in the hex menu (docs/design/ui.md): a category with two or more of its actions offered opens them as a second level; with one, that action shows as a plain button. An action's 'option' (actions.json) is its name inside the category.",
+	"groups": {
+		"feed_fire": { "label": "Feed the fire", "icon": "branches", "actions": ["add_branches", "add_firewood"] },
+		"cook": { "label": "Cook", "icon": "fish", "actions": ["cook", "smoke_fish"] },
+		"boil": { "label": "Boil water", "icon": "boil", "actions": ["boil_water", "stone_boil"] },
+		"rest": { "label": "Rest", "icon": "rest", "actions": ["rest", "sleep"] },
+		"look_after": { "label": "Look after", "icon": "leaves", "actions": ["repair_shelter", "bedding_grass", "bedding_leaves"] },
+		"gather_palm": { "label": "Gather", "icon": "leaves", "actions": ["gather_leaves", "climb_palm"] }
+	}
+}

@@ -286,13 +286,14 @@ func _show_action_menu(cell: Vector2i, actions: Array[String], title: String) ->
 	for id in actions:
 		if id == WALK_HERE:
 			options.append({id = id, label = "Walk", tool = "sneakers", enabled = true, reason = ""})
+		elif not Data.action(id).get("menu", true):
+			# Done from elsewhere (the pile's storage view).
 			continue
-		var def := Data.action(id)
-		var needs := _world.rules.requirements(_world.player, id, cell)
-		var reason := _world.rules.missing(_world.player, id, cell)
-		var times := _world.rules.max_repeat(_world.player, id, cell) if reason.is_empty() else 1
-		options.append({id = id, label = def.label, tool = def.get("icon", "hand"), enabled = reason.is_empty(), reason = reason, needs = needs,
-			repeat = times, repeat_start = _world.rules.repeat_start(_world.player, id, times), repeat_yield = _world.rules.repeat_yield(id)})
+		elif id == "cook":
+			options.append_array(_cook_options(cell))
+		else:
+			options.append(_action_option(id, cell))
+	options = _grouped(options)
 	_world.show_marker(cell)
 	GameClock.hold("menu")
 	# Screen points just above the object on the hex and just below the hex.
@@ -303,9 +304,75 @@ func _show_action_menu(cell: Vector2i, actions: Array[String], title: String) ->
 	_hud.show_actions(title, options, cell, above, below)
 
 
+## One action in the menu: its name (and its name inside a category, with what is at hand),
+## what it needs, and how many times it can be done.
+func _action_option(id: String, cell: Vector2i, food := "") -> Dictionary:
+	var rules := _world.rules
+	var def := Data.action(id)
+	var needs := rules.requirements(_world.player, id, cell, food)
+	var enabled := not needs.any(func(n: Dictionary) -> bool: return not n.ok)
+	var times := rules.max_repeat(_world.player, id, cell) if enabled and food.is_empty() else 1
+	var option_label: String = def.get("option", def.label)
+	var count := rules.shown_count(_world.player, id, cell)
+	if count >= 0:
+		option_label += " (%d)" % count
+	return {id = id, label = def.label, option_label = option_label, tool = def.get("icon", "hand"), enabled = enabled, needs = needs,
+		repeat = times, repeat_start = rules.repeat_start(_world.player, id, times), repeat_yield = rules.repeat_yield(id)}
+
+
+## Cooking: one option per kind of raw food at hand ("Fish (2)"); just "Cook" if there is none.
+func _cook_options(cell: Vector2i) -> Array:
+	var foods := _world.rules.raw_foods(_world.player, cell)
+	if foods.is_empty():
+		return [_action_option("cook", cell)]
+	var result := []
+	for food: String in foods:
+		var name: String = Data.item(food).name.trim_prefix("Raw ")
+		var option := _action_option("cook", cell, food)
+		option.id = "cook:" + food
+		option.label = "Cook %s" % name.to_lower()
+		option.option_label = "%s (%d)" % [name.capitalize(), foods[food]]
+		option.tool = Data.item(food).get("icon", option.tool)
+		result.append(option)
+	return result
+
+
+## Actions of one category become one button that opens them (data/menus.json), when there are
+## two or more of them; a lone one stays a plain button. Order: where the first of them was.
+func _grouped(options: Array) -> Array:
+	var members := {}
+	for option: Dictionary in options:
+		var group := Data.group_of(option.id.get_slice(":", 0))
+		if not group.is_empty():
+			if not members.has(group):
+				members[group] = []
+			members[group].append(option)
+	# Inside a category, its actions come in the order data/menus.json lists them.
+	for group: String in members:
+		var order: Array = Data.menu_groups[group].actions
+		members[group].sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			return order.find(a.id.get_slice(":", 0)) < order.find(b.id.get_slice(":", 0)))
+	var result := []
+	var placed := {}
+	for option: Dictionary in options:
+		var group := Data.group_of(option.id.get_slice(":", 0))
+		if group.is_empty() or members[group].size() < 2:
+			result.append(option)
+		elif not placed.has(group):
+			placed[group] = true
+			var def: Dictionary = Data.menu_groups[group]
+			result.append({id = "group:" + group, label = def.label, tool = def.icon, enabled = true, options = members[group]})
+	return result
+
+
 func _on_action_chosen(id: String, cell: Vector2i, times: int) -> void:
 	GameClock.release("menu")
+	# "cook:raw_fish": an action and what it is done with.
+	var food := id.get_slice(":", 1) if id.contains(":") else ""
+	id = id.get_slice(":", 0)
 	var plan := _world.plan_walk(_world.player, cell) if id == WALK_HERE else _world.plan_action(_world.player, cell, id)
+	if not food.is_empty() and plan.has("action"):
+		plan.action.food = food
 	if times > 1 and plan.has("action"):
 		plan.action.repeat = times
 	if plan.is_empty():

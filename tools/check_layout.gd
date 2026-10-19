@@ -72,7 +72,10 @@ func _process(_d: float) -> bool:
 			for id in ["gather_leaves", "climb_palm", "chop_palm", "catch_crabs", "pick_up", "look_pile", "observe"]:
 				opts.append({id = id, label = data.action(id).label, tool = data.action(id).get("icon", "hand"), enabled = id != "chop_palm", reason = "needs an axe", repeat = 5 if id == "gather_leaves" else 1, repeat_start = 2, repeat_yield = {amount = 4, name = "palm leaves"}})
 			hud.show_actions("Coconut palm", opts, p.cell, Vector2(200, 500), Vector2(200, 520))
-		21: _check("action menu"); hud._show_count("gather_leaves", "Gather leaves", 20, 2, {amount = 4, name = "palm leaves"})
+		21:
+			_check("action menu")
+			hud._show_group({label = "Gather", options = hud._menu_args[1]})
+		22: _check("category"); hud._show_count("gather_leaves", "Gather leaves", 20, 2, {amount = 4, name = "palm leaves"})
 		23: _check("counter"); hud.hide_actions(); hud._toggle_settings()
 		25:
 			_check("settings")

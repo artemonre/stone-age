@@ -52,6 +52,8 @@ var _event_action := Callable()
 var _menu_args := []
 ## The big Walk button at the top of the action menu, for hexes that can be walked onto.
 var _walk: Button
+## Back from a category's options to the hex's menu.
+var _back: Button
 ## Placing a building: what it needs (top), and Build / Cancel with its name and text (bottom).
 var _build_layer: MarginContainer
 var _build_top: PanelContainer
@@ -190,6 +192,11 @@ func setup(character: Character, world: World) -> void:
 		action_chosen.emit(WALK, _menu_cell, 1))
 	_menu_title.get_parent().add_child(_walk)
 	_menu_title.get_parent().move_child(_walk, _menu_title.get_index() + 1)
+	_back = Button.new()
+	_back.text = "Back"
+	_style_button(_back)
+	_back.pressed.connect(func() -> void: show_actions.callv(_menu_args))
+	_menu_title.get_parent().add_child(_back)
 	# Added last, so the card shows above the character window too.
 	_hint_layer = CenterContainer.new()
 	_hint_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -341,13 +348,32 @@ func show_actions(title: String, options: Array, cell: Vector2i, above: Vector2,
 		_menu_list.remove_child(child)
 		child.queue_free()
 	_walk.visible = options.any(func(o: Dictionary) -> bool: return o.id == WALK)
-	options = options.filter(func(o: Dictionary) -> bool: return o.id != WALK)
+	_back.hide()
+	_fill_menu(options.filter(func(o: Dictionary) -> bool: return o.id != WALK), false)
+	_place_menu(above, below)
+
+
+## A category's options as a second level of the menu, with Back to the hex's menu.
+func _show_group(group: Dictionary) -> void:
+	_menu_title.text = group.label
+	_walk.hide()
+	_back.show()
+	_fill_menu(group.options, true)
+	_place_menu(_menu_args[3], _menu_args[4])
+
+
+## The action buttons of the menu: name (or the name inside a category), corner numbers,
+## dimmed with a hint card when they can't be done, × for doing several times.
+func _fill_menu(options: Array, in_group: bool) -> void:
+	for child in _menu_list.get_children():
+		_menu_list.remove_child(child)
+		child.queue_free()
 	_menu_list.visible = not options.is_empty()
 	var fit := clampi(int(get_viewport().get_visible_rect().size.x / px(MENU_BUTTON_DP)), 2, 4)
 	_menu_list.columns = mini(fit, maxi(1, options.size()))
 	for option: Dictionary in options:
 		var button := Button.new()
-		button.text = option.label
+		button.text = option.get("option_label", option.label) if in_group else option.label
 		button.icon = icon(option.tool)
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
@@ -357,6 +383,10 @@ func show_actions(title: String, options: Array, cell: Vector2i, above: Vector2,
 		var needs: Array = option.get("needs", [])
 		corner_counts(button, needs)
 		var id: String = option.id
+		if option.has("options"):
+			button.pressed.connect(func() -> void: _show_group(option))
+			_menu_list.add_child(button)
+			continue
 		if not option.enabled:
 			# Dimmed, and tapping it tells what it needs.
 			inactive_look(button)
@@ -384,7 +414,6 @@ func show_actions(title: String, options: Array, cell: Vector2i, above: Vector2,
 		more.pressed.connect(func() -> void: _show_count(id, option.label, times, start, gain))
 		pair.add_child(more)
 		_menu_list.add_child(pair)
-	_place_menu(above, below)
 
 
 ## The menu turns into a counter for how many times to do an action.
@@ -393,6 +422,8 @@ func _show_count(id: String, label: String, most: int, start := -1, gain := {}) 
 		_menu_list.remove_child(child)
 		child.queue_free()
 	_menu_title.hide()
+	_walk.hide()
+	_back.hide()
 	_menu_list.columns = 1
 	var picker := CountPicker.new()
 	picker.setup(self, label, most, start, gain)

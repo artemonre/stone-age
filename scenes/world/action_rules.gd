@@ -327,7 +327,7 @@ func missing(ch: Character, id: String, cell: Vector2i) -> String:
 ## (the place, the weather, the fire having room...). label says it for the player ("Stones 2/4"),
 ## why says what is missing ("needs 4 stones"). Building takes materials from the hexes
 ## around the site too.
-func requirements(ch: Character, id: String, cell: Vector2i) -> Array:
+func requirements(ch: Character, id: String, cell: Vector2i, food := "") -> Array:
 	var def := Data.action(id)
 	var builds: String = def.get("builds", "")
 	var was_wide := _wide
@@ -380,7 +380,10 @@ func requirements(ch: Character, id: String, cell: Vector2i) -> Array:
 			_resource(r, _has(ch, cell, is_empty_container), "An empty container", "needs an empty container")
 			_condition(r, catcher == null or catcher.water >= 10.0, "Enough water in it", "not enough water in it")
 		"cook":
-			_resource(r, not _raw_food(ch, cell).is_empty(), "Raw food", "needs raw food")
+			if food.is_empty():
+				_resource(r, not _raw_food(ch, cell).is_empty(), "Raw food", "needs raw food")
+			else:
+				_items(r, ch, cell, food, 1)
 		"clean_wound":
 			_resource(r, _has(ch, cell, has_water), "Water", "needs water")
 		"bandage":
@@ -1029,12 +1032,6 @@ func _finish(ch: Character, task: Dictionary) -> void:
 			elif _consume(ch, task.target, fuel, 1, is_burnable):
 				world.light_fire(world.object_at(task.target), minutes * DAMP_FUEL)
 				world.message.emit("The damp wood hisses and smokes, but it burns.")
-		"warm_up":
-			ch.body.restore({temperature = 10.0})
-			for s in ch.worn_stacks():
-				for key in ["wet", "_drying", "_wetting", "_eta"]:
-					s.data.erase(key)
-			ch.inventory.changed.emit()
 		"boil":
 			_boil(ch)
 		"stone_boil":
@@ -1082,8 +1079,10 @@ func _finish(ch: Character, task: Dictionary) -> void:
 					entry.stack.data.water = "rain"
 			ch.inventory.changed.emit()
 		"cook":
-			# All raw food of one kind at hand cooks together.
-			var raw := _raw_food(ch, task.target)
+			# All raw food of one kind at hand cooks together: the kind chosen, or the first found.
+			var raw: String = task.get("food", "")
+			if raw.is_empty() or _available(ch, task.target, raw) <= 0:
+				raw = _raw_food(ch, task.target)
 			var n := _available(ch, task.target, raw) if not raw.is_empty() else 0
 			if n > 0 and _consume(ch, task.target, raw, n):
 				_give(ch, Data.stack(Data.item(raw).cooks_to, n))
@@ -1178,6 +1177,11 @@ func item_actions(ch: Character, sel: Dictionary) -> Array:
 			if def.has("opens_to"):
 				result.append(_option("open_coconut", "Open", "stones", [_need("resource", _has_edge(ch), "A stone", "needs a stone"), reach]))
 			result.append(_option("take", "Take", "hand", [reach]))
+			var pile := world.pile_at(sel.cell)
+			if s.id == "logs" and pile and sel.get("storage", pile.storage) == pile.storage:
+				var needs := [reach]
+				needs.append_array(requirements(ch, "split_log", sel.cell))
+				result.append(_option("split_log", "Split into firewood", "axe", needs))
 			if int(s.count) >= 2:
 				var storage: Storage = sel.get("storage", world.storage_at(sel.cell))
 				var space := _need("condition", reachable and storage.can_split(sel.index), "Free space", "no free space")
@@ -1198,6 +1202,9 @@ func split(ch: Character, sel: Dictionary, n: int) -> bool:
 
 ## Does an item action. Returns a task to run if it takes time, else {} (done at once).
 func item_action(ch: Character, id: String, sel: Dictionary, amount := -1) -> Dictionary:
+	# Work done on the pile itself, from the storage view.
+	if id == "split_log":
+		return make_task(id, sel.cell)
 	# Eating and drinking straight from storage at hand, whatever the hands hold.
 	if sel.where == "storage" and id in ["eat", "drink_item"]:
 		return make_item_task(id, sel.stack, ch.cell)
@@ -1464,6 +1471,23 @@ func _equip(ch: Character, cell: Vector2i, filter: Callable) -> void:
 				storage.add(result.left)
 				world.message.emit("No room in your hands for the %s." % Data.item(item.id).name.to_lower())
 			return
+
+
+## Every kind of raw food at hand, with how much: {id: count}.
+func raw_foods(ch: Character, cell: Vector2i) -> Dictionary:
+	var result := {}
+	for id: String in Data.items:
+		if Data.item(id).get("raw", false):
+			var n := _available(ch, cell, id)
+			if n > 0:
+				result[id] = n
+	return result
+
+
+## How many of the item an action shows in the menu ("Branches (4)") are at hand; -1 if none shown.
+func shown_count(ch: Character, id: String, cell: Vector2i) -> int:
+	var item: String = Data.action(id).get("shows", "")
+	return _available(ch, cell, item) if not item.is_empty() else -1
 
 
 func _raw_food(ch: Character, cell: Vector2i) -> String:
