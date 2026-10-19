@@ -19,7 +19,7 @@ for now.
 - Tapping one opens its card: a bigger icon, the name, a short description, the resources and
   the conditions (green when met right now, red when not), and **Build** / **Close**.
 - **Build** switches to placing: the rest of the interface hides; the map stays still (no panning
-  or zooming; it shows the default zoom around the character). Resources and conditions are at the
+  or zooming; it stays where it was, at the default zoom). Resources and conditions are at the
   top of the screen; at the bottom the name and full description, with **Build** and **Cancel**
   above them. A see-through blueprint of the building stands on the character's hex, green when
   it can be built there and red when it can't. Tapping any hex moves it there. **Build** is active

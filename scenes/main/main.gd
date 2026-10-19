@@ -280,14 +280,12 @@ func _on_action_chosen(id: String, cell: Vector2i, times: int) -> void:
 
 # --- Placing a building (docs/design/ui.md) -------------------------------------
 
-## The map stays still at the default zoom around the character; the blueprint starts on the
-## character's hex and moves to any hex tapped.
+## The map stays where it was, at the default zoom; the blueprint starts on the character's hex
+## and moves to any hex tapped.
 func _start_building(id: String) -> void:
 	_build_id = id
 	_view_before = {zoom = _zoom, position = _camera.position}
 	_set_zoom(_default_zoom)
-	_camera.position = _world.player.position
-	_clamp_camera()
 	_pressed = false
 	GameClock.hold("build")
 	_hud.show_build_mode(id)
