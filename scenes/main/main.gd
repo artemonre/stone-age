@@ -79,6 +79,10 @@ func _ready() -> void:
 		if not _world.player.is_busy():
 			_world.hide_marker())
 	_world.player.task_changed.connect(_on_player_task_changed)
+	var player := _world.player
+	player.interrupted.connect(func(title: String, text: String) -> void:
+		_hud.ask_to_go_on(title, text, player.go_on, player.stop_work))
+	player.interruption_over.connect(_hud.end_question)
 	_world.player.body.died.connect(_on_player_died)
 	GameClock.ticked.connect(_autosave_tick)
 

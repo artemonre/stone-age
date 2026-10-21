@@ -114,7 +114,7 @@ Done 2026-10-16 ([design](docs/design/discoveries.md)). Its numbers are first gu
 - [ ] Fog of war and exploration
 - [ ] Washed-up items: occasional finds on the beach (crash debris, driftwood)
 - [ ] 🔶 **Herbal tea**: a plant on the island whose leaves are brewed in boiled water. A discovery with a codex entry. Its benefit is still to decide (a small boost to mood or health?)
-- [ ] Interruptible actions (an event stops a long action and holds the clock; the event popup already exists)
+- [x] Interruptible actions: critical needs, a fire too low for the work, sunset and bad injuries stop the work and ask Continue / Stop; half-done work keeps its progress; sleep until rested or sunrise; fixed sunrise 6:00 and sunset 18:30 ([design](docs/design/interruptions.md))
 - [x] Fewer actions at every moment: Build window, constructions, one source per hex, Walk and double tap, hint cards, self-care from the Body tab, categories in the hex menu ([ui](docs/design/ui.md))
 - [ ] 🔶 **Observe as a long press**: take Observe out of the tap menus. Either a long press still opens the menu and only that menu has Observe, or (suggested) the long press *is* Observe: hold any hex to look at it, no menu; tap is for doing, hold is for looking ([ui](docs/design/ui.md))
 

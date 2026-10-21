@@ -8,6 +8,10 @@ signal stats_changed
 signal message(text: String)
 ## A message about something new in the codex; tapping it opens the entry.
 signal codex_message(text: String, id: String)
+## Something stopped the work and asks whether to go on (docs/design/interruptions.md).
+signal interrupted(title: String, text: String)
+## The question was answered, or made moot (another order, the work stopped).
+signal interruption_over
 
 const WALK_MINUTES := 10.0
 ## Dragging something heavy makes every step slower.
@@ -39,6 +43,10 @@ var _bubble := ActionBubble.new()
 ## Now and then a thought about an urgent need (thirst, hunger...) above the head.
 var _need_bubble := ActionBubble.new()
 var _since_need_bubble := 0.0
+## Causes already asked about ("need:drink", "fire:3,4", "sunset:2"), so they ask only once.
+var asked := {}
+## Waiting for the answer to an interruption: the work is paused.
+var _interrupted := false
 
 
 func setup(world: World, start: Vector2i) -> void:
@@ -122,7 +130,9 @@ func next_cell() -> Vector2i:
 ## Replaces planned tasks: walk along the path, then do the action (if any).
 ## A step already under way is finished; an action under way is abandoned.
 func command(path: Array, action := {}) -> void:
+	_end_interruption()
 	if _task.get("kind") == "act":
+		_world.save_work(_task, _progress)
 		_task = {}
 		_bubble.hide()
 	_queue.clear()
@@ -220,6 +230,8 @@ func _on_ticked(minutes: float) -> void:
 	_drain_phone(minutes)
 	_think_of_needs(minutes)
 	stats_changed.emit()
+	if _interrupted:
+		return
 	var left := minutes
 	while left > 0.0 and is_busy():
 		if _task.is_empty():
@@ -232,9 +244,52 @@ func _on_ticked(minutes: float) -> void:
 			position = _from.lerp(_world.cell_to_position(_task.to), _progress / _task.minutes)
 		elif _bubble.visible:
 			_bubble.progress = _progress / _task.minutes
+		if _task.kind == "act" and _progress < _task.minutes:
+			if _world.rules.done_early(self, _task):
+				_progress = _task.minutes
+			else:
+				var stop := _world.rules.interruption(self, _task, _progress)
+				if not stop.is_empty():
+					if stop.get("ask", true):
+						_interrupted = true
+						GameClock.hold("interrupt")
+						interrupted.emit(stop.title, stop.text)
+					else:
+						message.emit(stop.text)
+						stop_work()
+					break
 		if _progress >= _task.minutes:
 			_finish()
 	_update_busy()
+
+
+## The answer to an interruption: go on with the work (and the rounds still planned).
+func go_on() -> void:
+	_end_interruption()
+
+
+## The answer to an interruption: stop. Work that can be picked up again keeps its progress.
+func stop_work() -> void:
+	_end_interruption()
+	if _task.get("kind") == "act":
+		_world.save_work(_task, _progress)
+	_task = {}
+	_queue.clear()
+	_bubble.hide()
+	task_changed.emit("")
+	_update_busy()
+
+
+func is_interrupted() -> bool:
+	return _interrupted
+
+
+func _end_interruption() -> void:
+	if not _interrupted:
+		return
+	_interrupted = false
+	GameClock.release("interrupt")
+	interruption_over.emit()
 
 
 ## Returns false if the task can't start (and the plan is dropped).
@@ -263,6 +318,11 @@ func _start(task: Dictionary) -> bool:
 			* (DRAG_WALK_MULTIPLIER if inventory.is_dragging() else 1.0)
 	else:
 		_world.rules.start(self, task)
+		# Work stopped before goes on from where it was.
+		var done := minf(_world.take_work(task), task.minutes - 1.0)
+		if done > 0.0:
+			_progress = done
+			message.emit("You carry on: about %d min left." % ceili(task.minutes - done))
 	var target: Vector2i = task.to if task.kind == "walk" else task.get("target", cell)
 	var dx := _world.cell_to_position(target).x - position.x
 	if absf(dx) > 0.5:
@@ -272,7 +332,7 @@ func _start(task: Dictionary) -> bool:
 		# Halfway between the character and the hex being worked on.
 		var to_target := _world.cell_to_position(target) - position
 		_bubble.position = (to_target / 2.0 - Vector2(0, BUBBLE_LIFT)).round()
-		_bubble.progress = 0.0
+		_bubble.progress = _progress / task.minutes
 		_bubble.show()
 	var doing: String = "Walking" if task.kind == "walk" else task.get("doing", "")
 	if int(task.get("repeat", 1)) > 1:

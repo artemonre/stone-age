@@ -7,6 +7,10 @@ signal ticked(minutes: float)
 enum Model { ACTION_TIME, REAL_TIME }
 
 const MINUTES_PER_DAY := 1440.0
+## The sun (docs/design/interruptions.md): fixed for now, in hours. Everything that depends on
+## day and night asks is_daylight() or these, so the seasons can move them later.
+const SUNRISE := 6.0
+const SUNSET := 18.5
 ## Game minutes per real second while someone is acting (action-time model).
 const ACTION_RATE := 40.0
 ## Game minutes per real second in the real-time model.
@@ -72,6 +76,17 @@ func day() -> int:
 
 func hour() -> float:
 	return fmod(minutes, MINUTES_PER_DAY) / 60.0
+
+
+## The sun is up (sunrise to sunset); night otherwise.
+func is_daylight() -> bool:
+	var h := hour()
+	return h >= SUNRISE and h < SUNSET
+
+
+## Game minutes from now until the next sunrise.
+func minutes_to_sunrise() -> float:
+	return fposmod(SUNRISE * 60.0 - fmod(minutes, MINUTES_PER_DAY), MINUTES_PER_DAY)
 
 
 func time_text() -> String:

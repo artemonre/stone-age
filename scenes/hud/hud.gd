@@ -48,6 +48,12 @@ var _window: CharacterWindow
 ## Lays the settings out under the cog.
 var _settings_box: AnchorBox
 var _event_action := Callable()
+## Continue / Stop for an interruption; the inventory can be opened meanwhile (it hides the
+## question, and doing anything there counts as Stop).
+var _choices: HBoxContainer
+var _on_stop := Callable()
+var _question_hidden := false
+var _acted := false
 ## What the action menu shows, to go back to it from the counter.
 var _menu_args := []
 ## The big Walk button at the top of the action menu, for hexes that can be walked onto.
@@ -139,6 +145,14 @@ func setup(character: Character, world: World) -> void:
 		for part: Control in [spacer, _needs, _task, _debug]:
 			part.visible = not _window.visible)
 	_window.task_requested.connect(task_requested.emit)
+	_choices = HBoxContainer.new()
+	_choices.add_theme_constant_override("separation", px(8))
+	%EventOk.get_parent().add_child(_choices)
+	_choices.hide()
+	character.inventory.changed.connect(_note_acted)
+	world.storage_changed.connect(_note_acted)
+	task_requested.connect(func(_t: Dictionary) -> void: _note_acted())
+	_window.closed.connect(_on_window_closed)
 	_window.build_requested.connect(build_requested.emit)
 	# The Build button: just an icon, above Make, beside the message log.
 	var message_row := HBoxContainer.new()
@@ -332,6 +346,11 @@ func toggle_window(tab: String) -> void:
 
 func open_window(tab: String, cell: Vector2i) -> void:
 	hide_actions()
+	# A question waiting (Continue / Stop) hides while the window is open.
+	if _choices and _choices.visible and _event.visible:
+		_event.hide()
+		_question_hidden = true
+		_acted = false
 	_window.open(tab, cell)
 
 
@@ -652,9 +671,67 @@ func show_event(title: String, text: String, button := "OK", action := Callable(
 	_event_title.text = title
 	_event_text.text = text
 	%EventOk.text = button
+	%EventOk.show()
+	_choices.hide()
 	_event_action = action
 	_event.show()
 	GameClock.hold("event")
+
+
+## Something stopped the work: the reason, then Continue or Stop (docs/design/interruptions.md).
+func ask_to_go_on(title: String, text: String, on_continue: Callable, on_stop: Callable) -> void:
+	hide_actions()
+	if _window and _window.visible:
+		_window.close()
+	_event_title.text = title
+	_event_text.text = text
+	%EventOk.hide()
+	for child in _choices.get_children():
+		_choices.remove_child(child)
+		child.queue_free()
+	for choice: Array in [["Continue", on_continue], ["Stop", on_stop]]:
+		var button := Button.new()
+		button.text = choice[0]
+		_style_button(button)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var act: Callable = choice[1]
+		button.pressed.connect(func() -> void:
+			end_question()
+			act.call())
+		_choices.add_child(button)
+	_choices.show()
+	_on_stop = on_stop
+	_question_hidden = false
+	_event.show()
+
+
+## The question is answered, or moot: it goes away.
+func end_question() -> void:
+	if _choices.visible:
+		_event.hide()
+		_choices.hide()
+	_question_hidden = false
+	_on_stop = Callable()
+
+
+func _note_acted() -> void:
+	if _question_hidden:
+		_acted = true
+
+
+## Back from the inventory opened over a question: doing anything there was a Stop; just
+## looking brings the question back.
+func _on_window_closed() -> void:
+	if not _question_hidden:
+		return
+	_question_hidden = false
+	if _acted:
+		var stop := _on_stop
+		end_question()
+		if stop.is_valid():
+			stop.call()
+	else:
+		_event.show()
 
 
 func _on_event_ok_pressed() -> void:

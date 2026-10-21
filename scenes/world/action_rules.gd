@@ -58,6 +58,23 @@ const CLIMB_COCONUTS := 3
 const FISH_BASE_CHANCE := 0.3
 const FISH_PRACTICE_BONUS := 0.05
 const FISH_MAX_CHANCE := 0.7
+## A critical need stops the work and asks (docs/design/interruptions.md): [title, text].
+const NEED_STOPS := {
+	drink = ["Very thirsty", "You badly need to drink."],
+	food = ["Very hungry", "You're weak with hunger."],
+	temperature = ["Too cold or too hot", "Your body can't take this much longer."],
+	sleep = ["Exhausted", "You can hardly keep your eyes open."],
+}
+## Actions that help with a need aren't stopped by it.
+const NEED_HELPS := {
+	drink = ["drink", "drink_sea", "drink_rain", "drink_item"],
+	food = ["eat"],
+	temperature = [],
+	sleep = ["sleep", "rest"],
+}
+## Sleep lasts at least this long (minutes), and at most this long.
+const SLEEP_MIN := 30.0
+const SLEEP_MAX := 720.0
 
 var world: World
 
@@ -795,6 +812,72 @@ func start(ch: Character, task: Dictionary) -> void:
 		if not best.is_empty():
 			_equip(ch, cell, func(s: Dictionary) -> bool: return is_same(s, best))
 			task.minutes *= tool_slowness(best)
+	# Sleep: until rested or until sunrise, whichever comes first.
+	if task.id == "sleep":
+		var to_rested := (100.0 - float(ch.body.needs.rest)) / Body.SLEEP_GAIN * 60.0
+		task.minutes = clampf(minf(GameClock.minutes_to_sunrise(), to_rested), SLEEP_MIN, SLEEP_MAX)
+	# An injury happens at a moment during the work (it may stop it), not at its end.
+	var hurts := []
+	for type: String in task.get("injury", {}):
+		if _rng.randf() < float(task.injury[type]):
+			hurts.append({type = type, at = _rng.randf() * float(task.minutes)})
+	task._hurts = hurts
+
+
+## Ends an action before its time: sleep once the character is rested.
+func done_early(ch: Character, task: Dictionary) -> bool:
+	return task.id == "sleep" and float(ch.body.needs.rest) >= 99.5
+
+
+## What stops the work right now (docs/design/interruptions.md): {title, text} to ask about,
+## {ask = false, text} to just stop with a message, or {} to go on. Each cause asks once, until
+## it has gone away (the character remembers what was asked: ch.asked).
+func interruption(ch: Character, task: Dictionary, progress: float) -> Dictionary:
+	var id: String = task.id
+	var doing: String = str(task.get("doing", Data.action(id).get("label", id))).to_lower()
+	var go_on := "Go on %s?" % doing
+	for hurt: Dictionary in task.get("_hurts", []).duplicate():
+		if progress >= float(hurt.at):
+			task._hurts.erase(hurt)
+			var text := _injure(ch, hurt.type)
+			if hurt.type == "deep_wound" or hurt.type in Body.FRACTURES:
+				return {title = "Hurt", text = "%s %s" % [text, go_on]}
+	var need := ch.body.urgent_need()
+	for key: String in ch.asked.keys():
+		if key.begins_with("need:") and key != "need:" + need:
+			ch.asked.erase(key)
+	if not need.is_empty() and id not in NEED_HELPS[need] and not ch.asked.has("need:" + need):
+		ch.asked["need:" + need] = true
+		return {title = NEED_STOPS[need][0], text = "%s %s" % [NEED_STOPS[need][1], go_on]}
+	if Data.action(id).get("target") == "fire_lit":
+		var fire := world.object_at(task.target)
+		if fire == null or fire.fuel <= 0.0:
+			return {ask = false, text = "The fire went out: %s stopped." % doing}
+		var key := "fire:%d,%d" % [task.target.x, task.target.y]
+		var left := float(task.minutes) - progress
+		if fire.fuel < left:
+			if not ch.asked.has(key):
+				ch.asked[key] = true
+				return {title = "The fire is low", text = "The fire won't last until you're done: it has about %d min left, the work %d min. %s" % [
+					ceili(fire.fuel), ceili(left), go_on]}
+		else:
+			ch.asked.erase(key)
+	if id not in ["sleep", "rest"]:
+		var hour := GameClock.hour()
+		var key := "sunset:%d" % GameClock.day()
+		if hour >= GameClock.SUNSET and hour < GameClock.SUNSET + 1.0 and not ch.asked.has(key):
+			ch.asked[key] = true
+			return {title = "Sunset", text = "It's getting dark. %s" % go_on}
+	return {}
+
+
+## Where half-done work is remembered, so doing it again goes on from there; "" for work that
+## doesn't keep its progress.
+static func work_key(task: Dictionary) -> String:
+	if not (Data.action(task.id).get("resumable", false) or task.has("recipe")):
+		return ""
+	var at: Vector2i = task.get("target", Vector2i.ZERO)
+	return "%s@%d,%d:%s" % [task.get("recipe", task.id), at.x, at.y, task.get("food", "")]
 
 
 ## How much longer work takes with this tool.
@@ -881,7 +964,6 @@ func _finish(ch: Character, task: Dictionary) -> void:
 	ch.body.spend(task.get("costs", {}))
 	for item: String in task.get("gives", {}):
 		_give_from_work(ch, task, Data.stack(item, int(task.gives[item])))
-	_injuries(ch, task.get("injury", {}))
 	if task.has("wear"):
 		_wear_tool(ch, task)
 	match task.get("special", id):
@@ -1497,16 +1579,16 @@ func _raw_food(ch: Character, cell: Vector2i) -> String:
 	return ""
 
 
-func _injuries(ch: Character, chances: Dictionary) -> void:
-	for type: String in chances:
-		if _rng.randf() < float(chances[type]):
-			var c := ch.body.add_condition(type)
-			if type in Body.FRACTURES:
-				world.message.emit("You fell! Your %s is broken." % c.location)
-			elif type == "deep_wound":
-				world.message.emit("A deep cut on your %s! You're bleeding." % c.location)
-			else:
-				world.message.emit("You cut your %s." % c.location)
+## An injury during work. A small cut is only a message; a bad one returns its text for the
+## question whether to go on.
+func _injure(ch: Character, type: String) -> String:
+	var c := ch.body.add_condition(type)
+	if type in Body.FRACTURES:
+		return "You fell! Your %s is broken." % c.location
+	if type == "deep_wound":
+		return "A deep cut on your %s! You're bleeding." % c.location
+	world.message.emit("You cut your %s." % c.location)
+	return ""
 
 
 func _risk(ch: Character, chance: float, condition: String, text: String) -> void:

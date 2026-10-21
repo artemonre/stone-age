@@ -126,15 +126,18 @@ const SEA_COLOR := Color(0.165, 0.353, 0.627)
 const RAIN_TINT := Color(0.72, 0.78, 0.88)
 
 ## Daylight tint over 24 hours: [hour, colour].
+## The light over the day, around the sun (GameClock.SUNRISE / SUNSET): night blue, warm at
+## sunrise and sunset, white in the day.
+const NIGHT_LIGHT := Color(0.32, 0.36, 0.58)
 const DAYLIGHT := [
-	[0.0, Color(0.32, 0.36, 0.58)],
-	[4.5, Color(0.32, 0.36, 0.58)],
-	[6.0, Color(1.0, 0.78, 0.66)],
-	[8.0, Color(1, 1, 1)],
-	[17.0, Color(1, 1, 1)],
-	[19.0, Color(1.0, 0.72, 0.56)],
-	[20.5, Color(0.32, 0.36, 0.58)],
-	[24.0, Color(0.32, 0.36, 0.58)],
+	[0.0, NIGHT_LIGHT],
+	[GameClock.SUNRISE - 1.5, NIGHT_LIGHT],
+	[GameClock.SUNRISE, Color(1.0, 0.78, 0.66)],
+	[GameClock.SUNRISE + 2.0, Color(1, 1, 1)],
+	[GameClock.SUNSET - 1.5, Color(1, 1, 1)],
+	[GameClock.SUNSET, Color(1.0, 0.72, 0.56)],
+	[GameClock.SUNSET + 1.5, NIGHT_LIGHT],
+	[24.0, NIGHT_LIGHT],
 ]
 
 @export_file("*.json") var map_path := "res://data/maps/island.json"
@@ -162,6 +165,10 @@ var _heights := {}
 var _astar := HexAStar.new()
 
 @onready var _ground: TileMapLayer = $Ground
+## Half-done work (docs/design/interruptions.md): {work key: {minutes, at}}.
+var work_done := {}
+## Half-done work is forgotten after this many game minutes.
+const WORK_KEPT_MINUTES := 1440.0
 var _blueprint: Sprite2D
 @onready var _marker: Sprite2D = $Marker
 @onready var _things: Node2D = $Objects
@@ -506,6 +513,25 @@ func object_height(cell: Vector2i) -> float:
 
 
 ## The see-through building being placed: green where it can be built, red where not.
+## Remembers how far work got when it stopped before its end.
+func save_work(task: Dictionary, minutes: float) -> void:
+	var key := ActionRules.work_key(task)
+	if not key.is_empty() and minutes > 0.0:
+		work_done[key] = {minutes = minutes, at = GameClock.minutes}
+
+
+## How far this work got before (0 if never, or too long ago); forgotten once picked up.
+func take_work(task: Dictionary) -> float:
+	var key := ActionRules.work_key(task)
+	if key.is_empty() or not work_done.has(key):
+		return 0.0
+	var entry: Dictionary = work_done[key]
+	work_done.erase(key)
+	if GameClock.minutes - float(entry.at) > WORK_KEPT_MINUTES:
+		return 0.0
+	return float(entry.minutes)
+
+
 func show_blueprint(type: String, cell: Vector2i, ok: bool) -> void:
 	if _blueprint == null:
 		_blueprint = Sprite2D.new()
@@ -757,11 +783,11 @@ func body_context(character: Character) -> Dictionary:
 	var shade := shelter != null or has_shade(character.cell)
 	if not Weather.raining and hour > 8.0 and hour < 18.0:
 		target += 30.0 * sin(PI * (hour - 8.0) / 10.0) * (0.4 if shade else 1.0)
-	if hour < 6.0 or hour >= 20.0:
+	if not GameClock.is_daylight():
 		target -= 12.0
 	if Weather.raining and shelter == null:
 		target -= 12.0
-	if character.wears_wet_clothes() and (Weather.raining or hour < 6.0 or hour >= 20.0):
+	if character.wears_wet_clothes() and (Weather.raining or not GameClock.is_daylight()):
 		target -= 12.0
 	if lit_fire_near(character.cell):
 		target += 25.0
@@ -809,7 +835,7 @@ func _burn_fires(minutes: float) -> void:
 
 func _catch_rain(minutes: float) -> void:
 	var hours := minutes / 60.0
-	var sunny := not Weather.raining and GameClock.hour() > 7.0 and GameClock.hour() < 18.0
+	var sunny := not Weather.raining and GameClock.is_daylight()
 	for obj: MapObject in _objects.values():
 		if obj.type != "rain_catcher":
 			continue
@@ -966,7 +992,7 @@ func _weather_at(cell: Vector2i, sheltered: bool) -> String:
 		return "fire"
 	if Weather.raining:
 		return "shelter" if sheltered else "rain"
-	var sunny := GameClock.hour() > 7.0 and GameClock.hour() < 18.0
+	var sunny := GameClock.is_daylight()
 	return "sun" if sunny and not sheltered else "air"
 
 
@@ -1068,6 +1094,7 @@ func save_state() -> Dictionary:
 		washups = _washups,
 		resources = resources,
 		next_fall = _next_fall,
+		work_done = work_done,
 		player = player.to_save(),
 	}
 
@@ -1149,6 +1176,7 @@ func _restore(saved: Dictionary) -> void:
 	for r: Dictionary in saved.get("resources", []):
 		_resources[Vector2i(r.cell[0], r.cell[1])] = r.taken
 	_next_fall = float(saved.get("next_fall", -1.0))
+	work_done = saved.get("work_done", {})
 	# Older saves could have piles on a construction's hex: they move next to it.
 	for cell: Vector2i in _piles.keys():
 		if is_construction(cell):

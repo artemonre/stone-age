@@ -100,6 +100,10 @@ func _process(_d: float) -> bool:
 		34:
 			_check("hint")
 			hud.hide_hint()
+			hud.ask_to_go_on("The fire is low", "The fire won't last until you're done: it has about 20 min left, the work 180 min. Go on smoking fish?", func() -> void: pass, func() -> void: pass)
+		35:
+			_check("question")
+			hud.end_question()
 			for i in 4: hud.show_message("A long message number %d that goes on to see whether the log wraps on a narrow phone." % i)
 		36:
 			_check("messages")
