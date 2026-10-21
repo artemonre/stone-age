@@ -115,7 +115,7 @@ Done 2026-10-16 ([design](docs/design/discoveries.md)). Its numbers are first gu
 - [ ] Washed-up items: occasional finds on the beach (crash debris, driftwood)
 - [ ] 🔶 **Herbal tea**: a plant on the island whose leaves are brewed in boiled water. A discovery with a codex entry. Its benefit is still to decide (a small boost to mood or health?)
 - [ ] Interruptible actions (an event stops a long action and holds the clock; the event popup already exists)
-- [ ] 🔶 **UI, menus and layouts: a big rework**, before M4's new actions crowd the hex menu more. Some hexes already offer more actions than fit on the screen, and scrolling is not the answer ([problems and suggestions](docs/design/ui.md))
+- [x] Fewer actions at every moment: Build window, constructions, one source per hex, Walk and double tap, hint cards, self-care from the Body tab, categories in the hex menu ([ui](docs/design/ui.md))
 - [ ] 🔶 **Observe as a long press**: take Observe out of the tap menus. Either a long press still opens the menu and only that menu has Observe, or (suggested) the long press *is* Observe: hold any hex to look at it, no menu; tap is for doing, hold is for looking ([ui](docs/design/ui.md))
 
 **Done when:** the island feels alive and dangerous, and exploring it is worth the risk.
@@ -163,6 +163,7 @@ Inspired by *Cast Away* and Kon-Tiki: the raft takes you to where ships pass.
 ## M7: Onboarding and polish
 - [ ] 🔶 **Tutorial approach** (the first day after the crash as a guided tutorial?)
 - [ ] UX pass for one-handed portrait play
+- [ ] 🔶 **Hex menu type**: with categories the number of actions is fine, so this is a UI/UX choice, not a gameplay one: keep the current list, or a shortlist with More…, grouping by thing, or an icon grid ([suggestions](docs/design/ui.md)). The menu is still placed by hand next to its hex; rebuild it with a container (AnchorBox) as part of this
 - [ ] Performance on low-end devices
 - [ ] Settings (sound, language)
 - [ ] 🔶 **Languages**

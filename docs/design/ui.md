@@ -1,6 +1,6 @@
 # UI, menus and layouts
 
-Status: **M4.** Step 1 (below) is built and waiting for play-testing; the menu choice comes after it.
+Status: **M4.** Steps 1 and 2 (below) are built. With them the number of actions per hex is fine, so the choice of menu type is a UI/UX question, postponed to M7 (ROADMAP).
 
 The HUD works, but it was built one piece at a time while the systems grew. Before M4 adds
 more actions, it needs a proper pass on menus and layouts as a whole.
@@ -97,13 +97,13 @@ Every hex has one main thing to do something with, sometimes one extra:
 
 ## Known problems
 
-- **The hex menu overflows.** Some hexes offer so many actions that the list runs off the
-  screen. This happens with a fire next to a pile, a palm and water, for example. It will get worse as
-  M4 adds animals, tides and more resources.
+- **The hex menu overflowed** (before steps 1 and 2): some hexes offered so many actions that the
+  list ran off the screen. Fewer actions per hex and categories fixed that for now; keep an eye on
+  it as M4 adds animals, tides and more resources.
 - **Scrolling is not the answer.** A list of actions you have to scroll hides the right one,
   and it's slow with one hand.
 
-## Suggestions for the hex menu
+## Suggestions for the hex menu (postponed to M7)
 
 These can be combined. My recommendation is to start with the first and add the second if
 the first isn't enough.
