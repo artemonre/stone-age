@@ -70,6 +70,10 @@
 		"dig_ginger",
 		"drink",
 		"drink_rain",
+		"salvage_engine",
+		"open_hatch",
+		"dig_x",
+		"gather_staves",
 		"look_inside",
 		"look_pile"
 	]

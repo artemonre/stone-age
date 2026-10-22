@@ -212,6 +212,30 @@
 			],
 			"text": "The sea brings things to the windward beach: wood, rope, bottles.",
 			"reality": "Castaways have always lived partly on what the sea brought. Today remote beaches, even on uninhabited islands, are covered in plastic from all over the world: bottles, nets, floats and crates drift for years on the ocean currents."
+		},
+		"cave": {
+			"name": "The cave",
+			"from": [
+				"object:cave"
+			],
+			"text": "A dry shelter in the hill, with tally marks on the wall.",
+			"reality": "Caves have sheltered people for hundreds of thousands of years: dry, safe from storms, cool in the day and milder at night. Castaways kept time by scratching marks, one a day; Robinson Crusoe cut notches in a post."
+		},
+		"engine": {
+			"name": "The old engine",
+			"from": [
+				"object:engine"
+			],
+			"text": "A Second World War plane engine, lost long ago.",
+			"reality": "During the Second World War thousands of aircraft were lost over the Pacific. Their wrecks still lie in jungles, on reefs and in lagoons from Papua New Guinea to the Solomon Islands, and islanders have made tools, roofs and boats from their metal ever since."
+		},
+		"summit": {
+			"name": "The summit",
+			"from": [
+				"place:summit"
+			],
+			"text": "From the top of the mountain you see far across the island.",
+			"reality": "Castaways and explorers have always climbed the highest point first: to see the land, find water, and watch the sea for ships."
 		}
 	}
 }

@@ -21,6 +21,10 @@ var growth := 0.0
 var water := 0.0
 ## A pile has been seen (it shows on the map from then on).
 var known := false
+## A one-time thing has been done here (the engine salvaged, the staves gathered).
+var used := false
+## Anything else a special object keeps.
+var data := {}
 
 var _elapsed := 0.0
 

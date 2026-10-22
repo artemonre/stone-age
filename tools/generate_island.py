@@ -130,6 +130,9 @@ LAGOON = [(352, 306), (396, 212), (454, 224), (416, 336)]
 REEF = [((402, 214), (454, 224)), ((454, 224), (416, 336)), ((416, 336), (350, 318)), ((432, 290), (452, 292))]
 ISLET = (462, 292)
 HILL = (212, 178)
+HATCH = (180, 250)
+RUM = (262, 448)
+TREASURE = (250, 200)
 COVE = (98, 300)
 START = (142, 456)
 WRECK = (76, 478)
@@ -407,6 +410,19 @@ bird_cliffs = sorted((cell for cell in mountain if terrain[cell] == "cliff"),
                      key=lambda cell: min(distance(cell, w) for w in lagoon_cells))[:4]
 engine = nearest([cell for cell in cells if terrain[cell] == "grass_dark" and cell not in taken
                   and cell in with_trees], ENGINE)
+place("engine", engine)
+place("cave", cave, storage=[{"id": "rusty_blade"}])
+# The easter eggs: the hatch in a quiet patch of grass, the burned rum barrels on the south-east
+# beach, the treasure map's X under a palm by the hill, and the map itself washing up some day.
+hatch = nearest([cell for cell in cells if terrain[cell] == "grass" and cell not in taken and cell not in reserved
+                 and cell in with_trees and distance(cell, start) > 12], HATCH)
+place("hatch", hatch)
+rum = nearest([cell for cell in beach if cell not in taken and cell not in reserved and distance(cell, crash) > 8], RUM)
+place("rum_barrels", rum)
+treasure = nearest([cell for cell in cells if terrain[cell] in ("grass", "sand") and cell not in taken
+                    and cell not in reserved and cell in with_trees], TREASURE)
+map_cell = rng.choice(driftwood)
+map_day = rng.randint(4, 8)
 wreck = nearest([cell for cell in cells if terrain[cell] == "water"], WRECK)
 
 # --- Write the map.
@@ -421,6 +437,9 @@ data = {
     "piles": piles,
     "washups": [{"day": 2, "hour": 7, "cell": list(washup),
                  "items": [{"id": "first_aid_kit", "data": {"uses": 5}}],
+                 "message": "Something washed up on the shore."},
+                {"day": map_day, "hour": 9, "cell": list(map_cell),
+                 "items": [{"id": "bottle_map", "data": {"x": list(treasure)}}],
                  "message": "Something washed up on the shore."}],
     "_places": "Where the special places are (docs/design/island.md), for the steps that fill them.",
     "places": {
@@ -428,6 +447,7 @@ data = {
         "pool": list(pool), "cave": list(cave), "engine": list(engine), "wreck": list(wreck),
         "tide_pools": [list(c) for c in cove], "bird_cliffs": [list(c) for c in bird_cliffs],
         "driftwood": [list(c) for c in driftwood], "islet": [list(c) for c in islet],
+        "hatch": list(hatch), "rum": list(rum), "treasure": list(treasure),
     },
 }
 with open(OUT, "w", encoding="utf-8", newline="\n") as f:

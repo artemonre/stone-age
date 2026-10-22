@@ -1,6 +1,6 @@
 # The living island
 
-Status: **M4, being discussed** (2026-10-22). Nothing here is built yet. Dangers (sharks, storms,
+Status: **M4, built 2026-10-22.** Waiting for play-testing. Dangers (sharks, storms,
 infection, sun and heat, seasons) are the next topic.
 
 ## Running out and growing back

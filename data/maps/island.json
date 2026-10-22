@@ -1517,6 +1517,39 @@
 					}
 				}
 			]
+		},
+		{
+			"type": "engine",
+			"cell": [
+				13,
+				35
+			]
+		},
+		{
+			"type": "cave",
+			"cell": [
+				13,
+				19
+			],
+			"storage": [
+				{
+					"id": "rusty_blade"
+				}
+			]
+		},
+		{
+			"type": "hatch",
+			"cell": [
+				10,
+				27
+			]
+		},
+		{
+			"type": "rum_barrels",
+			"cell": [
+				17,
+				52
+			]
 		}
 	],
 	"piles": [
@@ -1603,6 +1636,26 @@
 					"id": "first_aid_kit",
 					"data": {
 						"uses": 5
+					}
+				}
+			],
+			"message": "Something washed up on the shore."
+		},
+		{
+			"day": 7,
+			"hour": 9,
+			"cell": [
+				21,
+				42
+			],
+			"items": [
+				{
+					"id": "bottle_map",
+					"data": {
+						"x": [
+							15,
+							22
+						]
 					}
 				}
 			],
@@ -1774,6 +1827,18 @@
 				32,
 				33
 			]
+		],
+		"hatch": [
+			10,
+			27
+		],
+		"rum": [
+			17,
+			52
+		],
+		"treasure": [
+			15,
+			22
 		]
 	}
 }

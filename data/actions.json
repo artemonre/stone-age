@@ -43,8 +43,8 @@
 
 	"build_lean_to": { "resumable": true, "name": "Lean-to", "summary": "A simple shelter against a tree or a cliff.", "description": "A log leaning on a tree or the foot of a cliff, branches along it and a roof of leaves or metal. Shelter from rain and sun, a dry place to sleep and to keep your things.", "builds": "lean_to", "hard": true, "label": "Build a lean-to", "doing": "Building a lean-to", "icon": "shelter", "bubble": "shelter", "minutes": 180, "target": "build", "costs": { "rest": 30 }, "injury": { "wound": 0.05 }, "special": "build_lean_to" },
 	"repair_shelter": { "label": "Repair", "doing": "Repairing the shelter", "icon": "leaves", "bubble": "shelter", "minutes": 30, "target": "object:lean_to", "costs": { "rest": 5 }, "special": "repair" },
-	"bedding_grass": { "label": "Grass bedding", "doing": "Making a bed", "icon": "tinder", "bubble": "tinder", "minutes": 20, "target": "object:lean_to", "special": "bedding", "bedding": "grass" },
-	"bedding_leaves": { "label": "Leaf bedding", "doing": "Making a bed", "icon": "leaves", "bubble": "leaves", "minutes": 20, "target": "object:lean_to", "special": "bedding", "bedding": "leaves" },
+	"bedding_grass": { "label": "Grass bedding", "doing": "Making a bed", "icon": "tinder", "bubble": "tinder", "minutes": 20, "target": "object:lean_to,cave", "special": "bedding", "bedding": "grass" },
+	"bedding_leaves": { "label": "Leaf bedding", "doing": "Making a bed", "icon": "leaves", "bubble": "leaves", "minutes": 20, "target": "object:lean_to,cave", "special": "bedding", "bedding": "leaves" },
 	"rest": { "label": "Rest", "doing": "Resting", "icon": "rest", "bubble": "rest", "minutes": 60, "target": "self", "resting": true },
 	"sleep": { "label": "Sleep", "doing": "Sleeping", "icon": "sleep", "bubble": "sleep", "minutes": 480, "target": "self", "sleeping": true },
 	"clean_wound": { "label": "Clean a wound", "doing": "Cleaning the wound", "icon": "bottle", "minutes": 15, "target": "self", "special": "clean_wound" },
@@ -70,6 +70,12 @@
 	"make_wraps": { "label": "Wrap your feet", "doing": "Wrapping your feet", "icon": "wraps", "minutes": 10, "target": "item" },
 	"weave_sandals": { "label": "Weave sandals", "doing": "Weaving sandals", "icon": "sandals", "bubble": "sandals", "minutes": 40, "target": "item", "costs": { "rest": 2 } },
 	"focus_sunlight": { "label": "Focus sunlight", "doing": "Focusing sunlight", "icon": "glasses", "bubble": "fire", "minutes": 15, "target": "item", "costs": { "rest": 2 } },
+	"restore_blade": { "label": "Clean and sharpen", "doing": "Cleaning the blade", "icon": "stones", "bubble": "shard", "minutes": 30, "target": "item" },
+	"read_map": { "label": "Read the map", "icon": "look", "minutes": 0, "target": "item" },
+	"salvage_engine": { "hands": true, "hard": true, "label": "Salvage metal", "doing": "Salvaging the engine", "icon": "hand", "bubble": "sheet", "minutes": 60, "target": "object:engine", "costs": { "rest": 8 }, "injury": { "wound": 0.1 }, "special": "salvage" },
+	"open_hatch": { "label": "Try to open", "doing": "Pulling at the hatch", "icon": "hand", "minutes": 10, "target": "object:hatch", "costs": { "rest": 2 }, "special": "hatch" },
+	"dig_x": { "hands": true, "label": "Dig at the X", "doing": "Digging", "icon": "hand", "bubble": "coconut", "minutes": 20, "target": "object:x_mark", "costs": { "rest": 3 }, "special": "dig_x" },
+	"gather_staves": { "hands": true, "label": "Gather the staves", "doing": "Gathering charred staves", "icon": "hand", "bubble": "firewood", "minutes": 10, "target": "object:rum_barrels", "costs": { "rest": 1 }, "special": "staves" },
 
 	"observe": { "label": "Observe", "doing": "Observing", "icon": "look", "minutes": 5, "target": "any", "from_afar": true, "special": "observe" },
 	"wait": { "label": "Wait", "doing": "Waiting", "icon": "wait", "bubble": "wait", "minutes": 60, "target": "none" }

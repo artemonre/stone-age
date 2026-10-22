@@ -1089,6 +1089,10 @@ func _finish(ch: Character, task: Dictionary) -> void:
 			_spear_fish(ch, task.target)
 		"scoop":
 			_scoop(ch, task.target)
+		"restore_blade":
+			if ch.inventory.take("rusty_blade", 1) > 0:
+				_give(ch, Data.stack("skate_blade", 1))
+				world.message.emit("Scrubbed with sand and ground on a stone, the old blade shines again: a fine knife.")
 		"open_coconut":
 			_open_coconut(ch, task.stack)
 		"twist_rope":
@@ -1226,6 +1230,29 @@ func _finish(ch: Character, task: Dictionary) -> void:
 				_made(ch, id)
 				ch.inventory.changed.emit()
 				world.message.emit("The water turns golden and smells of ginger.")
+		"salvage":
+			var engine := world.object_at(task.target)
+			if engine and not engine.used:
+				engine.used = true
+				_give(ch, Data.stack("cable", 2))
+				world.drop(task.target, Data.stack("aluminium_sheet", 1))
+				world.message.emit("You pry loose wires and a sheet of old metal. The rest is rusted solid.")
+			else:
+				world.message.emit("Nothing more comes off: the rest is rusted solid.")
+		"hatch":
+			world.message.emit("It won't budge: rusted shut. 4 8 15 16 23 42... someone has been counting something.")
+		"dig_x":
+			world.remove_object(task.target)
+			world.drop(task.target, Data.stack("coconut", 1))
+			world.message.emit("Under the X, wrapped in old sailcloth: a single coconut. Very funny.")
+		"staves":
+			var barrels := world.object_at(task.target)
+			if barrels and not barrels.used:
+				barrels.used = true
+				_give(ch, Data.stack("firewood", 2))
+				world.message.emit("A few staves are still good to burn. Why is the rum gone?")
+			else:
+				world.message.emit("Only ash and charcoal left.")
 		"soak":
 			var sting := ch.body.find("poisoned")
 			if not sting.is_empty():
@@ -1349,6 +1376,11 @@ func item_actions(ch: Character, sel: Dictionary) -> Array:
 					var light: bool = s.data.get("light", false)
 					result.append(_option("flashlight_off" if light else "flashlight_on",
 						"Flashlight off" if light else "Flashlight on", "phone"))
+			if s.id == "rusty_blade":
+				result.append(_option("restore_blade", "Clean and sharpen", "stones",
+					[_need("resource", _available(ch, ch.cell, "stones") > 0, "A stone", "needs a stone")]))
+			if s.id == "bottle_map":
+				result.append(_option("read_map", "Read the map", "look"))
 			if s.id == "torch" and float(s.data.get("lit", 0.0)) <= 0.0:
 				result.append(_option("light_torch", "Light", "fire",
 					[_need("condition", world.lit_fire_near(ch.cell) != null, "A fire next to you", "needs a fire next to you")]))
@@ -1421,7 +1453,9 @@ func item_action(ch: Character, id: String, sel: Dictionary, amount := -1) -> Di
 		var entry := ch.inventory.find(func(s: Dictionary) -> bool: return is_same(s, stack))
 		sel = {where = "carried", row = entry.row, index = entry.index, stack = stack, cell = sel.cell}
 	match id:
-		"eat", "drink_item", "focus_sunlight", "open_coconut", "twist_rope", "knap_stone", "break_shard", "sharpen", "new_handle", "tear_strips", "tie_bag", "make_wraps", "weave_sandals":
+		"read_map":
+			_read_map(ch, sel.stack)
+		"eat", "drink_item", "focus_sunlight", "open_coconut", "restore_blade", "twist_rope", "knap_stone", "break_shard", "sharpen", "new_handle", "tear_strips", "tie_bag", "make_wraps", "weave_sandals":
 			return make_item_task(id, sel.stack, ch.cell)
 		"untie":
 			var s := ch.inventory.remove_at(sel.row, sel.index)
@@ -2039,6 +2073,20 @@ func _reef_step(ch: Character) -> void:
 		ch.body.add_condition("wound", foot)
 		world.message.emit("Sharp coral cuts your foot.")
 		ch.knowledge.notice(["danger:coral"])
+
+
+## The map from the bottle: an X near the hill. Reading it marks the spot.
+func _read_map(ch: Character, stack: Dictionary) -> void:
+	var at = stack.data.get("x", [])
+	if at is Array and at.size() == 2:
+		at = Vector2i(at[0], at[1])
+	if not (at is Vector2i):
+		return
+	var cell: Vector2i = at
+	if world.object_at(cell) == null:
+		world.add_object("x_mark", cell)
+	world.mark_seen(cell)
+	world.message.emit("A hand-drawn map of this very island! An X near the small hill, inland.")
 
 
 ## A stone or a sharp edge to crack a coconut open.

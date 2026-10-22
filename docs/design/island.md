@@ -1,7 +1,6 @@
 # The island, moving and seeing
 
-Status: **M4, being discussed** (2026-10-22). Nothing here is built yet. The layout is a draft;
-the special places come next.
+Status: **M4, built 2026-10-22.** Waiting for play-testing. Open: the Dr. Stone nod on the islet.
 
 ## The island
 
@@ -50,7 +49,7 @@ the special places come next.
 - **A small hill** (4–6 hexes, can't be climbed) between the west shore and the mountain, with the
   cave (below).
 
-## Special places (draft, being discussed)
+## Special places (built 2026-10-22; the Dr. Stone nod still to find)
 
 - **The cave** in the small hill: a dry shelter with no building, safe in storms; tally marks for
   days on the wall (*Cast Away*), and a **rusty skate blade** that can be cleaned and sharpened into a

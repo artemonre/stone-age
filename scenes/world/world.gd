@@ -57,6 +57,12 @@ const OBJECTS := {
 	"fireplace": {texture = preload("res://art/placeholder/fireplace.png"), anchor = Vector2(8, 10)},
 	"lean_to": {texture = preload("res://art/placeholder/lean_to.png"), anchor = Vector2(15, 21), storage = {big = 4, items = 20}},
 	"rain_catcher": {texture = preload("res://art/placeholder/rain_catcher.png"), anchor = Vector2(9, 12)},
+	# Special places (docs/design/island.md).
+	"cave": {texture = preload("res://art/placeholder/cave.png"), anchor = Vector2(10, 12), storage = {big = 2, items = 12}},
+	"engine": {texture = preload("res://art/placeholder/engine.png"), anchor = Vector2(8, 10)},
+	"hatch": {texture = preload("res://art/placeholder/hatch.png"), anchor = Vector2(7, 5)},
+	"rum_barrels": {texture = preload("res://art/placeholder/rum_barrels.png"), anchor = Vector2(8, 7)},
+	"x_mark": {texture = preload("res://art/placeholder/x_mark.png"), anchor = Vector2(4, 4)},
 	"castaway": {texture = preload("res://art/placeholder/castaway.png"), anchor = Vector2(6, 12)},
 }
 ## Seeing (docs/design/island.md): how far, in hexes, by day, at night with light, at night
@@ -67,6 +73,8 @@ const SIGHT_NIGHT_LIGHT := 2
 const SIGHT_NIGHT_DARK := 1
 const SIGHT_PER_HEIGHT := 1
 const FIRE_SEEN_FROM := 6
+## From the summit by day one sees this far.
+const SUMMIT_VIEW := 35
 ## Step times in minutes (docs/design/island.md): onto known ground, and a step that opens new
 ## hexes; by day (or at night with light) and at night without light.
 const STEP_KNOWN := 4.0
@@ -319,7 +327,7 @@ func is_construction(cell: Vector2i) -> bool:
 
 ## Inside a construction: resting or sleeping in the lean-to.
 func is_inside(character: Character, obj: MapObject) -> bool:
-	return obj.type == "lean_to" and character.cell == position_to_cell(obj.position) 		and character.current_action() in ["rest", "sleep"]
+	return obj.type in ["lean_to", "cave"] and character.cell == position_to_cell(obj.position) 		and character.current_action() in ["rest", "sleep"]
 
 
 func _draw() -> void:
@@ -349,6 +357,9 @@ func has_light(character: Character) -> bool:
 
 ## How far one sees from a hex now: by day or night, with or without light, and from how high.
 func sight_radius(from: Vector2i, lit: bool) -> int:
+	# The summit: the view over much of the island (by day).
+	if _places.has("summit") and from == place("summit") and GameClock.is_daylight():
+		return SUMMIT_VIEW
 	var r := SIGHT_DAY if GameClock.is_daylight() else (SIGHT_NIGHT_LIGHT if lit else SIGHT_NIGHT_DARK)
 	return r + height(from) * SIGHT_PER_HEIGHT
 
@@ -396,6 +407,12 @@ func _blocks_sight(cell: Vector2i, eye: int) -> bool:
 	return terrain_at(cell) == "scrub" or (obj != null and obj.type == "tree")
 
 
+## Marks a hex as known on the map (a map read, a place heard of).
+func mark_seen(cell: Vector2i) -> void:
+	_seen[cell] = true
+	_show_known()
+
+
 ## Looks around from where the character stands: what is in sight now, and the map of what has
 ## been seen grows.
 func update_sight() -> void:
@@ -405,6 +422,10 @@ func update_sight() -> void:
 	if now == _visible:
 		return
 	_visible = now
+	if _places.has("summit") and player.cell == place("summit") and not player.practice.has("summit") and GameClock.is_daylight():
+		player.practice["summit"] = 1
+		message.emit("From the summit you see far across the island: the forest, the lagoon and the reef, the islet beyond.")
+		player.knowledge.notice(["place:summit"])
 	for cell: Vector2i in now:
 		_seen[cell] = true
 		# Seeing wild ginger is half of the idea of ginger tea.
@@ -853,9 +874,10 @@ func take_resource(cell: Vector2i, kind: String, amount: int) -> int:
 	return n
 
 
+## A shelter on the hex: a lean-to, or the cave.
 func shelter_at(cell: Vector2i) -> MapObject:
 	var obj := object_at(cell)
-	return obj if obj and obj.type == "lean_to" else null
+	return obj if obj and obj.type in ["lean_to", "cave"] else null
 
 
 ## A lean-to leans on a tree, or on the face of a cliff: at its foot, below it.
@@ -1579,7 +1601,7 @@ func save_state() -> Dictionary:
 	for cell: Vector2i in _objects:
 		var obj: MapObject = _objects[cell]
 		objects.append({
-			type = obj.type, cell = [cell.x, cell.y],
+			type = obj.type, cell = [cell.x, cell.y], used = obj.used, data = obj.data,
 			storage = obj.storage.stacks if obj.storage else [],
 			fuel = obj.fuel, durability = obj.durability, roof = obj.roof,
 			bedding = obj.bedding, bedding_left = obj.bedding_left,
@@ -1686,6 +1708,8 @@ func _restore(saved: Dictionary) -> void:
 		obj.coconuts = int(o.get("coconuts", 0))
 		obj.growth = float(o.get("growth", 0.0))
 		obj.water = float(o.get("water", 0.0))
+		obj.used = bool(o.get("used", false))
+		obj.data = o.get("data", {})
 		for s: Dictionary in o.get("storage", []):
 			drop(obj_cell(obj), obj.storage.add(s))
 		if obj.type == "fireplace" and obj.fuel > 0.0:

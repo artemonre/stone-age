@@ -1,6 +1,6 @@
 # Dangers
 
-Status: **M4, being discussed** (2026-10-22). Nothing here is built yet.
+Status: **M4, built 2026-10-22.** Waiting for play-testing.
 
 ## The rule
 

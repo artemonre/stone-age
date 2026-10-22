@@ -272,6 +272,12 @@ func _init() -> void:
 	_save(_icon(), "../../icon.png")
 	print("Placeholders written to ", OUT)
 	quit()
+	# Added later: drawn last, so the older art stays the same.
+	_save(_cave(), "cave.png")
+	_save(_engine(), "engine.png")
+	_save(_hatch(), "hatch.png")
+	_save(_rum_barrels(), "rum_barrels.png")
+	_save(_x_mark(), "x_mark.png")
 
 
 func _rnd() -> float:
@@ -416,6 +422,65 @@ func _caveman() -> Image:
 		for i in row.length():
 			if MAN_COLORS.has(row[i]):
 				_px(img, 1 + i, j, Color(MAN_COLORS[row[i]]))
+	return img
+
+
+## A cave mouth at the foot of a cliff: a dark arch in rock.
+func _cave() -> Image:
+	var img := Image.create(20, 14, false, Image.FORMAT_RGBA8)
+	_px(img, 1, 3, Color("7d766c"), 18, 11)
+	_px(img, 2, 2, Color("8f877a"), 16, 2)
+	_px(img, 6, 5, Color("2a2420"), 8, 9)
+	_px(img, 5, 7, Color("2a2420"), 10, 7)
+	_px(img, 7, 4, Color("3a322c"), 6, 1)
+	_px(img, 1, 12, Color("5e5850"), 18, 2)
+	return img
+
+
+## An old plane engine overgrown in the bush: a rusty drum with cylinders and vines.
+func _engine() -> Image:
+	var img := Image.create(16, 12, false, Image.FORMAT_RGBA8)
+	_shadow(img, 8, 10, 8)
+	_px(img, 3, 3, Color("7a4a2c"), 10, 7)
+	_px(img, 4, 2, Color("9a6038"), 8, 1)
+	for x in [2, 5, 8, 11]:
+		_px(img, x, 4, Color("5e3a22"), 3, 2)
+	_px(img, 6, 5, Color("3a2a1c"), 4, 3)
+	_px(img, 1, 6, Color("468f37"), 3, 4)
+	_px(img, 12, 3, Color("468f37"), 3, 6)
+	_px(img, 7, 1, Color("5a9e3a"), 2, 3)
+	return img
+
+
+## A riveted metal hatch set in the ground.
+func _hatch() -> Image:
+	var img := Image.create(14, 8, false, Image.FORMAT_RGBA8)
+	_px(img, 1, 1, Color("5e5e5e"), 12, 6)
+	_px(img, 2, 2, Color("7a7a7a"), 10, 4)
+	for x in [2, 5, 8, 11]:
+		_px(img, x, 2, Color("3a3a3a"))
+		_px(img, x, 5, Color("3a3a3a"))
+	_px(img, 6, 3, Color("c8c8c8"), 2, 2)
+	return img
+
+
+## Burned barrel staves around an old fire ring.
+func _rum_barrels() -> Image:
+	var img := Image.create(16, 10, false, Image.FORMAT_RGBA8)
+	_px(img, 5, 5, Color("2a2420"), 6, 3)
+	for p in [[2, 4], [12, 3], [3, 7], [11, 7], [7, 2]]:
+		_px(img, p[0], p[1], Color("3a2a1c"), 3, 2)
+		_px(img, p[0], p[1], Color("6b4a2a"), 1, 1)
+	_px(img, 7, 5, Color("8a5a2c"), 2, 1)
+	return img
+
+
+## A red X scratched into the sand.
+func _x_mark() -> Image:
+	var img := Image.create(9, 7, false, Image.FORMAT_RGBA8)
+	for i in 7:
+		_px(img, 1 + i, i, Color("d23c2c"))
+		_px(img, 7 - i, i, Color("d23c2c"))
 	return img
 
 
