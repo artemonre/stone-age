@@ -107,11 +107,11 @@ Done 2026-10-16 ([design](docs/design/discoveries.md)). Its numbers are first gu
 - [x] Mountains: plateaus ringed by cliff hexes (impassable rock with a face towards the lower side), slopes to walk up; stones at cliffs ([design](docs/design/heights.md))
 - [ ] Running out and growing back: branches and leaves per hex grow back over days, stones plenty, chopped trees stay gone ([living island](docs/design/living_island.md))
 - [ ] Tides: two a day; low tide opens the reef and tide pools, high tide floods a strip of beach and takes things left there ([living island](docs/design/living_island.md))
-- [ ] 🔶 **Hunting, fishing and danger on hexes**
+- [ ] Dangers, never an instant death: reef sharks drawn by a fresh catch, stonefish on the reef (soak in hot water), sea snakes, coral cuts ([dangers](docs/design/dangers.md))
 - [ ] Animals: coconut crabs (night), seabirds and their eggs, reef fish, reef sharks, stonefish; lizards and fruit bats as life (moving even while paused); a few seen animals with simple behaviour; day and night rhythm; sea snakes, harmless if left alone ([living island](docs/design/living_island.md))
 - [ ] Wild plants: coconut, pandanus fruit, wild ginger; a poisonous plant maybe later
-- [ ] Injuries and infection, sun and dehydration, storms that damage the shelter
-- [ ] Weather v2: wet and dry seasons, storms, heat
+- [ ] Storms with warning signs: damage the lean-to, put out fires without a roof, scatter and wash away things near the beach, then more things wash up ([dangers](docs/design/dangers.md))
+- [ ] 🔶 **Seasons**: a game is about 20–30 game days (2–3 hours of play); compressed wet and dry seasons suggested ([dangers](docs/design/dangers.md))
 - [ ] Moving and seeing: 4 min per step (slower into the unknown and at night), time on screen 10 game min/s for short actions, up to 60 for long ones; vision by line of sight (3 hexes by day, 2 at night with light, 1 without; light from a fire, a torch, the phone), the seen island stays as a map ([island](docs/design/island.md))
 - [ ] Things washing up (many in the first days, after storms) and washing away (high tide, storms) ([island](docs/design/island.md))
 - [ ] Foraging and wild ginger tea: ginger dug up on shady hexes; the idea from drinking cold water while cold, plus seeing ginger; brewed in the Boil water category; eases an upset stomach ([island](docs/design/island.md))
@@ -201,6 +201,7 @@ This part is planned only roughly. Each milestone gets detailed when we reach it
 - [ ] New biomes: steppe, river valley, forest, hills, marsh, mountains; plus big game (aurochs, deer, mammoth or bison depending on the setting)
 - [ ] Four seasons with real winters: cold becomes a main danger
 - [ ] Warm drinks and food that warm the body in the cold. This needs water and food to have a temperature (hot, warm, cooling down)
+- [ ] Sun and heat: heatstroke from hard work in the midday sun, a palm-leaf hat against it
 - [ ] Stale water: water left standing for days (in a catcher, a container or a puddle) goes stale and needs boiling. A catcher made of leaves gets dirty sooner than one made of metal
 - [ ] Predators (wolves, bears, big cats depending on the setting) that come closer at night
 - [ ] Stone Age discovery tree, Paleolithic part: fire, knapping, hafted spear, cordage, hide clothing, cooking, traps, bone needle, bow, the dog
