@@ -105,10 +105,11 @@ Done 2026-10-16 ([design](docs/design/discoveries.md)). Its numbers are first gu
 - [ ] A realistic small tropical island: beach and palms, coastal scrub, grass, dry forest, the rocky hill, pandanus; reef, lagoon and tide pools; a thin stream drawn down from the spring (art only); no jungle, no bamboo ([island](docs/design/island.md))
 - [ ] Clay (maybe): for pottery later
 - [x] Mountains: plateaus ringed by cliff hexes (impassable rock with a face towards the lower side), slopes to walk up; stones at cliffs ([design](docs/design/heights.md))
-- [ ] Resource regrowth and depletion
-- [ ] Tides (the reef is reachable only at low tide)
+- [ ] Running out and growing back: branches and leaves per hex grow back over days, stones plenty, chopped trees stay gone ([living island](docs/design/living_island.md))
+- [ ] Tides: two a day; low tide opens the reef and tide pools, high tide floods a strip of beach and takes things left there ([living island](docs/design/living_island.md))
 - [ ] 🔶 **Hunting, fishing and danger on hexes**
-- [ ] Animals: crabs, birds, fish, wild pigs; sharks and snakes as dangers. Simple AI that runs on the game clock
+- [ ] Animals: coconut crabs (night), seabirds and their eggs, reef fish, reef sharks, stonefish; lizards and fruit bats as life (moving even while paused); a few seen animals with simple behaviour; day and night rhythm; sea snakes to decide ([living island](docs/design/living_island.md))
+- [ ] Wild plants: coconut, pandanus fruit, wild ginger; a poisonous plant maybe later
 - [ ] Injuries and infection, sun and dehydration, storms that damage the shelter
 - [ ] Weather v2: wet and dry seasons, storms, heat
 - [ ] Moving and seeing: 4 min per step (slower into the unknown and at night), time on screen 10 game min/s for short actions, up to 60 for long ones; vision by line of sight (3 hexes by day, 2 at night with light, 1 without; light from a fire, a torch, the phone), the seen island stays as a map ([island](docs/design/island.md))
