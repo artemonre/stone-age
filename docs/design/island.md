@@ -1,7 +1,7 @@
 # The island, moving and seeing
 
-Status: **M4, being discussed** (2026-10-22). Nothing here is built yet. The island's layout and
-its special places are discussed later in M4, after the other topics.
+Status: **M4, being discussed** (2026-10-22). Nothing here is built yet. The layout is a draft;
+the special places come next.
 
 ## The island
 
@@ -15,11 +15,38 @@ its special places are discussed later in M4, after the other topics.
   grass on the slopes; patches of dry forest; the rocky hill and cliffs; **pandanus** (screw pine)
   for variety: leaves for weaving and roofs, an edible fruit.
 - Water: **reef** (offshore, reachable at low tide: tides topic), **lagoon** inside it (calm, later
-  fish traps), **tide pools** on rocky shores (crabs, shellfish). The spring on the plateau stays
-  the island's only fresh water.
+  fish traps), **tide pools** on rocky shores (crabs, shellfish). The pool on the plateau is the
+  island's only fresh water source (see Layout).
 - A **stream** only as a picture: a thin trickle drawn through hexes down from the spring, not a
   water hex (art, M6).
 - **Clay**: maybe later (pottery).
+
+## Layout (draft, 2026-10-22)
+
+- **Shape**: a rounded triangle, wider at the bottom and thinner at the top; the north coast is
+  tilted about 15° (lower in the west, higher in the east).
+- **Start** (the crash beach) in the south-west corner; the **wreck** lies in the open sea off the
+  south-west, a glimpse of it seen from the start.
+- **The mountain** in the north-east corner, with a **rain-fed rock pool** on its plateau (more
+  realistic than a spring on a summit; full in the wet season, shrinking in the dry season; clean
+  water). Its sides facing the open sea (north, east) drop as cliffs into the sea; its south side
+  drops into the lagoon (seabirds nest there).
+- **Forest all around the mountain**, and a **wall of trees** at the way up: the plateau can't be
+  reached without an axe (the stone axe is an early discovery: the first big goal; the first days
+  live on the crash supplies, coconuts and rain).
+- **The lagoon** on the east side, between the mountain and the beach; the **reef** closes it off
+  from the sea (walkable at low tide) and leads to a tiny **islet**, reachable only at low tide (a
+  natural spot for a special place).
+- **Coast**: sandy beaches from the start along the south and up the east side to the lagoon;
+  rocky shores on the west and the north, up to the mountain.
+- **Between start and mountain** (a couple of hours' walk): grass and scrub belts, patches of dry
+  forest, palms along the shore.
+- **Wind** from the **south-east**, as the trade winds blow south of the equator (the island is in
+  the South Pacific, like *Cast Away*'s Fiji): that side gets the surf, the wind-bent scrub, most
+  washed-up things and the storms' full force; the north-west is calmer.
+- Later idea: digging a shallow hole behind the beach reaches a thin layer of slightly salty fresh
+  water floating on the seawater underground (a real survival trick, a codex lesson).
+- Special places: discussed next.
 
 ## Moving
 
