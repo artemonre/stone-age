@@ -27,6 +27,14 @@ const BAREFOOT_CUT := {stone = 0.01, sand = 0.003, shallow = 0.005}
 const BAREFOOT_CUT_ELSEWHERE := 0.001
 ## The wear and cut chances above were set for 10-minute steps; a step is shorter now.
 const STEP_SHARE := Character.WALK_MINUTES / 10.0
+## On the reef, a step can find a stonefish or cut the foot on coral; footwear helps a lot
+## (docs/design/dangers.md). Reaching into the rocks at night where a sea snake rests: a tiny risk.
+const STONEFISH_CHANCE := 0.01
+const CORAL_CUT_CHANCE := 0.04
+const FOOTWEAR_ON_REEF := 0.25
+const SEA_SNAKE_BITE := 0.02
+## Soaking a stonefish sting in hot water breaks the venom down this much.
+const SOAK_EASES := 1.0
 const WRAP_STRIPS := 3
 const SANDAL_LEAVES := 4
 ## A dull or loose tool takes this much longer (both: twice as long). A blunt spear misses more.
@@ -247,6 +255,8 @@ func care_options(ch: Character, c: Dictionary) -> Array[String]:
 				result.append("clean_wound")
 			if not c.bandaged:
 				result.append("bandage")
+		"poisoned":
+			result.append("soak_hot_water")
 		_:
 			if c.type in Body.FRACTURES and not c.bandaged:
 				result.append("splint")
@@ -448,6 +458,9 @@ func requirements(ch: Character, id: String, cell: Vector2i, food := "") -> Arra
 			_resource(r, _has(ch, cell, has_water), "Water", "needs water")
 		"bandage":
 			_resource(r, _has_dressing(ch, cell), "A cloth strip or the first-aid kit", "needs a cloth strip or the first-aid kit")
+		"soak_hot_water":
+			_condition(r, world.lit_fire_near(ch.cell) != null, "A fire next to you, to heat water", "needs a fire to heat water")
+			_resource(r, _has(ch, cell, has_water), "A container of water", "needs a container of water")
 		"splint":
 			_items(r, ch, cell, "branches", 1, Callable(), "", "needs a branch")
 			_resource(r, _has_dressing(ch, cell), "A cloth strip or the first-aid kit", "needs a cloth strip or the first-aid kit")
@@ -921,6 +934,13 @@ func interruption(ch: Character, task: Dictionary, progress: float) -> Dictionar
 		if not ch.asked.has(tide_key):
 			ch.asked[tide_key] = true
 			return {title = "The tide is coming in", text = "Soon the reef will be under water, and the way back with it. %s" % go_on}
+	if world.shark_near(ch):
+		var shark_key := "shark:%d" % floori(GameClock.minutes / 60.0)
+		if not ch.asked.has(shark_key):
+			ch.asked[shark_key] = true
+			ch.knowledge.notice(["danger:shark"])
+			var why := " It's after your catch." if world.carries_fresh_catch(ch) else ""
+			return {title = "A shark!", text = "A fin cuts the water right next to you.%s %s" % [why, go_on]}
 	if id not in ["sleep", "rest"]:
 		var hour := GameClock.hour()
 		var key := "sunset:%d" % GameClock.day()
@@ -1046,6 +1066,11 @@ func _finish(ch: Character, task: Dictionary) -> void:
 				world.drop(task.target, Data.stack("coconut", n))
 				world.message.emit("You climbed up with the rope around your feet. %d coconuts thud to the ground." % n)
 		"gather_food":
+			# Reaching into the rocks at night where a sea snake rests.
+			if world.sea_snake_rests(task.target) and _rng.randf() < SEA_SNAKE_BITE:
+				ch.body.add_condition("poisoned", ["left arm", "right arm"][_rng.randi() % 2])
+				world.message.emit("A sea snake! Its bite burns. You disturbed it in the rocks.")
+				ch.knowledge.notice(["danger:sea_snake"])
 			var n := world.take_resource(task.target, task.resource, int(task.take))
 			if n > 0:
 				_give_from_work(ch, task, Data.stack(task.item, n))
@@ -1182,6 +1207,12 @@ func _finish(ch: Character, task: Dictionary) -> void:
 				_made(ch, id)
 				ch.inventory.changed.emit()
 				world.message.emit("The water turns golden and smells of ginger.")
+		"soak":
+			var sting := ch.body.find("poisoned")
+			if not sting.is_empty():
+				sting.severity = maxf(0.0, float(sting.severity) - SOAK_EASES)
+				ch.body.conditions_changed.emit()
+				world.message.emit("The heat eases the pain: hot water breaks the venom down.")
 		"stone_boil":
 			var stacks: Array = ch.inventory.entries().map(func(e: Dictionary) -> Dictionary: return e.stack)
 			for storage in _storages_at_hand(ch, task.target):
@@ -1931,6 +1962,8 @@ func _put_on_feet(ch: Character, item: Dictionary) -> void:
 ## Each step wears footwear out; a bare foot can be cut. Wading soaks legs and feet.
 func on_step(ch: Character, cell: Vector2i) -> void:
 	world.update_sight()
+	if world.terrain_at(cell) == "reef":
+		_reef_step(ch)
 	var feet = ch.inventory.worn.get("feet")
 	var terrain := world.terrain_at(cell)
 	if terrain == "shallow":
@@ -1973,6 +2006,20 @@ func _think_of_hot_drink(ch: Character, water: String) -> void:
 		ch.practice["wanted_hot_drink"] = 1
 		world.message.emit("Brr. Something hot to drink would be good now.")
 		ch.knowledge.check(ch, world)
+
+
+## A step on the reef: a hidden stonefish, or sharp coral.
+func _reef_step(ch: Character) -> void:
+	var shod: float = FOOTWEAR_ON_REEF if ch.inventory.worn.get("feet") != null else 1.0
+	var foot: String = ["left leg", "right leg"][_rng.randi() % 2]
+	if _rng.randf() < STONEFISH_CHANCE * shod:
+		ch.body.add_condition("poisoned", foot)
+		world.message.emit("A stab of pain in your foot! A stonefish, hidden like a stone.")
+		ch.knowledge.notice(["danger:stonefish"])
+	elif _rng.randf() < CORAL_CUT_CHANCE * shod:
+		ch.body.add_condition("wound", foot)
+		world.message.emit("Sharp coral cuts your foot.")
+		ch.knowledge.notice(["danger:coral"])
 
 
 ## A stone or a sharp edge to crack a coconut open.

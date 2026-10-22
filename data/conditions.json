@@ -35,6 +35,6 @@
 	"poisoned": {
 		"name": "Poisoned", "icon": "poison", "start": 1.2, "heal": 0.01, "heal_resting": 0.04,
 		"health_per_hour": 2.0,
-		"hint": "Rest and drink water until it passes."
+		"hint": "Rest and drink water until it passes. A stonefish sting: soak it in hot water."
 	}
 }

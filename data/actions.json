@@ -50,6 +50,7 @@
 	"clean_wound": { "label": "Clean a wound", "doing": "Cleaning the wound", "icon": "bottle", "minutes": 15, "target": "self", "special": "clean_wound" },
 	"bandage": { "label": "Bandage", "doing": "Bandaging", "icon": "clothes", "minutes": 10, "target": "self", "special": "bandage" },
 	"splint": { "label": "Splint", "doing": "Splinting", "icon": "branches", "minutes": 20, "target": "self", "special": "splint" },
+	"soak_hot_water": { "label": "Soak in hot water", "doing": "Soaking in hot water", "icon": "boil", "bubble": "boil", "minutes": 30, "target": "self", "special": "soak" },
 
 	"eat": { "label": "Eat", "doing": "Eating", "icon": "food", "minutes": 5, "target": "item" },
 	"drink_item": { "label": "Drink", "doing": "Drinking", "icon": "drink", "minutes": 5, "target": "item" },

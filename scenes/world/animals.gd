@@ -22,6 +22,7 @@ const TEXTURES := {
 	lizard = preload("res://art/placeholder/animals/lizard.png"),
 	bat = preload("res://art/placeholder/animals/bat.png"),
 	fin = preload("res://art/placeholder/animals/fin.png"),
+	snake = preload("res://art/placeholder/animals/sea_snake.png"),
 }
 
 var world: World
@@ -58,6 +59,10 @@ func _refresh_wild() -> void:
 	for cell: Vector2i in world._visible:
 		if night and world.resource_left(cell, "coconut_crab") > 0:
 			want["crab:%d,%d" % [cell.x, cell.y]] = {kind = "crab", cell = cell, n = 0}
+		if world.sea_snake_rests(cell):
+			want["snake:%d,%d" % [cell.x, cell.y]] = {kind = "snake", cell = cell, n = 0}
+	if world.in_sight(world.shark):
+		want["fin"] = {kind = "fin", cell = world.shark, n = 0}
 	var cliffs = world.place("bird_cliffs")
 	if cliffs is Array and _birds_out():
 		for cell: Vector2i in cliffs:
@@ -92,6 +97,15 @@ func _move_wild() -> void:
 		var centre := world.cell_to_position(info.cell)
 		var seed := float(info.cell.x * 13 + info.cell.y * 7 + info.n * 31)
 		match info.kind:
+			"fin":
+				# The fin cuts through the water, following the shark from hex to hex.
+				info.cell = world.shark
+				var w := minutes / 4.0
+				sprite.position = world.cell_to_position(world.shark) + Vector2(sin(w) * 6.0, 2.0).round()
+				sprite.flip_h = cos(w) < 0.0
+			"snake":
+				# Resting, now and then shifting a little.
+				sprite.position = centre + Vector2(sin(minutes / 40.0 + seed) * 2.0, 3.0).round()
 			"crab":
 				# A crab scuttles about its hex, sideways, now and then.
 				var t := minutes / 6.0 + seed

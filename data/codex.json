@@ -164,6 +164,38 @@
 			],
 			"text": "Birds that nest on the cliffs and fish over the lagoon.",
 			"reality": "Boobies, frigatebirds, terns and noddies nest on remote islands in great colonies, safe from land predators. Castaways and islanders have always taken their eggs: Alexander Selkirk's and many others' survival depended on them."
+		},
+		"reef_shark": {
+			"name": "Reef shark",
+			"from": [
+				"danger:shark"
+			],
+			"text": "A fin in the lagoon. A fresh, bleeding catch draws it close.",
+			"reality": "Blacktip reef sharks are shy and rarely bite people; most bites happen when someone wades with speared fish, whose blood and struggling draw them. Islanders who spear fish carry the catch away from their body, or out of the water at once."
+		},
+		"stonefish": {
+			"name": "Stonefish",
+			"from": [
+				"danger:stonefish"
+			],
+			"text": "A fish that looks exactly like a stone, with venomous spines on its back.",
+			"reality": "The stonefish is the most venomous fish known: stepping on one is agony. Its venom is a protein that heat breaks down, so the first aid is to soak the wound in water as hot as can be borne for 30 to 90 minutes. Shoes or reef sandals are the best protection."
+		},
+		"sea_snake": {
+			"name": "Sea snake",
+			"from": [
+				"danger:sea_snake"
+			],
+			"text": "A banded snake resting on the rocks at night. Deadly venom, gentle nature.",
+			"reality": "The banded sea krait has one of the strongest venoms of any snake, yet it is famously calm: it almost never bites unless grabbed or trodden on. It hunts eels in the reef and comes ashore at night to rest, digest and lay eggs. Leave it be."
+		},
+		"coral": {
+			"name": "Coral",
+			"from": [
+				"danger:coral"
+			],
+			"text": "Sharp coral cuts the feet on the reef.",
+			"reality": "Coral cuts are notorious for getting infected: tiny pieces of living coral, bacteria and slime stay in the wound. Clean them thoroughly with clean water."
 		}
 	}
 }

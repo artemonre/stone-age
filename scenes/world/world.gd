@@ -89,6 +89,13 @@ const FIRST_LOW_TIDE := 600.0
 const REEF_OPEN_BELOW := -0.3
 const BEACH_FLOODED_ABOVE := 0.5
 const WASH_AWAY_CHANCE := 0.5
+## Dangers (docs/design/dangers.md). The reef shark moves through the lagoon every
+## SHARK_MOVE_MINUTES; a fresh catch (raw fish carried) draws it to someone in the water within
+## SHARK_SMELLS hexes; next to them it may bite (SHARK_BITE a minute: a deep wound).
+const SHARK_MOVE_MINUTES := 15.0
+const SHARK_SMELLS := 5
+const SHARK_BITE := 0.004
+const FRESH_CATCH := ["raw_fish", "raw_small_fish"]
 ## Tall things: they give shade, a lean-to leans on them, they turn see-through in front of
 ## the character.
 const TALL := ["tree", "palm", "pandanus"]
@@ -229,6 +236,10 @@ var _reef_open := false
 var _beach_flooded := false
 var _flood_strip: Array[Vector2i] = []
 var _flooded := {}
+## The reef shark: where it swims, the water it keeps to, and time towards its next move.
+var shark := Vector2i(-9999, -9999)
+var _shark_water: Array[Vector2i] = []
+var _shark_wait := 0.0
 @onready var _marker: Sprite2D = $Marker
 @onready var _things: Node2D = $Objects
 @onready var _daylight: CanvasModulate = $Daylight
@@ -664,6 +675,58 @@ func resource_max(cell: Vector2i, kind: String) -> int:
 ## Which fish a shallow hex away from rocks has: mostly fish, every third one small fish.
 static func catch_kind(cell: Vector2i) -> String:
 	return "small_fish" if posmod(cell.x + 2 * cell.y, 3) == 0 else "fish"
+
+
+# --- Dangers -------------------------------------------------------------------
+
+func in_water(character: Character) -> bool:
+	return terrain_at(character.cell) in ["shallow", "reef"]
+
+
+func carries_fresh_catch(character: Character) -> bool:
+	return FRESH_CATCH.any(func(id: String) -> bool: return character.inventory.count(id) > 0)
+
+
+## The shark is right next to the character, who is in the water.
+func shark_near(character: Character) -> bool:
+	return shark.x != -9999 and in_water(character) and hex_distance(shark, character.cell) <= 1
+
+
+## The shark swims about the lagoon; a fresh catch carried in the water draws it closer, and
+## next to the one carrying it, it may bite.
+func _move_shark(minutes: float) -> void:
+	if _shark_water.is_empty():
+		for cell: Vector2i in _terrain:
+			if _terrain[cell] == "lagoon" or (_terrain[cell] == "shallow" and neighbors(cell).any(
+					func(n: Vector2i) -> bool: return _terrain.get(n, "") == "lagoon")):
+				_shark_water.append(cell)
+		if _shark_water.is_empty():
+			return
+		shark = _shark_water[_rng.randi() % _shark_water.size()]
+	_shark_wait -= minutes
+	var drawn := player != null and in_water(player) and carries_fresh_catch(player) \
+		and hex_distance(shark, player.cell) <= SHARK_SMELLS
+	if _shark_wait <= 0.0:
+		_shark_wait = SHARK_MOVE_MINUTES
+		var ways := neighbors(shark).filter(func(n: Vector2i) -> bool: return n in _shark_water)
+		if not ways.is_empty():
+			if drawn:
+				ways.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return hex_distance(a, player.cell) < hex_distance(b, player.cell))
+				shark = ways[0]
+			else:
+				shark = ways[_rng.randi() % ways.size()]
+	if drawn and hex_distance(shark, player.cell) <= 1:
+		if _rng.randf() < 1.0 - pow(1.0 - SHARK_BITE, minutes):
+			var c := player.body.add_condition("deep_wound", ["left leg", "right leg"][_rng.randi() % 2])
+			message.emit("The shark lunges for your catch and bites your %s!" % c.location)
+			player.knowledge.notice(["danger:shark"])
+
+
+## Sea snakes rest on the rocky shore at night: on some of the tide pools and rocky coast.
+func sea_snake_rests(cell: Vector2i) -> bool:
+	if GameClock.is_daylight() or terrain_at(cell) not in ["pools", "stone"] or posmod(cell.x * 3 + cell.y * 5, 3) != 0:
+		return false
+	return neighbors(cell).any(func(n: Vector2i) -> bool: return _terrain.get(n, "") in ["shallow", "water"])
 
 
 ## Wild ginger grows here and there in the shade: an open hex of dry forest or scrub next to
@@ -1155,6 +1218,7 @@ func _rest_bonus(shelter: MapObject, shade: bool) -> float:
 func _on_ticked(minutes: float) -> void:
 	_update_daylight()
 	_update_tide()
+	_move_shark(minutes)
 	_burn_fires(minutes)
 	_wear_shelters(minutes)
 	_weather_on_piles(minutes)
