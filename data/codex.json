@@ -196,6 +196,22 @@
 			],
 			"text": "Sharp coral cuts the feet on the reef.",
 			"reality": "Coral cuts are notorious for getting infected: tiny pieces of living coral, bacteria and slime stay in the wound. Clean them thoroughly with clean water."
+		},
+		"seasons": {
+			"name": "Wet and dry seasons",
+			"from": [
+				"terrain:fresh_water"
+			],
+			"text": "The dry season brings little rain; the wet season much more, and storms.",
+			"reality": "Tropical islands have no winter, but a dry and a wet season, each about half a year (in the game they come much quicker). The wet season is also the season of cyclones: islanders read the signs, a darkening sky and a rising swell, and get ready."
+		},
+		"flotsam": {
+			"name": "Things washed up",
+			"from": [
+				"terrain:sand"
+			],
+			"text": "The sea brings things to the windward beach: wood, rope, bottles.",
+			"reality": "Castaways have always lived partly on what the sea brought. Today remote beaches, even on uninhabited islands, are covered in plastic from all over the world: bottles, nets, floats and crates drift for years on the ocean currents."
 		}
 	}
 }

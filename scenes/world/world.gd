@@ -96,6 +96,25 @@ const SHARK_MOVE_MINUTES := 15.0
 const SHARK_SMELLS := 5
 const SHARK_BITE := 0.004
 const FRESH_CATCH := ["raw_fish", "raw_small_fish"]
+## The rock pool on the plateau (docs/design/island.md): rain fills it, the sun takes from it
+## (more in the dry season); a drink takes POOL_DRINK.
+const POOL_MAX := 400.0
+const POOL_START := 70.0
+const POOL_RAIN := 40.0
+const POOL_SUN := {dry = 4.0, wet = 1.5}
+const POOL_DRINK := 25.0
+## Things washing up (docs/design/island.md): the chance each day that something washes up, by
+## day after the crash (many at first, then rarely); a storm brings STORM_WASHUPS more.
+const WASHUP_CHANCE := [[3, 0.9], [7, 0.5], [99999, 0.15]]
+const STORM_WASHUPS := 3
+const WASHUP_FINDS := [
+	[{id = "logs"}], [{id = "branches", count = 3}], [{id = "water_bottle"}],
+	[{id = "rope"}], [{id = "cable"}], [{id = "coconut", count = 2}], [{id = "aluminium_sheet"}],
+	[{id = "seat_belt"}], [{id = "logs"}, {id = "rope"}], [{id = "water_bottle"}, {id = "branches", count = 2}],
+]
+## A storm takes this much more from a shelter than the daily wear; things lying on the shore are
+## scattered or washed away.
+const SHELTER_STORM_WEAR := 6.0
 ## Tall things: they give shade, a lean-to leans on them, they turn see-through in front of
 ## the character.
 const TALL := ["tree", "palm", "pandanus"]
@@ -236,6 +255,9 @@ var _reef_open := false
 var _beach_flooded := false
 var _flood_strip: Array[Vector2i] = []
 var _flooded := {}
+## Water in the rock pool, and the next day to see whether something washes up.
+var pool_water := POOL_START
+var _washup_day := 1
 ## The reef shark: where it swims, the water it keeps to, and time towards its next move.
 var shark := Vector2i(-9999, -9999)
 var _shark_water: Array[Vector2i] = []
@@ -251,6 +273,8 @@ func _ready() -> void:
 	_build_paths()
 	$Cliffs.build(self)
 	GameClock.ticked.connect(_on_ticked)
+	Weather.storm_changed.connect(_on_storm)
+	Weather.season_changed.connect(_on_season)
 	# The animals that are seen move among the things standing on the hexes.
 	animals = Animals.new()
 	animals.world = self
@@ -729,6 +753,73 @@ func sea_snake_rests(cell: Vector2i) -> bool:
 	return neighbors(cell).any(func(n: Vector2i) -> bool: return _terrain.get(n, "") in ["shallow", "water"])
 
 
+# --- Weather: the pool, storms, things washing up ---------------------------------------
+
+func _fill_pool(minutes: float) -> void:
+	var hours := minutes / 60.0
+	if Weather.raining:
+		pool_water = minf(POOL_MAX, pool_water + POOL_RAIN * hours)
+	elif GameClock.is_daylight():
+		pool_water = maxf(0.0, pool_water - float(POOL_SUN[Weather.season()]) * hours)
+
+
+func _on_storm(state: String) -> void:
+	match state:
+		"warning":
+			message.emit("The sky darkens in the south-east and the wind rises: a storm is coming.")
+		"storm":
+			message.emit("The storm breaks: wind and heavy rain.")
+			_storm_hits()
+		"over":
+			message.emit("The storm has passed.")
+			for i in STORM_WASHUPS:
+				_wash_up()
+
+
+## The storm puts out fires (a lean-to next to one shelters it) and scatters what lies on the
+## shore.
+func _storm_hits() -> void:
+	for cell: Vector2i in _objects:
+		var obj: MapObject = _objects[cell]
+		if obj.type == "fireplace" and obj.fuel > 0.0 \
+				and not neighbors(cell).any(func(n: Vector2i) -> bool: return shelter_at(n) != null):
+			obj.fuel = 0.0
+			_update_fire_look(obj)
+	for cell: Vector2i in _piles.keys():
+		if _terrain.get(cell, "") == "sand" and neighbors(cell).any(func(n: Vector2i) -> bool: return _terrain.get(n, "") in ["shallow", "water"]):
+			_wash_away(cell)
+
+
+func _on_season(season: String) -> void:
+	if season == "wet":
+		message.emit("The wet season has come: rain more often now, and storms.")
+
+
+## Once a day, maybe something washes up on the shore, mostly on the windward driftwood beach.
+## It is found by seeing it.
+func _daily_washups() -> void:
+	if GameClock.day() < _washup_day:
+		return
+	_washup_day = GameClock.day() + 1
+	for step: Array in WASHUP_CHANCE:
+		if GameClock.day() <= int(step[0]):
+			if _rng.randf() < float(step[1]):
+				_wash_up()
+			return
+
+
+func _wash_up() -> void:
+	var beach = place("driftwood")
+	if not (beach is Array) or beach.is_empty():
+		return
+	var cell: Vector2i = beach[_rng.randi() % beach.size()]
+	for item: Dictionary in WASHUP_FINDS[_rng.randi() % WASHUP_FINDS.size()]:
+		drop(cell, Data.stack(item.id, int(item.get("count", 1))))
+	if in_sight(cell):
+		message.emit("Something washed up on the shore.")
+	_show_known()
+
+
 ## Wild ginger grows here and there in the shade: an open hex of dry forest or scrub next to
 ## trees (about one such hex in four).
 func ginger_grows(cell: Vector2i) -> bool:
@@ -878,6 +969,10 @@ func observe(cell: Vector2i) -> String:
 	texts.append(d.terrain.get(terrain_at(cell), ""))
 	if terrain_at(cell) in ["water", "shallow", "reef", "lagoon"] or cell in _flood_strip:
 		texts.append(tide_text())
+	if terrain_at(cell) == "fresh_water":
+		texts.append("The pool is nearly dry." if pool_water < POOL_DRINK else ("There is water for a few drinks." if pool_water < 120.0 else "The pool is full of rainwater."))
+	if Weather.storm_warning:
+		texts.append("Dark clouds pile up in the south-east and the wind rises: a storm is coming.")
 	if is_mountain(cell) and terrain_at(cell) != "cliff":
 		texts.append(d.mountain)
 	elif height(cell) == 1:
@@ -1219,6 +1314,8 @@ func _on_ticked(minutes: float) -> void:
 	_update_daylight()
 	_update_tide()
 	_move_shark(minutes)
+	_fill_pool(minutes)
+	_daily_washups()
 	_burn_fires(minutes)
 	_wear_shelters(minutes)
 	_weather_on_piles(minutes)
@@ -1331,7 +1428,8 @@ func _wear_shelters(minutes: float) -> void:
 	for obj: MapObject in _objects.values():
 		if obj.type != "lean_to":
 			continue
-		obj.durability -= SHELTER_WEAR_PER_DAY * days * (SHELTER_RAIN_WEAR if Weather.raining else 1.0)
+		var wear := SHELTER_STORM_WEAR if Weather.storm else (SHELTER_RAIN_WEAR if Weather.raining else 1.0)
+		obj.durability -= SHELTER_WEAR_PER_DAY * days * wear
 		if not obj.bedding.is_empty():
 			obj.bedding_left -= BEDDING[obj.bedding].wear_per_day * days
 			if obj.bedding_left <= 0.0:
@@ -1503,6 +1601,8 @@ func save_state() -> Dictionary:
 		resources = resources,
 		next_fall = _next_fall,
 		work_done = work_done,
+		pool_water = pool_water,
+		washup_day = _washup_day,
 		seen = _seen.keys().map(func(c: Vector2i) -> Array: return [c.x, c.y]),
 		known_piles = _piles.keys().filter(func(c: Vector2i) -> bool: return _piles[c].known).map(
 			func(c: Vector2i) -> Array: return [c.x, c.y]),
@@ -1601,6 +1701,8 @@ func _restore(saved: Dictionary) -> void:
 		_resources[Vector2i(r.cell[0], r.cell[1])] = r.taken
 	_next_fall = float(saved.get("next_fall", -1.0))
 	work_done = saved.get("work_done", {})
+	pool_water = float(saved.get("pool_water", POOL_START))
+	_washup_day = int(saved.get("washup_day", 1))
 	for c: Array in saved.get("seen", []):
 		_seen[Vector2i(c[0], c[1])] = true
 	for c: Array in saved.get("known_piles", []):

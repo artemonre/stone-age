@@ -419,6 +419,11 @@ func requirements(ch: Character, id: String, cell: Vector2i, food := "") -> Arra
 			_condition(r, not Weather.raining, "Dry weather", "everything is wet")
 		"fill_container", "fill_sea":
 			_resource(r, _has(ch, cell, is_empty_container), "An empty container", "needs an empty container")
+			if world.terrain_at(cell) == "fresh_water":
+				_condition(r, world.pool_water >= 10.0, "Water in the pool", "the pool is dry")
+		"drink":
+			if world.terrain_at(cell) == "fresh_water":
+				_condition(r, world.pool_water >= World.POOL_DRINK, "Water in the pool", "the pool is nearly dry")
 		"build_fireplace":
 			_items(r, ch, cell, "stones", FIREPLACE_STONES)
 		"light_fire":
@@ -934,6 +939,12 @@ func interruption(ch: Character, task: Dictionary, progress: float) -> Dictionar
 		if not ch.asked.has(tide_key):
 			ch.asked[tide_key] = true
 			return {title = "The tide is coming in", text = "Soon the reef will be under water, and the way back with it. %s" % go_on}
+	if Weather.storm_warning or Weather.storm:
+		var storm_key := "storm:%d" % Weather.storm_count
+		if not ch.asked.has(storm_key):
+			ch.asked[storm_key] = true
+			var what := "A storm is coming: the sky darkens and the wind rises." if Weather.storm_warning else "A storm! Wind and heavy rain."
+			return {title = "Storm", text = "%s %s" % [what, go_on]}
 	if world.shark_near(ch):
 		var shark_key := "shark:%d" % floori(GameClock.minutes / 60.0)
 		if not ch.asked.has(shark_key):
@@ -1150,10 +1161,18 @@ func _finish(ch: Character, task: Dictionary) -> void:
 				world.message.emit("The log is split into firewood.")
 		"drink_source":
 			_drink(ch, task.water, 25.0)
+			if world.terrain_at(task.target) == "fresh_water":
+				world.pool_water = maxf(0.0, world.pool_water - World.POOL_DRINK)
 		"fill":
-			# Every empty container carried gets filled.
+			# Every empty container carried gets filled (from the pool, as far as it goes).
+			var from_pool := world.terrain_at(task.target) == "fresh_water"
 			for entry: Dictionary in ch.inventory.entries():
 				if is_empty_container(entry.stack):
+					var need := float(Data.item(entry.stack.id).capacity)
+					if from_pool and world.pool_water < need:
+						continue
+					if from_pool:
+						world.pool_water -= need
 					entry.stack.data.water = task.water
 			ch.inventory.changed.emit()
 		"open_window":

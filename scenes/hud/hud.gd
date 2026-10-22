@@ -861,8 +861,12 @@ func _update_condition_icons() -> void:
 
 func _update_clock() -> void:
 	var text := GameClock.time_text() if _character == null or _character.knows_time() else _part_of_day()
-	if Weather.raining:
+	if Weather.storm:
+		text += "   ·   Storm"
+	elif Weather.raining:
 		text += "   ·   Rain"
+	elif Weather.storm_warning:
+		text += "   ·   Wind"
 	# Long actions run faster: how much faster than the calm base speed.
 	var speed := GameClock.speed()
 	if speed >= 1.5:
