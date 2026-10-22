@@ -111,9 +111,9 @@ Done 2026-10-16 ([design](docs/design/discoveries.md)). Its numbers are first gu
 - [ ] Animals: crabs, birds, fish, wild pigs; sharks and snakes as dangers. Simple AI that runs on the game clock
 - [ ] Injuries and infection, sun and dehydration, storms that damage the shelter
 - [ ] Weather v2: wet and dry seasons, storms, heat
-- [ ] Moving and seeing: 4 min per step (slower into the unknown and at night), time on screen running faster for longer actions; vision by line of sight (3 hexes by day, 2 at night with light), the seen island stays as a map ([island](docs/design/island.md))
+- [ ] Moving and seeing: 4 min per step (slower into the unknown and at night), time on screen 10 game min/s for short actions, up to 60 for long ones; vision by line of sight (3 hexes by day, 2 at night with light, 1 without; light from a fire, a torch, the phone), the seen island stays as a map ([island](docs/design/island.md))
 - [ ] Things washing up (many in the first days, after storms) and washing away (high tide, storms) ([island](docs/design/island.md))
-- [ ] 🔶 **Wild ginger tea**: eases an upset stomach; how ginger is found and the tea made is still open ([island](docs/design/island.md))
+- [ ] Foraging and wild ginger tea: ginger dug up on shady hexes; the idea from drinking cold water while cold, plus seeing ginger; brewed in the Boil water category; eases an upset stomach ([island](docs/design/island.md))
 - [x] Interruptible actions: critical needs, a fire too low for the work, sunset and bad injuries stop the work and ask Continue / Stop; half-done work keeps its progress; sleep until rested or sunrise; fixed sunrise 6:00 and sunset 18:30 ([design](docs/design/interruptions.md))
 - [x] Fewer actions at every moment: Build window, constructions, one source per hex, Walk and double tap, hint cards, self-care from the Body tab, categories in the hex menu ([ui](docs/design/ui.md))
 - [ ] 🔶 **Observe as a long press**: take Observe out of the tap menus. Either a long press still opens the menu and only that menu has Observe, or (suggested) the long press *is* Observe: hold any hex to look at it, no menu; tap is for doing, hold is for looking ([ui](docs/design/ui.md))

@@ -23,19 +23,28 @@ its special places are discussed later in M4, after the other topics.
 
 ## Moving
 
-- A step takes **4 minutes** (a hex is about 200–250 m). Walking where no one has been yet (a step
-  that opens new hexes) is slower, about **6 minutes**; at night about **10**. To be tuned.
+- A step takes **4 minutes** (a hex is about 200–250 m). Steps that open new hexes are slower.
+  Light makes the night almost like the day. To be tuned:
+
+  | Step | Day, or night with light | Night without light |
+  |---|---|---|
+  | Known ground | 4 min | 6 min |
+  | Into the unknown | 6 min | 10 min |
 - Wading stays twice as slow.
-- **How fast time runs on screen** depends on the length of the action: short ones (up to about 10
-  minutes, a step included) at a calm default speed, so walking looks natural; the longer the
-  action, the faster time runs, up to a cap. (Open: the exact speeds; what happens to the
-  real-time model.)
+- **How fast time runs on screen** depends on the length of the action: up to about 10 minutes (a
+  step included) at **10 game minutes per real second**, so walking looks natural (a step about
+  0.4 s); longer actions faster, up to **60 per second** (a night's sleep about 8 s, a 3-hour job
+  3–4 s). Today it is a flat 40 per second. Interruptions and the hex menu pause anyway, so fast
+  long actions don't need quick reactions. Starting values, to be tuned. (Open: whether the
+  real-time model follows the same rule.)
 
 ## Seeing
 
 - At first nothing around is known. What has been seen stays drawn, like a map; changes
   (animals, a fire going out, things washed up) show only within sight.
-- Sight: **3 hexes by day**, **2 at night only with light** (open: how far without light). Trees and
+- Sight: **3 hexes by day**, **2 at night with light**, **1 without**. Light: a lit fire (lights the
+  hexes around it, so a camp shows at night), a **torch** (new: dry palm leaves or coconut husk on a
+  stick, burns about an hour), the **phone's flashlight** (drains the battery fast). Trees and
   scrub block it: the first tree is seen, past it only where the next hex is open. Height adds range
   (the plateau, a cliff top). All to be tuned, kept realistic.
 - **Observe** works only on hexes within sight.
@@ -50,5 +59,13 @@ its special places are discussed later in M4, after the other topics.
 ## Wild ginger (the tea, M4)
 
 - Wild ginger grows across Pacific islands (people brought it long ago); ginger tea really eases an
-  upset stomach. Open: how it is found and gathered (there is no foraging yet) and how the tea is
-  made.
+  upset stomach.
+- **Foraging**, like crabs and shellfish: wild ginger is a resource on hexes in the shade of dry
+  forest and scrub; **Dig up ginger** by hand (faster with a sharp stone or stick); it grows back
+  slowly. Other wild plants can use the same later (pandanus fruit).
+- **The idea**: drinking cold water while cold (or while it's cold out) brings the thought of
+  something hot to drink; seeing wild ginger (before or after) completes it: the idea of ginger tea.
+- **The tea**: a new option in the fire's **Boil water** category, **Ginger tea**: boils water with
+  the ginger in the container, which then holds "ginger tea" (like "rainwater"). Drinking it quenches
+  thirst and speeds up recovery from an upset stomach. Warming comes with Part 2's warm drinks
+  (ginger is a "warming" spice, so it fits then).
