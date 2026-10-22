@@ -77,6 +77,8 @@ const NEED_HELPS := {
 ## Sleep lasts at least this long (minutes), and at most this long.
 const SLEEP_MIN := 30.0
 const SLEEP_MAX := 720.0
+## How much a cup of ginger tea eases an upset stomach (severity: 1 when it starts).
+const GINGER_EASES := 0.5
 
 var world: World
 
@@ -140,7 +142,7 @@ func cell_actions(cell: Vector2i) -> Array[String]:
 		var target: String = Data.actions[id].get("target", "")
 		var ok := false
 		if target.begins_with("object:"):
-			ok = obj != null and obj.type == target.substr(7)
+			ok = obj != null and obj.type in target.substr(7).split(",")
 		elif target.begins_with("terrain:"):
 			ok = obj == null and world.terrain_at(cell) in target.substr(8).split(",")
 		elif target == "storage":
@@ -399,6 +401,9 @@ func requirements(ch: Character, id: String, cell: Vector2i, food := "") -> Arra
 		var name := "an axe" if tool == "axe" else "a " + tool
 		_resource(r, not _usable_tool(ch, cell, tool).is_empty(), name.capitalize(), "needs %s" % name)
 		r[-1].icon = tool
+	# Gathering: something must be left here (it grows back).
+	if def.get("special", "") == "gather_food":
+		_condition(r, world.resource_left(cell, def.resource) > 0, "Some left here", "none left here for now")
 	match id:
 		"gather_tinder":
 			_condition(r, not Weather.raining, "Dry weather", "everything is wet")
@@ -452,10 +457,13 @@ func requirements(ch: Character, id: String, cell: Vector2i, food := "") -> Arra
 			_resource(r, _has(ch, cell, is_rope), "Rope (or a cable, a seat belt)", "needs rope (a cable or a seat belt)")
 			var palm := world.object_at(cell)
 			_condition(r, palm == null or palm.coconuts > 0, "Coconuts up there", "no coconuts up there")
-		"catch_crabs", "gather_shellfish":
-			_condition(r, world.resource_left(cell, def.resource) > 0, "Some left here", "none left here for now")
+		"gather_shellfish":
 			if world.terrain_at(cell) in ["pools", "reef"]:
 				_condition(r, world.reef_open(), "Low tide", "the tide is in")
+		"brew_ginger_tea":
+			_items(r, ch, cell, "ginger", 1)
+			_resource(r, _has(ch, cell, _brewable(ch)), "A container of fresh water that can go on the fire",
+				"needs a container of fresh water that can go on the fire")
 		"scoop_fish":
 			_resource(r, _has(ch, cell, is_cloth), "A piece of clothing", "needs a piece of clothing")
 			_condition(r, world.resource_left(cell, "small_fish") > 0, "Small fish here", "no small fish here right now")
@@ -1163,6 +1171,13 @@ func _finish(ch: Character, task: Dictionary) -> void:
 				world.message.emit("The damp wood hisses and smokes, but it burns.")
 		"boil":
 			_boil(ch)
+		"brew_tea":
+			var pot := ch.inventory.find(_brewable(ch))
+			if not pot.is_empty() and _consume(ch, task.target, "ginger", 1):
+				pot.stack.data.water = "ginger_tea"
+				_made(ch, id)
+				ch.inventory.changed.emit()
+				world.message.emit("The water turns golden and smells of ginger.")
 		"stone_boil":
 			var stacks: Array = ch.inventory.entries().map(func(e: Dictionary) -> Dictionary: return e.stack)
 			for storage in _storages_at_hand(ch, task.target):
@@ -1673,7 +1688,15 @@ func _risk(ch: Character, chance: float, condition: String, text: String) -> voi
 
 
 func _drink(ch: Character, water: String, amount: float) -> void:
+	_think_of_hot_drink(ch, water)
 	match water:
+		"ginger_tea":
+			ch.body.restore({water = amount})
+			var sick := ch.body.find("stomach")
+			if not sick.is_empty():
+				sick.severity = maxf(0.0, float(sick.severity) - GINGER_EASES)
+				ch.body.conditions_changed.emit()
+				world.message.emit("The ginger tea settles your stomach.")
 		"sea":
 			ch.body.restore({water = -amount * 0.4})
 			world.message.emit("Salty! Seawater makes the thirst worse.")
@@ -1755,6 +1778,16 @@ func _empty_one_kept(storage: Storage, stack: Dictionary) -> void:
 
 ## What can go on the fire with water to boil: metal always; a plastic bottle or a coconut
 ## shell once the character knows how (docs/design/water.md).
+## What ginger tea can be brewed in: a container that can go on the fire, with fresh water (not
+## seawater, not already tea).
+func _brewable(ch: Character) -> Callable:
+	var others := ch.knowledge.knows("fire_containers")
+	return func(s: Dictionary) -> bool:
+		var def := Data.item(s.id)
+		var fits: bool = def.get("metal", false) or (others and def.has("fire_risk"))
+		return fits and s.data.get("water", "") in ["stream", "rain", "boiled"]
+
+
 func _boilable(ch: Character) -> Callable:
 	var others := ch.knowledge.knows("fire_containers")
 	return func(s: Dictionary) -> bool:
@@ -1923,6 +1956,19 @@ func on_step(ch: Character, cell: Vector2i) -> void:
 		ch.inventory.worn.erase("feet")
 		world.message.emit("Your %s fell apart. You're barefoot now." % Data.item(feet.id).name.to_lower())
 	ch.inventory.changed.emit()
+
+
+## Drinking cold water while cold (or while it's cold out) brings the thought of something hot:
+## half of the idea of ginger tea.
+func _think_of_hot_drink(ch: Character, water: String) -> void:
+	if water == "ginger_tea" or ch.practice.has("wanted_hot_drink"):
+		return
+	var cold := float(ch.body.needs.temperature) < Body.COLD_WARNING + 10.0 \
+		or (not GameClock.is_daylight() and Weather.raining)
+	if cold:
+		ch.practice["wanted_hot_drink"] = 1
+		world.message.emit("Brr. Something hot to drink would be good now.")
+		ch.knowledge.check(ch, world)
 
 
 ## A stone or a sharp edge to crack a coconut open.

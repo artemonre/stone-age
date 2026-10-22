@@ -145,6 +145,8 @@ const ICONS := {
 }
 ## More 10x10 icons: items, needs, conditions and character actions.
 const MORE_ICONS := {
+	ginger = ["..........", "..........", "...dd.....", "..dTTd.dd.", ".dTTTTdTTd", ".dTTTTTTd.", "..dTTdTd..", "...dd.d...", "..........", ".........."],
+	pandanus_fruit = ["....G.G...", ".....G....", "...aaaa...", "..auauau..", "..aauaua..", "..auaaua..", "..aauaua..", "...aaaa...", "..........", ".........."],
 	torch = ["...r......", "..rar.....", "..ruar....", "...aa.....", "....w.....", "....w.....", ".....w....", ".....w....", "......w...", ".........."],
 	log = ["..........", "..........", ".wwwwwwTT.", "wwwwwwwTtT", "wwwwwwwTTT", ".wwwwwwTT.", "..........", "..........", "..........", ".........."],
 	leaves = ["..........", ".....G....", "....GvG...", "...GvGvG..", "..GvGvGvG.", "...GvGvG..", "....GvG...", ".....w....", ".....w....", ".........."],

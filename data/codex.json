@@ -140,6 +140,14 @@
 			],
 			"text": "Twice a day the sea rises and falls: at low tide the reef and the tide pools can be reached; at high tide the sea takes a strip of the beach.",
 			"reality": "The Moon's pull (and the Sun's) raises a bulge of ocean on the side of the Earth facing it and on the opposite side. As the Earth turns, a coast passes through two bulges a day: high tides about 12 hours 25 minutes apart, a little later each day."
+		},
+		"ginger": {
+			"name": "Wild ginger",
+			"from": [
+				"resource:ginger"
+			],
+			"text": "Tall leaves in the shade; the root underground is spicy and warm.",
+			"reality": "Shampoo ginger, a wild ginger, grows across the Pacific islands: people brought it in their canoes. The root is used against an upset stomach, and the slimy sap of its flower cones as a shampoo."
 		}
 	}
 }

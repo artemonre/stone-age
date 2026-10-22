@@ -150,6 +150,12 @@ const FALL_HEARD := 5
 ## fish in the shallow water along any shore.
 const RESOURCES := {
 	crabs = {max = 3, regrow_hours = 12.0},
+	# Dead branches under a tree, leaves within reach of a palm or pandanus (docs/design/living_island.md).
+	branches = {max = 6, regrow_hours = 24.0},
+	leaves = {max = 8, regrow_hours = 18.0},
+	# Wild plants (foraging).
+	ginger = {max = 2, regrow_hours = 96.0},
+	pandanus_fruit = {max = 1, regrow_hours = 120.0},
 	shellfish = {max = 3, regrow_hours = 24.0},
 	fish = {max = 2, regrow_hours = 12.0},
 	small_fish = {max = 4, regrow_hours = 6.0},
@@ -358,6 +364,11 @@ func update_sight() -> void:
 	_visible = now
 	for cell: Vector2i in now:
 		_seen[cell] = true
+		# Seeing wild ginger is half of the idea of ginger tea.
+		if not player.practice.has("seen_ginger") and resource_max(cell, "ginger") > 0:
+			player.practice["seen_ginger"] = 1
+			player.knowledge.notice(["resource:ginger"])
+			player.knowledge.check(player, self)
 	_show_known()
 
 
@@ -603,6 +614,17 @@ func resource_max(cell: Vector2i, kind: String) -> int:
 			if nt in ["stone", "cliff"] or (obj and obj.type == "rock"):
 				near_rocks = true
 	match kind:
+		"branches":
+			var tree := object_at(cell)
+			return RESOURCES.branches.max if tree and tree.type == "tree" else 0
+		"leaves":
+			var palm := object_at(cell)
+			return RESOURCES.leaves.max if palm and palm.type in ["palm", "pandanus"] else 0
+		"pandanus_fruit":
+			var pandanus := object_at(cell)
+			return RESOURCES.pandanus_fruit.max if pandanus and pandanus.type == "pandanus" else 0
+		"ginger":
+			return RESOURCES.ginger.max if ginger_grows(cell) else 0
 		"crabs":
 			return RESOURCES.crabs.max if t == "sand" and near_water else 0
 		"shellfish":
@@ -623,6 +645,18 @@ func resource_max(cell: Vector2i, kind: String) -> int:
 ## Which fish a shallow hex away from rocks has: mostly fish, every third one small fish.
 static func catch_kind(cell: Vector2i) -> String:
 	return "small_fish" if posmod(cell.x + 2 * cell.y, 3) == 0 else "fish"
+
+
+## Wild ginger grows here and there in the shade: an open hex of dry forest or scrub next to
+## trees (about one such hex in four).
+func ginger_grows(cell: Vector2i) -> bool:
+	if object_at(cell) != null or terrain_at(cell) not in ["grass_dark", "scrub"]:
+		return false
+	if posmod(cell.x * 7 + cell.y * 3, 4) != 0:
+		return false
+	return neighbors(cell).any(func(n: Vector2i) -> bool:
+		var obj := object_at(n)
+		return obj != null and obj.type == "tree")
 
 
 ## How much is there now: what was left, plus what came back since.

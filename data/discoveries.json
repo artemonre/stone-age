@@ -451,5 +451,22 @@
 				"torch": 1
 			}
 		}
+	},
+	"ginger_tea": {
+		"name": "Ginger tea",
+		"topic": "water",
+		"start": "unknown",
+		"opens_when": [
+			[
+				"done:wanted_hot_drink:1",
+				"done:seen_ginger:1"
+			]
+		],
+		"actions": [
+			"brew_ginger_tea"
+		],
+		"idea": "Something hot to drink, and good for the stomach.",
+		"how": "At a fire, boil water in a container with a piece of wild ginger root in it.",
+		"reality": "Ginger has been used against nausea and an upset stomach for thousands of years, from China and India to the Pacific, and studies back it up. Wild ginger came to the Pacific islands with the first settlers, who carried it in their canoes."
 	}
 }

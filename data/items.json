@@ -44,6 +44,8 @@
 	"sneakers": { "name": "Sneakers", "description": "Your sneakers. They wear out, faster on rock and when wet.", "icon": "sneakers", "size": "medium", "wear": "feet", "wets": true, "lasts_steps": 2500 },
 	"watch": { "name": "Watch", "description": "Your wristwatch: you always know the time.", "icon": "watch", "size": "tiny", "wear": "wrist" },
 	"glasses": { "name": "Glasses", "description": "Your reading glasses.", "icon": "glasses", "size": "tiny", "wear": "head" },
+	"ginger": { "name": "Wild ginger", "description": "A knobbly root with a sharp, warm smell. Brewed into tea, it settles an upset stomach.", "icon": "ginger", "size": "small", "stack": 6, "decay_days": 14 },
+	"pandanus_fruit": { "name": "Pandanus fruit", "description": "A big fruit of tough, wedge-shaped keys: chew the soft, sweet base of each. Keeps a few days.", "icon": "pandanus_fruit", "size": "medium", "stack": 3, "decay_days": 6, "eat": { "food": 12 } },
 	"torch": { "name": "Torch", "description": "Dry palm leaves bound to a stick. Lit at a fire, it burns about an hour: light to see and walk by at night. Rain puts it out.", "icon": "torch", "size": "medium", "burns_minutes": 60 },
 	"phone": { "name": "Phone", "description": "Your phone. No signal here, and the battery won't last. Its flashlight lights the way at night, but drains the battery fast.", "icon": "phone", "size": "tiny", "battery_per_day": 50 },
 

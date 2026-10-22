@@ -8,6 +8,7 @@ const WATER_NAMES := {
 	"sea": "seawater",
 	"boiled": "boiled water",
 	"rain": "rainwater",
+	"ginger_tea": "ginger tea",
 }
 
 const WET_NAMES := ["dry", "damp", "soaked"]

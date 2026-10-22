@@ -22,7 +22,8 @@
 			"icon": "boil",
 			"actions": [
 				"boil_water",
-				"stone_boil"
+				"stone_boil",
+				"brew_ginger_tea"
 			]
 		},
 		"rest": {
@@ -47,7 +48,8 @@
 			"icon": "leaves",
 			"actions": [
 				"gather_leaves",
-				"climb_palm"
+				"climb_palm",
+				"gather_pandanus_fruit"
 			]
 		}
 	},
@@ -55,6 +57,7 @@
 	"main": [
 		"chop_tree",
 		"chop_palm",
+		"gather_pandanus_fruit",
 		"light_fire",
 		"gather_stones",
 		"gather_stones_cliff",
@@ -62,6 +65,7 @@
 		"scoop_fish",
 		"gather_shellfish",
 		"catch_crabs",
+		"dig_ginger",
 		"drink",
 		"drink_rain",
 		"look_inside",

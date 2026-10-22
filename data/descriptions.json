@@ -41,6 +41,22 @@
 		"small_fish": [
 			"Shoals of tiny fish flicker by the shore.",
 			"The tiny fish have scattered for now."
+		],
+		"branches": [
+			"Dead branches lie around under it.",
+			"No dead branches left under it for now: they fall again over the days."
+		],
+		"leaves": [
+			"Plenty of leaves within reach.",
+			"The leaves within reach are taken: new ones grow over the days."
+		],
+		"ginger": [
+			"Wild ginger grows here in the shade: tall leaves, a knobbly root underground.",
+			"The ginger here has been dug up; it grows again, slowly."
+		],
+		"pandanus_fruit": [
+			"A big fruit hangs among the leaves.",
+			"No ripe fruit right now."
 		]
 	},
 	"mountain": "High up on the mountain. The view reaches far over the island.",
