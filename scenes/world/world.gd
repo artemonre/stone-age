@@ -21,10 +21,14 @@ const TERRAIN := {
 	"fresh_water": Vector2i(6, 0),
 	"cliff": Vector2i(7, 0),
 	"shallow": Vector2i(8, 0),
+	"scrub": Vector2i(9, 0),
+	"lagoon": Vector2i(10, 0),
+	"reef": Vector2i(11, 0),
+	"pools": Vector2i(12, 0),
 }
-## Wading through shallow water takes this much longer than walking.
-const WADE_SLOWER := 2.0
-const IMPASSABLE_TERRAIN := ["water", "fresh_water", "cliff"]
+const IMPASSABLE_TERRAIN := ["water", "fresh_water", "cliff", "lagoon"]
+## How many times longer a step onto these takes: wading, the reef, pushing through scrub.
+const STEP_COST := {shallow = 2.0, reef = 2.0, scrub = 1.5}
 
 ## Heights are in half-levels: 0 ground, 1 a slope, 2 a plateau one level up, and so on.
 ## A step of one half-level is walkable. Mountains are ringed by cliff hexes (impassable rock)
@@ -44,6 +48,8 @@ const OBJECTS := {
 	"tree": {texture = preload("res://art/placeholder/tree.png"), anchor = Vector2(12, 30), blocks = true},
 	# A palm's trunk is thin: you can walk past it.
 	"palm": {texture = preload("res://art/placeholder/palm.png"), anchor = Vector2(13, 34)},
+	# Pandanus (screw pine): a palm-like tree; for now the palm's picture, greener.
+	"pandanus": {texture = preload("res://art/placeholder/palm.png"), anchor = Vector2(13, 34), tint = Color(0.75, 0.95, 0.6)},
 	# Stones lying around are small: you can walk over them.
 	"rock": {texture = preload("res://art/placeholder/rock.png"), anchor = Vector2(6, 8)},
 	"crate": {texture = preload("res://art/placeholder/crate.png"), anchor = Vector2(6, 9), storage = {big = 1, items = 12}},
@@ -74,6 +80,9 @@ const FOG_UNSEEN := Color("cdbf9a")
 const FOG_REMEMBERED := Color(0.05, 0.05, 0.15, 0.28)
 ## Things in hexes known but out of sight.
 const REMEMBERED_TINT := Color(0.8, 0.8, 0.85)
+## Tall things: they give shade, a lean-to leans on them, they turn see-through in front of
+## the character.
+const TALL := ["tree", "palm", "pandanus"]
 ## Things built on a hex (docs/design/ui.md): walked through, used from the hex or next to it;
 ## nothing lies or is gathered on their hex.
 const CONSTRUCTIONS := ["fireplace", "lean_to", "rain_catcher"]
@@ -195,6 +204,7 @@ var work_done := {}
 ## Half-done work is forgotten after this many game minutes.
 const WORK_KEPT_MINUTES := 1440.0
 var _blueprint: Sprite2D
+var _places := {}
 @onready var _marker: Sprite2D = $Marker
 @onready var _things: Node2D = $Objects
 @onready var _daylight: CanvasModulate = $Daylight
@@ -312,12 +322,15 @@ func _in_line_of_sight(from: Vector2i, to: Vector2i) -> bool:
 	return false
 
 
-## A tree, or ground higher than the eye (a cliff seen from below), hides what is behind it.
+## A tree, dense scrub, or ground higher than the eye (a cliff seen from below) hides what is
+## behind it.
 func _blocks_sight(cell: Vector2i, eye: int) -> bool:
 	if height(cell) > eye:
 		return true
+	if height(cell) < eye:
+		return false
 	var obj := object_at(cell)
-	return obj != null and obj.type == "tree" and height(cell) >= eye
+	return terrain_at(cell) == "scrub" or (obj != null and obj.type == "tree")
 
 
 ## Looks around from where the character stands: what is in sight now, and the map of what has
@@ -455,14 +468,14 @@ func is_passable(cell: Vector2i) -> bool:
 
 ## How many times longer a step onto this hex takes (wading is slow).
 func step_cost(cell: Vector2i) -> float:
-	return WADE_SLOWER if terrain_at(cell) == "shallow" else 1.0
+	return float(STEP_COST.get(terrain_at(cell), 1.0))
 
 
 ## A tree or a palm on this hex or next to it gives shade.
 func has_shade(cell: Vector2i) -> bool:
 	for c in [cell] + neighbors(cell):
 		var obj := object_at(c)
-		if obj and obj.type in ["tree", "palm"]:
+		if obj and obj.type in TALL:
 			return true
 	return false
 
@@ -504,8 +517,13 @@ func resource_max(cell: Vector2i, kind: String) -> int:
 		"crabs":
 			return RESOURCES.crabs.max if t == "sand" and near_water else 0
 		"shellfish":
+			if t in ["pools", "reef"]:
+				return RESOURCES.shellfish.max
 			return RESOURCES.shellfish.max if t == "shallow" and near_rocks else 0
 		"fish", "small_fish":
+			# The lagoon is full of fish (speared from its edge).
+			if t == "lagoon":
+				return RESOURCES[kind].max if kind == "fish" else 0
 			# One kind of catch per hex: shellfish by rocky shores, else fish or small fish.
 			if t != "shallow" or not near_land or near_rocks:
 				return 0
@@ -548,7 +566,7 @@ func shelter_at(cell: Vector2i) -> MapObject:
 func has_shelter_support(cell: Vector2i) -> bool:
 	for c in neighbors(cell):
 		var obj := object_at(c)
-		if obj and obj.type in ["tree", "palm"]:
+		if obj and obj.type in TALL:
 			return true
 		if is_cliff_face(c, cell):
 			return true
@@ -1293,6 +1311,7 @@ func _load_map(path: String, saved: Dictionary) -> void:
 	if saved.get("map", "") != _map_signature:
 		saved = {}
 	water_risk = float(data.get("water_risk", water_risk))
+	_places = data.get("places", {})
 	var heights: Array = data.get("heights", [])
 	for y in heights.size():
 		var row: String = heights[y]
@@ -1327,6 +1346,16 @@ func _load_map(path: String, saved: Dictionary) -> void:
 		for item: Dictionary in pile.items:
 			drop(cell, Data.stack(item.id, int(item.get("count", 1)), item.get("data", {})))
 	_washups = data.get("washups", [])
+
+
+## Where the island's special places are (map "places"): {name: cell or [cells]}.
+func place(name: String) -> Variant:
+	var value = _places.get(name)
+	if value is Array and not value.is_empty() and value[0] is Array:
+		return value.map(func(c: Array) -> Vector2i: return Vector2i(c[0], c[1]))
+	if value is Array and value.size() == 2:
+		return Vector2i(value[0], value[1])
+	return value
 
 
 func obj_cell(obj: Node2D) -> Vector2i:
@@ -1401,11 +1430,12 @@ func _spawn(type: String, cell: Vector2i) -> MapObject:
 		sprite.texture = def.texture
 		sprite.hframes = def.get("frames", 1)
 		sprite.offset = -def.anchor
+		sprite.modulate = def.get("tint", Color.WHITE)
 		if def.has("storage"):
 			sprite.storage = Storage.new(def.storage)
 			sprite.storage.changed.connect(storage_changed.emit)
 	_things.add_child(sprite)
-	if type in ["tree", "palm"]:
+	if type in TALL:
 		_tall.append(sprite)
 	if sprite is Character:
 		sprite.setup(self, cell)

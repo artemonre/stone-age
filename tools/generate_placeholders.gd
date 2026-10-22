@@ -297,6 +297,10 @@ func _hex(img: Image, ox: int, oy: int, col: Color, edge = null) -> void:
 ## Tiles added later draw with their own random numbers, so the older art stays the same.
 const LATER_TILES := [
 	["shallow", "5fa8e6", "9ccff5", "4f96d6", "3a78b8"],
+	["scrub", "6f8f3a", "4f6a26", "5f7f32", "4a5a26"],
+	["lagoon", "3fb5c4", "7fd8e0", "35a0b0", "2a8090"],
+	["reef", "d4a38a", "efd2b8", "bf8c72", "8a6a4a"],
+	["pools", "8a9298", "5fa8e6", "767e84", "5e6468"],
 ]
 
 

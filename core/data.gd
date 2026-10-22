@@ -4,7 +4,7 @@ extends Node
 const WATER_NAMES := {
 	"": "empty",
 	"sealed": "sealed water",
-	"stream": "spring water, untreated",
+	"stream": "pool water, untreated",
 	"sea": "seawater",
 	"boiled": "boiled water",
 	"rain": "rainwater",

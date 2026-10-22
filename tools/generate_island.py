@@ -1,24 +1,31 @@
 """Generates the Castaway island map: data/maps/island.json.
 
 Run from the project folder:  python tools/generate_island.py
-The same seed always gives the same island. The layout:
-- the crash site on the south-west beach (crate, suitcase, debris, the castaway);
-- the north-east part of the island is a mountain: a plateau whose edge is cliffs all round,
-  dropping straight into the sea along the coast, with one slope up;
-- the island's only fresh water, a spring on the plateau near the top of the slope.
+The same seed always gives the same island. The layout follows the sketch in
+docs/design/island.md (coordinates below are in that sketch's units):
+- a rounded triangle: the north coast the longest side, tilted (lower in the west), the south
+  coast short; the crash beach in the south-west corner, the wreck in the sea off it;
+- the mountain in the north-east: cliffs all round (into the sea, into the lagoon), a rain-fed
+  rock pool on its plateau, one slope up, hidden behind a wall of trees (an axe opens the way);
+- a small hill with a cave between the west shore and the mountain;
+- the lagoon on the east side, closed off by a reef that leads to a tiny islet;
+- sandy beaches from the start along the south and up the east side; rocky shores on the west
+  and the north, with a cove of tide pools on the west.
+The places that later steps use (the cave, the summit, the driftwood beach...) are listed in
+the map's "places".
 """
 import json
 import math
 import random
 from collections import deque
 
-SEED = 7
-COLS = 23
-ROWS = 40
+SEED = 11
+COLS = 36
+ROWS = 60
 OUT = "data/maps/island.json"
 
-LETTERS = {"grass": "g", "grass_dark": "h", "sand": "s", "water": "w",
-           "fresh_water": "f", "dirt": "d", "stone": "r", "cliff": "c", "shallow": "l"}
+LETTERS = {"grass": "g", "grass_dark": "h", "sand": "s", "water": "w", "fresh_water": "f", "dirt": "d",
+           "stone": "r", "cliff": "c", "shallow": "l", "scrub": "b", "lagoon": "o", "reef": "e", "pools": "p"}
 
 rng = random.Random(SEED)
 
@@ -48,7 +55,43 @@ def pixel(c, r):
     return c * 24, r * 16 + (c % 2) * 8
 
 
-# --- Smooth noise for the coastline and the forests.
+# --- The sketch: its units are mapped onto the map with 3 hexes of sea all round.
+SK_X0, SK_X1, SK_Y0, SK_Y1 = 86.0, 474.0, 62.0, 482.0
+PX_X0, PX_X1, PX_Y0, PX_Y1 = 3 * 24, (COLS - 3) * 24, 3 * 16, (ROWS - 3) * 16
+
+
+def sketch(cell):
+    x, y = pixel(*cell)
+    return (SK_X0 + (x - PX_X0) / (PX_X1 - PX_X0) * (SK_X1 - SK_X0),
+            SK_Y0 + (y - PX_Y0) / (PX_Y1 - PX_Y0) * (SK_Y1 - SK_Y0))
+
+
+def nearest(cells_, point):
+    return min(cells_, key=lambda cell: math.dist(sketch(cell), point))
+
+
+def inside(point, polygon):
+    x, y = point
+    hit = False
+    j = len(polygon) - 1
+    for i in range(len(polygon)):
+        xi, yi = polygon[i]
+        xj, yj = polygon[j]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+            hit = not hit
+        j = i
+    return hit
+
+
+def segment_distance(p, a, b):
+    ax, ay = a
+    bx, by = b
+    px, py = p
+    t = max(0.0, min(1.0, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)))
+    return math.dist(p, (ax + t * (bx - ax), ay + t * (by - ay)))
+
+
+# --- Smooth noise for the coastline, the forests and the scrub.
 
 def make_noise(scale):
     grid = {}
@@ -70,37 +113,95 @@ def make_noise(scale):
     return noise
 
 
-coast = make_noise(90)
-forest = make_noise(70)
-patches = make_noise(45)
+coast_x = make_noise(30)
+coast_y = make_noise(30)
+forest = make_noise(60)
+scrub = make_noise(45)
+patches = make_noise(40)
+
+ISLAND = [(118, 152), (250, 116), (392, 78), (420, 72), (434, 86), (430, 112), (396, 212), (352, 306),
+          (300, 420), (290, 440), (270, 455), (252, 458), (176, 470), (150, 474), (136, 462), (132, 442),
+          (92, 190), (90, 165), (100, 155)]
+# The mountain reaches the coast on the north and east: its cliffs drop straight into the sea.
+MOUNTAIN = [(326, 92), (398, 64), (460, 64), (460, 118), (398, 204), (346, 190), (322, 142)]
+LAGOON = [(352, 306), (396, 212), (454, 224), (416, 336)]
+# The reef rings the lagoon: from the mountain's foot out and round to the south beach, and a
+# spur out to the islet.
+REEF = [((402, 214), (454, 224)), ((454, 224), (416, 336)), ((416, 336), (350, 318)), ((432, 290), (452, 292))]
+ISLET = (462, 292)
+HILL = (212, 178)
+COVE = (98, 300)
+START = (142, 456)
+WRECK = (76, 478)
+ENGINE = (236, 300)
 
 cells = [(c, r) for r in range(ROWS) for c in range(COLS)]
 terrain = {}
 heights = {}
 
-# Island shape: an ellipse with a noisy coastline.
-cx, cy = pixel(COLS // 2, ROWS // 2)
+# Land: the island's outline, a little wavy.
 for cell in cells:
-    x, y = pixel(*cell)
-    d = ((x - cx) / 235) ** 2 + ((y - cy) / 300) ** 2
-    terrain[cell] = "grass" if d < 0.82 + coast(x, y) * 0.35 else "water"
+    sx, sy = sketch(cell)
+    wobble = ((coast_x(sx, sy) - 0.5) * 14, (coast_y(sx + 300, sy) - 0.5) * 14)
+    terrain[cell] = "grass" if inside((sx + wobble[0], sy + wobble[1]), ISLAND) else "water"
+    if math.dist((sx, sy), ISLET) < 11:
+        terrain[cell] = "sand"
 for cell in cells:
     c, r = cell
     if c in (0, COLS - 1) or r in (0, ROWS - 1):
         terrain[cell] = "water"
 
-# Beaches: land touching the sea, a bit wider in places.
+# The lagoon and its reef.
 for cell in cells:
-    if terrain[cell] != "water" and any(terrain[n] == "water" for n in neighbors(*cell)):
-        terrain[cell] = "sand"
-for cell in cells:
-    if terrain[cell] == "grass" and any(terrain[n] == "sand" for n in neighbors(*cell)) \
-            and patches(*pixel(*cell)) > 0.72:
-        terrain[cell] = "sand"
+    if terrain[cell] != "water":
+        continue
+    point = sketch(cell)
+    if any(segment_distance(point, a, b) < 6.5 for a, b in REEF):
+        terrain[cell] = "reef"
+    elif inside(point, LAGOON):
+        terrain[cell] = "lagoon"
 
-# A wide beach along the south and south-east coast: 3 hexes in the middle of that stretch,
-# 2 towards its ends. Measured as hex distance from the sea.
-to_sea = {cell: 0 for cell in cells if terrain[cell] == "water"}
+# The mountain: cliffs all round, a plateau inside; then the slope, the summit and the pool.
+mountain = {cell for cell in cells if terrain[cell] == "grass" and inside(sketch(cell), MOUNTAIN)}
+for cell in mountain:
+    heights[cell] = 2
+    terrain[cell] = "cliff" if any(n not in mountain for n in neighbors(*cell)) else "stone"
+plateau = [cell for cell in mountain if terrain[cell] == "stone"]
+start_guess = nearest([cell for cell in cells if terrain[cell] == "grass"], START)
+ring = [cell for cell in mountain if terrain[cell] == "cliff"
+        and any(n in mountain and terrain[n] == "stone" for n in neighbors(*cell))
+        and any(n not in mountain and terrain[n] == "grass" for n in neighbors(*cell))]
+slope = min(ring, key=lambda cell: distance(cell, start_guess))
+terrain[slope] = "grass"
+heights[slope] = 1
+summit = max(plateau, key=lambda cell: min(distance(cell, n) for n in ring))
+pool = next(cell for cell in sorted(plateau, key=lambda cell: distance(cell, summit))
+            if cell != summit and all(n in mountain for n in neighbors(*cell)))
+terrain[pool] = "fresh_water"
+
+# The small hill: a knot of cliffs that can't be climbed, the cave at its foot on the south side.
+hill_centre = nearest([cell for cell in cells if terrain[cell] == "grass" and cell not in mountain], HILL)
+hill = {hill_centre, *[n for n in neighbors(*hill_centre) if terrain[n] == "grass"][:4]}
+for cell in hill:
+    terrain[cell] = "cliff"
+    heights[cell] = 2
+cave = max((n for cell in hill for n in neighbors(*cell) if n not in hill and terrain[n] == "grass"),
+           key=lambda cell: pixel(*cell)[1])
+
+
+def coastal(cell):
+    return any(terrain[n] in ("water", "lagoon", "reef") for n in neighbors(*cell))
+
+
+def sandy(cell):
+    """The south and the east (below the mountain) are sandy; the west and the north rocky."""
+    sx, sy = sketch(cell)
+    return sy > 410 or (sx > 280 and sy > 190) or any(terrain[n] == "lagoon" for n in neighbors(*cell))
+
+
+# Coasts: beaches in the south and east (wider on the windward south-east), rocky shores in the
+# west and north; a cove of tide pools on the west.
+to_sea = {cell: 0 for cell in cells if terrain[cell] in ("water", "lagoon")}
 queue = deque(to_sea)
 while queue:
     cell = queue.popleft()
@@ -108,62 +209,40 @@ while queue:
         if n not in to_sea:
             to_sea[n] = to_sea[cell] + 1
             queue.append(n)
-WIDE_BEACH_FROM, WIDE_BEACH_TO = 15.0, 120.0 # degrees, 0 = east, 90 = south
+driftwood = []
 for cell in cells:
-    if terrain[cell] == "water":
+    if terrain[cell] != "grass" or cell in mountain or cell in hill:
         continue
-    x, y = pixel(*cell)
-    angle = math.degrees(math.atan2(y - cy, x - cx))
-    if WIDE_BEACH_FROM <= angle <= WIDE_BEACH_TO:
-        middle_of_stretch = (WIDE_BEACH_FROM + WIDE_BEACH_TO) / 2
-        width = 3 if abs(angle - middle_of_stretch) < (WIDE_BEACH_TO - WIDE_BEACH_FROM) / 4 else 2
+    sx, sy = sketch(cell)
+    if sandy(cell):
+        windward = sx > 230 and sy > 330
+        width = 3 if windward else 2
         if to_sea[cell] <= width:
             terrain[cell] = "sand"
+            if windward and to_sea[cell] == 1:
+                driftwood.append(cell)
+    elif to_sea[cell] == 1:
+        terrain[cell] = "stone"
+cove = sorted((cell for cell in cells if terrain[cell] == "stone" and coastal(cell)),
+              key=lambda cell: math.dist(sketch(cell), COVE))[:4]
+for cell in cove:
+    terrain[cell] = "pools"
 
-# Forests and bare patches inland.
+# Inland: grass, belts of coastal scrub, patches of dry forest and bare earth; the forest all
+# round the mountain.
 for cell in cells:
-    if terrain[cell] != "grass":
+    if terrain[cell] != "grass" or cell in mountain or cell == slope or cell == cave:
         continue
-    x, y = pixel(*cell)
-    if forest(x, y) > 0.62:
+    sx, sy = sketch(cell)
+    near_mountain = min(distance(cell, m) for m in mountain) <= 3
+    if near_mountain:
         terrain[cell] = "grass_dark"
-    elif patches(x + 500, y) > 0.78:
+    elif forest(sx * 3, sy * 3) > 0.64:
+        terrain[cell] = "grass_dark"
+    elif scrub(sx * 3, sy * 3) > 0.6 and distance(cell, start_guess) > 3:
+        terrain[cell] = "scrub"
+    elif patches(sx * 3 + 500, sy * 3) > 0.78:
         terrain[cell] = "dirt"
-
-# The mountain is the north-east part of the island: all land near the north-east centre.
-# Its edge is cliffs all round, also along the coast (no beach there); the rest is the plateau.
-peak = (16, 9)
-MOUNTAIN_RADIUS = 6
-mountain = {cell for cell in cells if terrain[cell] != "water" and distance(cell, peak) <= MOUNTAIN_RADIUS}
-for cell in mountain:
-    heights[cell] = 2
-    edge = any(n not in mountain for n in neighbors(*cell))
-    if edge:
-        terrain[cell] = "cliff"
-    else:
-        terrain[cell] = "stone"
-# Rocky ground at the foot of the mountain.
-for cell in cells:
-    if cell not in mountain and distance(cell, peak) <= MOUNTAIN_RADIUS + 2 \
-            and terrain[cell] in ("grass", "grass_dark", "dirt") and rng.random() < 0.3:
-        terrain[cell] = "stone"
-
-# The way up: the cliff facing the middle of the island becomes a slope.
-middle = (COLS // 2, ROWS // 2)
-ring = [cell for cell in cells if terrain[cell] == "cliff"
-        and any(n in mountain and terrain[n] != "cliff" for n in neighbors(*cell))
-        and any(n not in mountain and terrain[n] != "water" for n in neighbors(*cell))]
-slope = min(ring, key=lambda cell: distance(cell, middle))
-terrain[slope] = "grass"
-heights[slope] = 1
-
-# The only fresh water: a spring on the plateau, two hexes from the top of the slope.
-plateau = [cell for cell in mountain if terrain[cell] != "cliff"]
-near_slope = [cell for cell in plateau if distance(cell, slope) == 2
-              and all(terrain[n] != "cliff" for n in neighbors(*cell))]
-spring = min(near_slope, key=lambda cell: distance(cell, peak))
-terrain[spring] = "fresh_water"
-crash_corner = (2, ROWS - 6)
 
 # --- Objects.
 objects = []
@@ -175,63 +254,75 @@ def place(kind, cell, **extra):
     objects.append({"type": kind, "cell": list(cell), **extra})
 
 
-# The crash site: the beach cell nearest the south-west corner.
-beach = [cell for cell in cells if terrain[cell] == "sand"]
-crash = min(beach, key=lambda cell: distance(cell, crash_corner))
-around = sorted((n for n in neighbors(*crash) if terrain[n] in ("sand", "grass")),
-                key=lambda cell: distance(cell, middle))
-start, crate_cell = around[0], crash
-# The suitcase lies on the open beach, not up among the trees.
-suitcase_cell = next((cell for cell in around[1:] if terrain[cell] == "sand"), around[1])
-
-
 def in_front(cell):
     """Hexes drawn over this one (lower on screen): nothing tall may stand there."""
     c, r = cell
     return [n for n in neighbors(c, r) if pixel(*n)[1] > pixel(c, r)[1]]
 
 
-# Keep the way up and the plateau's centre free of trees and rocks.
-reserved = {spring, slope, start, crate_cell, suitcase_cell, peak, *neighbors(*slope), *neighbors(*spring),
-            *in_front(suitcase_cell), *in_front(crate_cell), *in_front(start)}
-for cell in cells:
-    if cell in reserved or distance(cell, crash) <= 2 or terrain[cell] in ("water", "sand", "cliff", "fresh_water", "shallow"):
-        continue
-    if terrain[cell] == "stone" and heights.get(cell, 0) == 0 and rng.random() < 0.25:
-        place("rock", cell)
-    elif terrain[cell] == "grass_dark" and rng.random() < 0.5:
-        place("tree", cell)
-    elif terrain[cell] in ("grass", "dirt") and rng.random() < 0.06:
-        place("tree", cell)
-    elif terrain[cell] == "stone" and heights.get(cell, 0) == 2 and rng.random() < 0.15:
-        place("tree", cell)
+# The crash site: the beach cell nearest the south-west corner.
+beach = [cell for cell in cells if terrain[cell] == "sand" and math.dist(sketch(cell), ISLET) > 15]
+crash = nearest(beach, START)
+middle = nearest([cell for cell in cells if terrain[cell] != "water"], (260, 290))
+around = sorted((n for n in neighbors(*crash) if terrain[n] in ("sand", "grass")), key=lambda cell: distance(cell, middle))
+start, crate_cell = around[0], crash
+suitcase_cell = next((cell for cell in around[1:] if terrain[cell] == "sand"), around[1])
 
-# Coconut palms line the coast: on the beach edge and the grass just behind it, never on the
-# mountain. A few stand close to the crash site.
-def coastal(cell):
+reserved = {pool, slope, start, crate_cell, suitcase_cell, summit, cave, *neighbors(*cave), *neighbors(*pool),
+            *in_front(suitcase_cell), *in_front(crate_cell), *in_front(start)}
+
+# The wall of trees before the way up: every hex below the slope within two steps.
+wall = [cell for cell in cells if cell not in mountain and cell not in hill and cell != slope
+        and distance(cell, slope) <= 2 and terrain[cell] not in ("water", "lagoon", "reef", "shallow")]
+for cell in wall:
+    terrain[cell] = "grass_dark"
+    place("tree", cell)
+
+for cell in cells:
+    if cell in reserved or cell in taken or distance(cell, crash) <= 2:
+        continue
+    t = terrain[cell]
+    near_mountain = cell not in mountain and min(distance(cell, m) for m in mountain) <= 3
+    if t == "grass_dark" and rng.random() < (0.8 if near_mountain else 0.5):
+        place("tree", cell)
+    elif t in ("grass", "dirt") and rng.random() < 0.05:
+        place("tree", cell)
+    elif t == "stone" and heights.get(cell, 0) == 2 and rng.random() < 0.12:
+        place("tree", cell)
+    elif t == "stone" and heights.get(cell, 0) == 0 and rng.random() < 0.2:
+        place("rock", cell)
+
+# Coconut palms line the sandy coast and the grass behind it; pandanus here and there.
+def palm_spot(cell):
     if terrain[cell] == "sand":
-        return any(terrain[n] in ("grass", "grass_dark", "dirt") for n in neighbors(*cell))
-    if terrain[cell] in ("grass", "grass_dark", "dirt") and heights.get(cell, 0) == 0:
+        return any(terrain[n] in ("grass", "grass_dark", "dirt", "scrub") for n in neighbors(*cell)) or \
+            math.dist(sketch(cell), ISLET) < 15
+    if terrain[cell] in ("grass", "grass_dark", "dirt", "scrub") and heights.get(cell, 0) == 0:
         return any(terrain[n] == "sand" for n in neighbors(*cell))
     return False
 
 
-palm_spots = [cell for cell in cells if coastal(cell) and cell not in reserved and cell not in taken
+palm_spots = [cell for cell in cells if palm_spot(cell) and cell not in reserved and cell not in taken
               and distance(cell, crash) >= 2]
 for cell in palm_spots:
-    if rng.random() < 0.3:
+    roll = rng.random()
+    if roll < 0.28:
         place("palm", cell)
+    elif roll < 0.36:
+        place("pandanus", cell)
 near_palms = [cell for cell in palm_spots if cell not in taken and distance(cell, crash) <= 4]
 for cell in rng.sample(near_palms, min(2, len(near_palms))):
     place("palm", cell)
+for cell in cells:
+    if terrain[cell] == "scrub" and cell not in taken and cell not in reserved and rng.random() < 0.04:
+        place("pandanus", cell)
 
-# Stones scattered along the coast everywhere, and a couple close to the crash site,
-# so the first fireplace doesn't need a trip to the mountain.
+# Stones along the beaches, a couple close to the crash site for the first fireplace.
 for cell in beach:
-    if cell not in reserved and cell not in taken and distance(cell, crash) >= 2 and rng.random() < 0.07:
+    if cell not in reserved and cell not in taken and distance(cell, crash) >= 2 and rng.random() < 0.05:
         place("rock", cell)
 near_crash = [cell for cell in beach if cell not in reserved and cell not in taken and 3 <= distance(cell, crash) <= 5]
-for cell in rng.sample(near_crash, 2):
+for cell in rng.sample(near_crash, min(2, len(near_crash))):
     place("rock", cell)
 
 place("crate", crate_cell, storage=[
@@ -253,7 +344,7 @@ place("castaway", start,
       worn={"body": "shirt", "layer": "life_vest", "legs": "jeans", "feet": "sneakers", "wrist": "watch"},
       carry=[{"id": "phone", "data": {"battery": 100}}])
 
-# Plane debris scattered along the beach near the crash; the first-aid kit washes up later.
+# Plane debris along the beach near the crash; the first-aid kit washes up later.
 debris_items = [
     [{"id": "aluminium_sheet"}, {"id": "seat_belt", "count": 2}],
     [{"id": "cable", "count": 2}, {"id": "aluminium_sheet"}],
@@ -272,39 +363,49 @@ for i, items in enumerate(debris_items):
 washup = next(cell for cell in sorted(beach, key=lambda cell: -distance(cell, crash))
               if cell not in taken and distance(cell, crash) <= 14)
 
-# --- Check: everything that matters can be reached on foot from the start.
-blocking = {tuple(o["cell"]) for o in objects if o["type"] == "tree"}
-# Rocky shore (shellfish) near the crash: at least two stones right at the water's edge.
-waterside = [cell for cell in beach if cell not in taken and cell not in reserved
-             and any(terrain[n] == "water" for n in neighbors(*cell)) and 3 <= distance(cell, crash) <= 7]
-for cell in rng.sample(waterside, min(2, len(waterside))):
-    place("rock", cell)
-
-
-def walkable(cell):
-    return terrain[cell] not in ("water", "fresh_water", "cliff") and cell not in blocking
-
-
-reached = {start}
-queue = deque([start])
-while queue:
-    cell = queue.popleft()
-    for n in neighbors(*cell):
-        if n not in reached and walkable(n) and abs(heights.get(n, 0) - heights.get(cell, 0)) <= 1:
-            reached.add(n)
-            queue.append(n)
-lost = [cell for cell in plateau if cell != spring and cell not in reached and cell not in {tuple(o["cell"]) for o in objects}]
-assert len(lost) <= 2, "parts of the plateau can't be reached: %s" % lost
-assert any(n in reached for n in neighbors(*spring)), "the spring can't be reached"
-assert any(n in reached for n in neighbors(*crate_cell)), "the crate can't be reached"
-unreached = [cell for cell in cells if walkable(cell) and cell not in reached]
-
-# Shallow water: the first hex of sea along low shores, where one can wade in. Under the
-# cliffs the sea is deep straight away.
+# Shallow water: the first hex of sea and lagoon along low shores. Under cliffs the water is
+# deep straight away.
 for cell in cells:
-    if terrain[cell] == "water" and any(terrain[n] not in ("water", "cliff", "shallow") and heights.get(n, 0) == 0
-                                        for n in neighbors(*cell)):
+    if terrain[cell] in ("water", "lagoon") and any(
+            terrain[n] not in ("water", "lagoon", "cliff", "shallow", "reef") and heights.get(n, 0) == 0
+            for n in neighbors(*cell)):
         terrain[cell] = "shallow"
+
+# --- Checks: what matters can be reached; the plateau only through the trees.
+trees = {tuple(o["cell"]) for o in objects if o["type"] == "tree"}
+solid = {tuple(o["cell"]) for o in objects if o["type"] in ("tree", "crate", "suitcase")}
+
+
+def reach(blocked):
+    def walkable(cell):
+        return terrain[cell] not in ("water", "fresh_water", "cliff", "lagoon") and cell not in blocked
+
+    found = {start}
+    queue = deque([start])
+    while queue:
+        cell = queue.popleft()
+        for n in neighbors(*cell):
+            if n not in found and walkable(n) and abs(heights.get(n, 0) - heights.get(cell, 0)) <= 1:
+                found.add(n)
+                queue.append(n)
+    return found
+
+
+with_trees = reach(trees)
+without_trees = reach(set())
+assert slope not in with_trees, "the way up is open without an axe"
+assert slope in without_trees, "the way up can't be reached even without trees"
+assert any(n in without_trees for n in neighbors(*pool)), "the pool can't be reached"
+assert cave in with_trees, "the cave can't be reached"
+assert any(n in with_trees for n in neighbors(*crate_cell)), "the crate can't be reached"
+islet = [cell for cell in cells if terrain[cell] == "sand" and math.dist(sketch(cell), ISLET) < 15]
+assert islet and any(cell in with_trees for cell in islet), "the islet can't be reached over the reef"
+
+bird_cliffs = [cell for cell in mountain if terrain[cell] == "cliff" and
+               any(terrain[n] in ("lagoon", "shallow") for n in neighbors(*cell))]
+engine = nearest([cell for cell in cells if terrain[cell] == "grass_dark" and cell not in taken
+                  and cell in with_trees], ENGINE)
+wreck = nearest([cell for cell in cells if terrain[cell] == "water"], WRECK)
 
 # --- Write the map.
 data = {
@@ -312,21 +413,31 @@ data = {
     "terrain": ["".join(LETTERS[terrain[(c, r)]] for c in range(COLS)) for r in range(ROWS)],
     "_heights": "Height of each hex in half-levels: 0 ground, 1 slope, 2 a plateau and the cliffs around it. One half-level is a walkable step.",
     "heights": ["".join(str(heights.get((c, r), 0)) for c in range(COLS)) for r in range(ROWS)],
-    "_water_risk": "Chance that untreated fresh water makes you sick. Spring water is cleaner than a stream.",
+    "_water_risk": "Chance that untreated fresh water makes you sick.",
     "water_risk": 0.1,
     "objects": objects,
     "piles": piles,
     "washups": [{"day": 2, "hour": 7, "cell": list(washup),
                  "items": [{"id": "first_aid_kit", "data": {"uses": 5}}],
                  "message": "Something washed up on the shore."}],
+    "_places": "Where the special places are (docs/design/island.md), for the steps that fill them.",
+    "places": {
+        "start": list(start), "crash": list(crash), "slope": list(slope), "summit": list(summit),
+        "pool": list(pool), "cave": list(cave), "engine": list(engine), "wreck": list(wreck),
+        "tide_pools": [list(c) for c in cove], "bird_cliffs": [list(c) for c in bird_cliffs],
+        "driftwood": [list(c) for c in driftwood], "islet": [list(c) for c in islet],
+    },
 }
 with open(OUT, "w", encoding="utf-8", newline="\n") as f:
     json.dump(data, f, indent="\t")
     f.write("\n")
 
 print("\n".join(data["terrain"]))
-print("start %s, crash %s, slope %s, spring %s, peak %s" % (start, crash, slope, spring, peak))
-print("palms %d, shallow hexes %d" % (sum(o["type"] == "palm" for o in objects), sum(t == "shallow" for t in terrain.values())))
-print("trees %d, rocks %d, unreachable walkable hexes %d" % (
-    sum(o["type"] == "tree" for o in objects), sum(o["type"] == "rock" for o in objects), len(unreached)))
-print("mountain %d hexes: %d plateau, %d cliffs" % (len(mountain), len(plateau), len(mountain) - len(plateau)))
+print("start %s, slope %s, summit %s, pool %s, cave %s, engine %s, wreck %s" % (start, slope, summit, pool, cave, engine, wreck))
+counts = {}
+for o in objects:
+    counts[o["type"]] = counts.get(o["type"], 0) + 1
+print("objects:", counts)
+print("terrain:", {t: sum(v == t for v in terrain.values()) for t in LETTERS})
+print("wall %d trees, driftwood %d hexes, islet %d hexes, bird cliffs %d" % (len(wall), len(driftwood), len(islet), len(bird_cliffs)))
+print("walk from start to the summit, axe in hand: about %d steps" % distance(start, summit))

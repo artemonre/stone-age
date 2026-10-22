@@ -21,7 +21,7 @@ the special places come next.
   water hex (art, M6).
 - **Clay**: maybe later (pottery).
 
-## Layout (draft, 2026-10-22)
+## Layout (built 2026-10-22: `tools/generate_island.py`, places listed in the map's `places`)
 
 - **Shape**: a rounded triangle: the north coast is the longest side, tilted about 15° (lower in the
   west, higher in the east); the south coast is short (about half the north coast), so the east

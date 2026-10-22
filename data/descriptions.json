@@ -7,24 +7,41 @@
 		"stone": "Rocky ground. Loose stones lie around.",
 		"water": "The sea. Salty: drinking it makes thirst worse.",
 		"shallow": "Shallow water: you can wade in, slowly, and get soaked to the knees. Fish and shellfish are caught standing in it.",
-		"fresh_water": "A spring. Clear, cold water bubbles up between the rocks. Spring water is cleaner than a stream, but not safe for sure.",
-		"cliff": "A cliff: a wall of rock too steep to climb without tools. Stones can be picked from its foot, and its face is good to lean a shelter against."
+		"fresh_water": "A rock pool on the plateau: rain gathers in a hollow of the volcanic rock. Fuller in the wet season, shrinking in the dry. Clean-looking, but not safe for sure.",
+		"cliff": "A cliff: a wall of rock too steep to climb without tools. Stones can be picked from its foot, and its face is good to lean a shelter against.",
+		"scrub": "Coastal scrub: low, tangled bushes bent by the wind. Slow to push through, and you can't see past it.",
+		"lagoon": "The lagoon: calm, clear water behind the reef, deeper than it looks. Fish dart about.",
+		"reef": "The reef: a rim of coral that breaks the waves. You can walk on it carefully, wading.",
+		"pools": "Tide pools: rock hollows the sea fills and leaves. Shellfish cling to the stones."
 	},
 	"objects": {
-		"tree": "A tree. Branches can be gathered; with enough effort it could be chopped down.",
+		"tree": "A tree of the dry forest. Dead branches lie around it, and an axe would turn it into logs.",
 		"palm": "A coconut palm. Its big leaves make good roofs and bedding. The coconuts hang high up: out of reach without a way to climb, though now and then one falls.",
 		"rock": "A few stones on the ground, good for a fireplace.",
 		"crate": "A cargo crate from the plane.",
 		"suitcase": "A suitcase from the plane. Its wheels are broken: it has to be dragged.",
 		"fireplace": "A ring of stones for a fire.",
 		"rain_catcher": "Palm leaves or a metal sheet propped on branches, draining into a hollow.",
-		"lean_to": "Your lean-to: shelter from rain and sun, and a dry place for your things."
+		"lean_to": "Your lean-to: shelter from rain and sun, and a dry place for your things.",
+		"pandanus": "A pandanus, the screw pine: stilt roots, long spiky leaves, and big fruit like a pineapple."
 	},
 	"food": {
-		"crabs": ["Small crabs scuttle along the waterline.", "No crabs around right now."],
-		"shellfish": ["Shellfish cling to the rocks under the water.", "The rocks here are picked clean for now."],
-		"fish": ["Fish dart about in the shallow water.", "No fish close to the shore right now."],
-		"small_fish": ["Shoals of tiny fish flicker by the shore.", "The tiny fish have scattered for now."]
+		"crabs": [
+			"Small crabs scuttle along the waterline.",
+			"No crabs around right now."
+		],
+		"shellfish": [
+			"Shellfish cling to the rocks under the water.",
+			"The rocks here are picked clean for now."
+		],
+		"fish": [
+			"Fish dart about in the shallow water.",
+			"No fish close to the shore right now."
+		],
+		"small_fish": [
+			"Shoals of tiny fish flicker by the shore.",
+			"The tiny fish have scattered for now."
+		]
 	},
 	"mountain": "High up on the mountain. The view reaches far over the island.",
 	"slope": "A slope: the way up the mountain."
