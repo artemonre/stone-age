@@ -60,9 +60,10 @@ the special places come next.
 - **Bird cliffs** over the lagoon: eggs, by climbing.
 - **The islet**: something mysterious and pretty, never explained. A *Dr. Stone* nod is wanted but
   still to find: a plain statue isn't enough; idea: a few small stone birds frozen mid-flight on the
-  rocks (in the series swallows were petrified too), maybe with a cracked stone hand.
-- **A war relic**: something lost by a plane or a ship, not people (a WWII plane's wing or engine
-  in the bush, a drifted sea mine on a beach: to choose).
+  rocks (in the series swallows were petrified too), maybe with a cracked stone hand. To think
+  about more.
+- **A war relic**: a WWII plane's **engine, overgrown in the bush** (lost by a plane, no people);
+  metal and a true codex story (Pacific islands are scattered with such remains).
 - **Driftwood beach** on the windward south-east: wind and current pile up logs, planks, rope and
   bottles; logs before there is an axe.
 - **Tide-pool cove** on the rocky west: crabs, shellfish, sea snakes resting at night.
