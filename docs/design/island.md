@@ -47,7 +47,28 @@ the special places come next.
   washed-up things and the storms' full force; the north-west is calmer.
 - Later idea: digging a shallow hole behind the beach reaches a thin layer of slightly salty fresh
   water floating on the seawater underground (a real survival trick, a codex lesson).
-- Special places: discussed next.
+- **A small hill** (4–6 hexes, can't be climbed) between the west shore and the mountain, with the
+  cave (below).
+
+## Special places (draft, being discussed)
+
+- **The cave** in the small hill: a dry shelter with no building, safe in storms; tally marks for
+  days on the wall (*Cast Away*), and a **rusty skate blade** that can be cleaned and sharpened into a
+  proper blade. Someone was here before: it covers the "old camp" idea.
+- **The summit lookout**: the view from the top reveals a big part of the island, about 30–40
+  hexes around (to confirm), the lagoon and the islet for sure, but not the whole island.
+- **Bird cliffs** over the lagoon: eggs, by climbing.
+- **The islet**: a mysterious joke (aliens, sea creatures…); favourite so far: a stone statue of a
+  person, never explained (a nod to *Dr. Stone*).
+- **A war relic**: something lost by a plane or a ship, not people (a WWII plane's wing or engine
+  in the bush, a drifted sea mine on a beach: to choose).
+- **Driftwood beach** on the windward south-east: wind and current pile up logs, planks, rope and
+  bottles; logs before there is an axe.
+- **Tide-pool cove** on the rocky west: crabs, shellfish, sea snakes resting at night.
+- Easter eggs: a **trapdoor** without any use (*Lost*, maybe with its numbers); more from books and
+  films to choose (a single footprint from *Robinson Crusoe*, a conch from *Lord of the Flies*, a map
+  with an X that leads to a coconut…).
+- Later maybe: a **football** as a companion you can draw a face on (a *Hey Arnold!* head).
 
 ## Moving
 
