@@ -111,7 +111,7 @@ Done 2026-10-16 ([design](docs/design/discoveries.md)). Its numbers are first gu
 - [ ] Animals: coconut crabs (night), seabirds and their eggs, reef fish, reef sharks, stonefish; lizards and fruit bats as life (moving even while paused); a few seen animals with simple behaviour; day and night rhythm; sea snakes, harmless if left alone ([living island](docs/design/living_island.md))
 - [ ] Wild plants: coconut, pandanus fruit, wild ginger; a poisonous plant maybe later
 - [ ] Storms with warning signs: damage the lean-to, put out fires without a roof, scatter and wash away things near the beach, then more things wash up ([dangers](docs/design/dangers.md))
-- [ ] 🔶 **Seasons**: a game is about 20–30 game days (2–3 hours of play); compressed wet and dry seasons suggested ([dangers](docs/design/dangers.md))
+- [ ] Seasons, compressed: a game is about 20–30 game days (2–3 hours of play); it starts at the end of the dry season, the wet season comes around day 10–15; the first storm's timing is set with the story in M5 ([dangers](docs/design/dangers.md))
 - [ ] Moving and seeing: 4 min per step (slower into the unknown and at night), time on screen 10 game min/s for short actions, up to 60 for long ones; vision by line of sight (3 hexes by day, 2 at night with light, 1 without; light from a fire, a torch, the phone), the seen island stays as a map ([island](docs/design/island.md))
 - [ ] Things washing up (many in the first days, after storms) and washing away (high tide, storms) ([island](docs/design/island.md))
 - [ ] Foraging and wild ginger tea: ginger dug up on shady hexes; the idea from drinking cold water while cold, plus seeing ginger; brewed in the Boil water category; eases an upset stomach ([island](docs/design/island.md))

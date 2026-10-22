@@ -28,7 +28,7 @@ Status: **M4, being discussed** (2026-10-22). Nothing here is built yet.
   the sky tells; the game stops and asks). Hours of strong wind and heavy rain: damage to the
   lean-to, fires without a roof go out, piles near the beach scattered or washed away. Afterwards
   more things wash up.
-- **Seasons** (wet and dry): open, see below.
+- **Seasons** (wet and dry): compressed, see below.
 
 ## Sun and heat
 
@@ -39,5 +39,6 @@ Status: **M4, being discussed** (2026-10-22). Nothing here is built yet.
 
 - Estimate: a game day takes about 5–7 minutes of real play (more at first, less later); 2–3 hours
   of play is about **20–30 game days**, a month on the island.
-- Seasons: open. Suggested: compressed, the game starts at the end of the dry season, the wet season
-  (rain, storms) begins around day 10–15; the codex says that real seasons last about half a year.
+- **Seasons: compressed.** The game starts at the end of the dry season; the wet season (rain,
+  storms) begins around day 10–15; the codex says that real seasons last about half a year. When the
+  first storm comes (maybe closer to the start) is decided with the endings and the story (M5).
