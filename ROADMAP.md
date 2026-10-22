@@ -101,9 +101,9 @@ Done 2026-10-16 ([design](docs/design/discoveries.md)). Its numbers are first gu
 **Done when:** you can live on island food with home-made tools, and the first discoveries open one after another, each with a codex entry.
 
 ## M4: World and dangers
-- [ ] 🔶 **Handmade or procedural island, and its size**. For now: a generated island (23 × 40 hexes, `tools/generate_island.py`) with the crash site in the south-west; the whole north-east is a mountain (cliffs all round, straight into the sea on the coast, one slope up) with the only spring on its plateau
-- [ ] Tropical biomes and terrain on hexes (jungle, beach, reef and lagoon, rocks, stream, clay)
-- [ ] Bamboo in the jungle: green bamboo sections as a pot over embers (may burn through), see [water design](docs/design/water.md)
+- [ ] One designed island for Castaway, about 35 × 60 hexes (the generator stays for Part 2); its layout and special places are discussed later in M4 ([island](docs/design/island.md))
+- [ ] A realistic small tropical island: beach and palms, coastal scrub, grass, dry forest, the rocky hill, pandanus; reef, lagoon and tide pools; a thin stream drawn down from the spring (art only); no jungle, no bamboo ([island](docs/design/island.md))
+- [ ] Clay (maybe): for pottery later
 - [x] Mountains: plateaus ringed by cliff hexes (impassable rock with a face towards the lower side), slopes to walk up; stones at cliffs ([design](docs/design/heights.md))
 - [ ] Resource regrowth and depletion
 - [ ] Tides (the reef is reachable only at low tide)
@@ -111,9 +111,9 @@ Done 2026-10-16 ([design](docs/design/discoveries.md)). Its numbers are first gu
 - [ ] Animals: crabs, birds, fish, wild pigs; sharks and snakes as dangers. Simple AI that runs on the game clock
 - [ ] Injuries and infection, sun and dehydration, storms that damage the shelter
 - [ ] Weather v2: wet and dry seasons, storms, heat
-- [ ] Fog of war and exploration
-- [ ] Washed-up items: occasional finds on the beach (crash debris, driftwood)
-- [ ] 🔶 **Herbal tea**: a plant on the island whose leaves are brewed in boiled water. A discovery with a codex entry. Its benefit is still to decide (a small boost to mood or health?)
+- [ ] Moving and seeing: 4 min per step (slower into the unknown and at night), time on screen running faster for longer actions; vision by line of sight (3 hexes by day, 2 at night with light), the seen island stays as a map ([island](docs/design/island.md))
+- [ ] Things washing up (many in the first days, after storms) and washing away (high tide, storms) ([island](docs/design/island.md))
+- [ ] 🔶 **Wild ginger tea**: eases an upset stomach; how ginger is found and the tea made is still open ([island](docs/design/island.md))
 - [x] Interruptible actions: critical needs, a fire too low for the work, sunset and bad injuries stop the work and ask Continue / Stop; half-done work keeps its progress; sleep until rested or sunrise; fixed sunrise 6:00 and sunset 18:30 ([design](docs/design/interruptions.md))
 - [x] Fewer actions at every moment: Build window, constructions, one source per hex, Walk and double tap, hint cards, self-care from the Body tab, categories in the hex menu ([ui](docs/design/ui.md))
 - [ ] 🔶 **Observe as a long press**: take Observe out of the tap menus. Either a long press still opens the menu and only that menu has Observe, or (suggested) the long press *is* Observe: hold any hex to look at it, no menu; tap is for doing, hold is for looking ([ui](docs/design/ui.md))
