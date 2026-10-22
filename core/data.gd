@@ -185,6 +185,10 @@ func stack_name(s: Dictionary) -> String:
 		text += " (%d%%)" % ceili(100.0 * (1.0 - float(data.get("used", 0.0)) / float(def.lasts_steps)))
 	if data.has("battery"):
 		text += " (%s)" % phone_state(s)
+		if data.get("light", false):
+			text += " (flashlight)"
+	if float(data.get("lit", 0.0)) > 0.0:
+		text += " (burning, ~%d min)" % ceili(float(data.lit))
 	if def.has("tool"):
 		var state: Array[String] = ["sharp" if float(data.get("sharp", 100.0)) >= DULL_BELOW else ("dull" if def.tool == "axe" else "blunt")]
 		if def.get("handle", false):

@@ -132,6 +132,9 @@ static func is_boilable(s: Dictionary) -> bool:
 ## Actions a hex offers when tapped (its object, its terrain, a pile on it).
 func cell_actions(cell: Vector2i) -> Array[String]:
 	var result: Array[String] = []
+	# Nothing is known about a hex never seen.
+	if not world.is_seen(cell):
+		return result
 	var obj := world.object_at(cell)
 	for id: String in Data.actions:
 		var target: String = Data.actions[id].get("target", "")
@@ -151,7 +154,8 @@ func cell_actions(cell: Vector2i) -> Array[String]:
 		elif target == "fire_unlit":
 			ok = obj != null and obj.type == "fireplace" and obj.fuel <= 0.0
 		elif target == "any":
-			ok = world.terrain_at(cell) != ""
+			# Observing needs the hex in sight.
+			ok = world.terrain_at(cell) != "" and world.in_sight(cell)
 		elif target.begins_with("resource:"):
 			ok = world.resource_max(cell, target.substr(9)) > 0
 		if ok and _known(world.player, id):
@@ -383,6 +387,7 @@ func requirements(ch: Character, id: String, cell: Vector2i, food := "") -> Arra
 	_wide = not builds.is_empty()
 	var r := []
 	if not builds.is_empty():
+		_condition(r, world.is_seen(cell), "A place you know", "you haven't been there yet")
 		_condition(r, world.object_at(cell) == null, "Nothing else stands here", "something already stands here")
 		_condition(r, world.is_passable(cell) and world.terrain_at(cell) != "shallow", "Dry, open land", "not in the water")
 		_condition(r, cell == ch.next_cell() or not world.find_path(ch.next_cell(), cell).is_empty(),
@@ -1263,6 +1268,13 @@ func item_actions(ch: Character, sel: Dictionary) -> Array:
 			if s.data.has("battery"):
 				var on: bool = s.data.get("on", true)
 				result.append(_option("phone_off" if on else "phone_on", "Turn off" if on else "Turn on", "phone"))
+				if on:
+					var light: bool = s.data.get("light", false)
+					result.append(_option("flashlight_off" if light else "flashlight_on",
+						"Flashlight off" if light else "Flashlight on", "phone"))
+			if s.id == "torch" and float(s.data.get("lit", 0.0)) <= 0.0:
+				result.append(_option("light_torch", "Light", "fire",
+					[_need("condition", world.lit_fire_near(ch.cell) != null, "A fire next to you", "needs a fire next to you")]))
 			var place: Storage = world.storage_at(sel.cell) if sel.has("cell") else null
 			if place and world.object_at(sel.cell) and world.object_at(sel.cell).storage == place:
 				result.append(_option("put_in", "Put inside", "bag"))
@@ -1348,7 +1360,22 @@ func item_action(ch: Character, id: String, sel: Dictionary, amount := -1) -> Di
 			world.drop_all(ch.cell, ch.inventory.hold(sel.row, sel.index))
 		"phone_off":
 			sel.stack.data.on = false
+			sel.stack.data.light = false
 			ch.inventory.changed.emit()
+		"flashlight_on", "flashlight_off":
+			sel.stack.data.light = id == "flashlight_on"
+			ch.inventory.changed.emit()
+			world.update_sight()
+		"light_torch":
+			# One torch of the stack is lit (it goes into a hand if it isn't in one).
+			var torch: Dictionary = sel.stack
+			if int(torch.count) > 1:
+				torch = _part_of(ch, sel, 1)
+				_give(ch, torch)
+			torch.data.lit = float(Data.item("torch").burns_minutes)
+			world.message.emit("The torch catches: about an hour of light.")
+			ch.inventory.changed.emit()
+			world.update_sight()
 		"phone_on":
 			if float(sel.stack.data.get("battery", 0.0)) <= 0.0:
 				sel.stack.data.tried_empty = true
@@ -1858,6 +1885,7 @@ func _put_on_feet(ch: Character, item: Dictionary) -> void:
 
 ## Each step wears footwear out; a bare foot can be cut. Wading soaks legs and feet.
 func on_step(ch: Character, cell: Vector2i) -> void:
+	world.update_sight()
 	var feet = ch.inventory.worn.get("feet")
 	var terrain := world.terrain_at(cell)
 	if terrain == "shallow":

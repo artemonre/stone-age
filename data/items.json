@@ -44,7 +44,8 @@
 	"sneakers": { "name": "Sneakers", "description": "Your sneakers. They wear out, faster on rock and when wet.", "icon": "sneakers", "size": "medium", "wear": "feet", "wets": true, "lasts_steps": 2500 },
 	"watch": { "name": "Watch", "description": "Your wristwatch: you always know the time.", "icon": "watch", "size": "tiny", "wear": "wrist" },
 	"glasses": { "name": "Glasses", "description": "Your reading glasses.", "icon": "glasses", "size": "tiny", "wear": "head" },
-	"phone": { "name": "Phone", "description": "Your phone. No signal here, and the battery won't last.", "icon": "phone", "size": "tiny", "battery_per_day": 50 },
+	"torch": { "name": "Torch", "description": "Dry palm leaves bound to a stick. Lit at a fire, it burns about an hour: light to see and walk by at night. Rain puts it out.", "icon": "torch", "size": "medium", "burns_minutes": 60 },
+	"phone": { "name": "Phone", "description": "Your phone. No signal here, and the battery won't last. Its flashlight lights the way at night, but drains the battery fast.", "icon": "phone", "size": "tiny", "battery_per_day": 50 },
 
 	"aluminium_sheet": { "name": "Aluminium sheet", "description": "A sheet of the plane's skin. A roof, a rain catcher, a source of sharp shards.", "icon": "sheet", "size": "large", "debris": true },
 	"cable": { "name": "Cable", "description": "A length of cable from the wreck: it ties things like rope.", "icon": "cable", "size": "tiny", "stack": 4, "debris": true, "rope": true },

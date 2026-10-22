@@ -145,6 +145,7 @@ const ICONS := {
 }
 ## More 10x10 icons: items, needs, conditions and character actions.
 const MORE_ICONS := {
+	torch = ["...r......", "..rar.....", "..ruar....", "...aa.....", "....w.....", "....w.....", ".....w....", ".....w....", "......w...", ".........."],
 	log = ["..........", "..........", ".wwwwwwTT.", "wwwwwwwTtT", "wwwwwwwTTT", ".wwwwwwTT.", "..........", "..........", "..........", ".........."],
 	leaves = ["..........", ".....G....", "....GvG...", "...GvGvG..", "..GvGvGvG.", "...GvGvG..", "....GvG...", ".....w....", ".....w....", ".........."],
 	shelter = ["..........", "......w...", ".....wGG..", "....wGGGG.", "...wGGGGG.", "..wGGGGGG.", ".wGGGGGGG.", "w.........", "..........", ".........."],

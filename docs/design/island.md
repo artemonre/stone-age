@@ -77,7 +77,7 @@ the special places come next.
     Flies*).
 - Later maybe: a **football** as a companion you can draw a face on (a *Hey Arnold!* head).
 
-## Moving
+## Moving (built)
 
 - A step takes **4 minutes** (a hex is about 200–250 m). Steps that open new hexes are slower.
   Light makes the night almost like the day. To be tuned:
@@ -96,7 +96,7 @@ the special places come next.
   that its time also runs while the character is idle, at a calm **10 per second** (today 20, and 4×
   during long actions: that fast-forward goes, the curve does its job).
 
-## Seeing
+## Seeing (built)
 
 - At first nothing around is known. What has been seen stays drawn, like a map; changes
   (animals, a fire going out, things washed up) show only within sight.

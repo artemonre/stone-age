@@ -25,6 +25,8 @@ const BUBBLE_LIFT := 12.0
 const NEED_BUBBLE_EVERY := 90.0
 const NEED_BUBBLE_SECONDS := 2.5
 const NEED_BUBBLE_Y := -13.0
+## The phone's flashlight drains the battery this many times faster.
+const FLASHLIGHT_DRAIN := 6.0
 
 var cell: Vector2i
 var body := Body.new()
@@ -229,6 +231,7 @@ func _on_ticked(minutes: float) -> void:
 		return
 	body.tick(minutes, _world.body_context(self))
 	_drain_phone(minutes)
+	_burn_torches(minutes)
 	_think_of_needs(minutes)
 	stats_changed.emit()
 	if _interrupted:
@@ -315,7 +318,7 @@ func _start(task: Dictionary) -> bool:
 	_progress = 0.0
 	_from = position
 	if task.kind == "walk":
-		task.minutes = WALK_MINUTES * body.walk_multiplier() * _world.step_cost(task.to) \
+		task.minutes = _world.step_minutes(self, task.to) * body.walk_multiplier() * _world.step_cost(task.to) \
 			* (DRAG_WALK_MULTIPLIER if inventory.is_dragging() else 1.0)
 	else:
 		_world.rules.start(self, task)
@@ -380,6 +383,23 @@ func show_problem(icon: String) -> void:
 	get_tree().create_timer(NEED_BUBBLE_SECONDS).timeout.connect(_need_bubble.hide)
 
 
+## A burning torch burns down; rain puts it out.
+func _burn_torches(minutes: float) -> void:
+	for entry: Dictionary in inventory.entries():
+		var s: Dictionary = entry.stack
+		if float(s.data.get("lit", 0.0)) <= 0.0:
+			continue
+		s.data.lit = float(s.data.lit) - minutes
+		if Weather.raining and _world.shelter_at(cell) == null:
+			s.data.lit = 0.0
+			use_one(s)
+			message.emit("The rain puts the torch out.")
+		elif float(s.data.lit) <= 0.0:
+			use_one(s)
+			message.emit("The torch burns out.")
+		inventory.changed.emit()
+
+
 ## A phone that is on uses its battery, and turns itself off when it runs out.
 func _drain_phone(minutes: float) -> void:
 	for entry: Dictionary in inventory.entries():
@@ -387,9 +407,12 @@ func _drain_phone(minutes: float) -> void:
 		if not s.data.has("battery") or not s.data.get("on", true):
 			continue
 		var per_day := float(Data.item(s.id).get("battery_per_day", 0.0))
+		if s.data.get("light", false):
+			per_day *= FLASHLIGHT_DRAIN
 		s.data.battery = maxf(0.0, s.data.battery - per_day * minutes / GameClock.MINUTES_PER_DAY)
 		if s.data.battery <= 0.0:
 			s.data.on = false
+			s.data.light = false
 			message.emit("The phone's screen goes dark.")
 
 

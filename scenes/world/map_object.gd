@@ -19,6 +19,8 @@ var coconuts := 0
 var growth := 0.0
 ## Water in a rain catcher, in the units containers hold (a bottle holds 50).
 var water := 0.0
+## A pile has been seen (it shows on the map from then on).
+var known := false
 
 var _elapsed := 0.0
 

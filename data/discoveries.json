@@ -427,5 +427,29 @@
 		"idea": "Catching fish without a spear.",
 		"how": "Wade into the shallows and sweep a piece of clothing through the water like a net. It catches small fish, not big ones, and the cloth gets soaked.",
 		"reality": "A cloth works as a small seine: dense fabric drags in the water, so big fish swim around it, but small fish and shrimp in shallow pools are easy to scoop. Loosely woven cloth or netting works best."
+	},
+	"torch": {
+		"name": "Torch",
+		"topic": "fire",
+		"start": "unknown",
+		"opens_when": [
+			[
+				"hold:branches",
+				"near_fire"
+			]
+		],
+		"idea": "Fire you can carry: light to see by at night.",
+		"how": "Bind dry palm leaves tightly to a stick and light the end at a fire. It burns about an hour.",
+		"reality": "Pacific islanders fished the reef at night by torchlight: bundles of dry coconut leaves, held high, lit the water and drew the fish in. Torch fishing is still done in some places today.",
+		"make": {
+			"action": "make_torch",
+			"uses": {
+				"branches": 1,
+				"leaves": 2
+			},
+			"gives": {
+				"torch": 1
+			}
+		}
 	}
 }

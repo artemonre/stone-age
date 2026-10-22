@@ -236,6 +236,10 @@ func _tap(screen_position: Vector2, long_press := false) -> void:
 	var cell := _world.position_to_cell(world_position)
 	_hud.show_hex(cell)
 	var player := _world.player
+	# Nothing is known about an unexplored hex: tapping it walks towards it.
+	if not _world.is_seen(cell):
+		_walk_to(screen_position)
+		return
 	# A long press opens the full menu, Observe at its end; a tap does the main action, or opens
 	# the menu (without Observe) where there is none; a plain hex walks (docs/design/ui.md).
 	if cell == player.next_cell():

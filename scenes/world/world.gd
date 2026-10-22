@@ -53,6 +53,27 @@ const OBJECTS := {
 	"rain_catcher": {texture = preload("res://art/placeholder/rain_catcher.png"), anchor = Vector2(9, 12)},
 	"castaway": {texture = preload("res://art/placeholder/castaway.png"), anchor = Vector2(6, 12)},
 }
+## Seeing (docs/design/island.md): how far, in hexes, by day, at night with light, at night
+## without; extra range per half-level of height (looking down from high ground); how far a lit
+## fire shows at night (with the hexes around it).
+const SIGHT_DAY := 3
+const SIGHT_NIGHT_LIGHT := 2
+const SIGHT_NIGHT_DARK := 1
+const SIGHT_PER_HEIGHT := 1
+const FIRE_SEEN_FROM := 6
+## Step times in minutes (docs/design/island.md): onto known ground, and a step that opens new
+## hexes; by day (or at night with light) and at night without light.
+const STEP_KNOWN := 4.0
+const STEP_UNKNOWN := 6.0
+const STEP_KNOWN_DARK := 6.0
+const STEP_UNKNOWN_DARK := 10.0
+## The fog also covers this many hexes of open sea around the map.
+const FOG_MARGIN := 14
+## Unexplored hexes look like blank parchment; known ones out of sight are a little dimmed.
+const FOG_UNSEEN := Color("cdbf9a")
+const FOG_REMEMBERED := Color(0.05, 0.05, 0.15, 0.28)
+## Things in hexes known but out of sight.
+const REMEMBERED_TINT := Color(0.8, 0.8, 0.85)
 ## Things built on a hex (docs/design/ui.md): walked through, used from the hex or next to it;
 ## nothing lies or is gathered on their hex.
 const CONSTRUCTIONS := ["fireplace", "lean_to", "rain_catcher"]
@@ -165,6 +186,10 @@ var _heights := {}
 var _astar := HexAStar.new()
 
 @onready var _ground: TileMapLayer = $Ground
+## Every hex ever seen, and the hexes in sight now: {cell: true}.
+var _seen := {}
+var _visible := {}
+var _fog: FogLayer
 ## Half-done work (docs/design/interruptions.md): {work key: {minutes, at}}.
 var work_done := {}
 ## Half-done work is forgotten after this many game minutes.
@@ -181,6 +206,13 @@ func _ready() -> void:
 	_build_paths()
 	$Cliffs.build(self)
 	GameClock.ticked.connect(_on_ticked)
+	# The fog goes over the ground and the cliffs, under the things standing on the hexes.
+	_fog = FogLayer.new()
+	_fog.world = self
+	add_child(_fog)
+	move_child(_fog, _things.get_index())
+	GameClock.ticked.connect(func(_m: float) -> void: update_sight())
+	update_sight.call_deferred()
 	Weather.changed.connect(func(_r: bool) -> void: _update_daylight())
 	_update_daylight()
 
@@ -219,6 +251,147 @@ func is_inside(character: Character, obj: MapObject) -> bool:
 
 func _draw() -> void:
 	draw_rect(Rect2(-10000, -10000, 20000, 20000), SEA_COLOR)
+
+
+# --- Seeing ---------------------------------------------------------------------
+
+func is_seen(cell: Vector2i) -> bool:
+	return _seen.has(cell)
+
+
+func in_sight(cell: Vector2i) -> bool:
+	return _visible.has(cell)
+
+
+## Light to see by at night: a lit fire right here or next to the character, or a burning torch or
+## the phone's flashlight in hand.
+func has_light(character: Character) -> bool:
+	if lit_fire_near(character.cell) != null:
+		return true
+	for s in character.inventory.slots.hands:
+		if s is Dictionary and (float(s.data.get("lit", 0.0)) > 0.0 or s.data.get("light", false)):
+			return true
+	return false
+
+
+## How far one sees from a hex now: by day or night, with or without light, and from how high.
+func sight_radius(from: Vector2i, lit: bool) -> int:
+	var r := SIGHT_DAY if GameClock.is_daylight() else (SIGHT_NIGHT_LIGHT if lit else SIGHT_NIGHT_DARK)
+	return r + height(from) * SIGHT_PER_HEIGHT
+
+
+## The hexes seen from a hex: within range and in line of sight. Trees and cliffs above the eye
+## block the view past them (the first tree is seen). At night lit fires show from further away.
+func sight_from(from: Vector2i, lit: bool) -> Dictionary:
+	var result := {from: true}
+	# The open sea beyond the map is seen too (the fog covers a margin around the map).
+	for cell in HexAStar.within(from, sight_radius(from, lit)):
+		if _in_line_of_sight(from, cell):
+			result[cell] = true
+	if not GameClock.is_daylight():
+		for cell: Vector2i in _objects:
+			var obj: MapObject = _objects[cell]
+			if obj.type == "fireplace" and obj.fuel > 0.0 and hex_distance(from, cell) <= FIRE_SEEN_FROM \
+					and _in_line_of_sight(from, cell):
+				result[cell] = true
+				for n in neighbors(cell):
+					result[n] = true
+	return result
+
+
+func _in_line_of_sight(from: Vector2i, to: Vector2i) -> bool:
+	for nudge: float in [1e-4, -1e-4]:
+		var clear := true
+		var path := HexAStar.line(from, to, nudge)
+		for i in range(1, path.size() - 1):
+			if _blocks_sight(path[i], height(from)):
+				clear = false
+				break
+		if clear:
+			return true
+	return false
+
+
+## A tree, or ground higher than the eye (a cliff seen from below), hides what is behind it.
+func _blocks_sight(cell: Vector2i, eye: int) -> bool:
+	if height(cell) > eye:
+		return true
+	var obj := object_at(cell)
+	return obj != null and obj.type == "tree" and height(cell) >= eye
+
+
+## Looks around from where the character stands: what is in sight now, and the map of what has
+## been seen grows.
+func update_sight() -> void:
+	if player == null:
+		return
+	var now := sight_from(player.cell, has_light(player))
+	if now == _visible:
+		return
+	_visible = now
+	for cell: Vector2i in now:
+		_seen[cell] = true
+	_show_known()
+
+
+## Things show in known hexes only; out of sight they are dimmed. A pile shows once it has been
+## seen (washed-up things are found by seeing them).
+func _show_known() -> void:
+	for cell: Vector2i in _objects:
+		var obj: MapObject = _objects[cell]
+		obj.visible = _seen.has(cell)
+		obj.self_modulate = Color.WHITE if _visible.has(cell) else REMEMBERED_TINT
+	for cell: Vector2i in _piles:
+		var pile: MapObject = _piles[cell]
+		if _visible.has(cell):
+			pile.known = true
+		pile.visible = pile.known
+		pile.self_modulate = Color.WHITE if _visible.has(cell) else REMEMBERED_TINT
+	if _fog:
+		_fog.queue_redraw()
+
+
+## How long a step onto a hex takes: longer onto ground that opens new hexes, and at night
+## without light.
+func step_minutes(character: Character, to: Vector2i) -> float:
+	var lit := GameClock.is_daylight() or has_light(character)
+	var unknown := false
+	for cell: Vector2i in sight_from(to, lit):
+		if not _seen.has(cell):
+			unknown = true
+			break
+	if unknown:
+		return STEP_UNKNOWN if lit else STEP_UNKNOWN_DARK
+	return STEP_KNOWN if lit else STEP_KNOWN_DARK
+
+
+## The fog: unexplored hexes as blank parchment, known ones out of sight a little dimmed. Drawn
+## over the ground, under the things standing on it.
+class FogLayer:
+	extends Node2D
+	var world: World
+	## The hex's corners around its centre (flat-top, squashed: 32 x 16 pixels).
+	const CORNERS: Array[Vector2] = [Vector2(-16, 0), Vector2(-8, -8), Vector2(8, -8), Vector2(16, 0), Vector2(8, 8), Vector2(-8, 8)]
+
+	func _draw() -> void:
+		var area := world._ground.get_used_rect().grow(World.FOG_MARGIN)
+		for x in range(area.position.x, area.end.x):
+			for y in range(area.position.y, area.end.y):
+				_fog_hex(Vector2i(x, y))
+
+	func _fog_hex(cell: Vector2i) -> void:
+		var color: Color
+		if not world._seen.has(cell):
+			color = World.FOG_UNSEEN
+		elif not world._visible.has(cell):
+			color = World.FOG_REMEMBERED
+		else:
+			return
+		var center := world.cell_to_position(cell)
+		var points := PackedVector2Array()
+		for corner in CORNERS:
+			points.append(center + corner * 1.04)
+		draw_colored_polygon(points, color)
 
 
 # --- Geometry -------------------------------------------------------------
@@ -432,6 +605,8 @@ func lit_fire_near(cell: Vector2i) -> MapObject:
 
 ## Display name of what is on a hex: its object, or else its terrain.
 func describe(cell: Vector2i) -> String:
+	if not is_seen(cell):
+		return "Unexplored"
 	var obj := object_at(cell)
 	if obj and obj.type == "fireplace":
 		return "Fire  ·  %d h left" % ceili(obj.fuel / 60.0) if obj.fuel > 0.0 else "Fireplace"
@@ -664,6 +839,7 @@ func find_path(start: Vector2i, goal: Vector2i) -> Array[Vector2i]:
 func add_object(type: String, cell: Vector2i) -> MapObject:
 	var obj := _spawn(type, cell)
 	_update_path_point(cell)
+	_show_known()
 	if type in CONSTRUCTIONS:
 		_clear_ground(cell)
 	return obj
@@ -689,6 +865,8 @@ func remove_object(cell: Vector2i) -> void:
 	obj.queue_free()
 	_objects.erase(cell)
 	_update_path_point(cell)
+	_visible = {}
+	update_sight.call_deferred()
 
 
 ## Puts items down on a hex: into the storage standing there (the lean-to, the crate...) if
@@ -1098,6 +1276,9 @@ func save_state() -> Dictionary:
 		resources = resources,
 		next_fall = _next_fall,
 		work_done = work_done,
+		seen = _seen.keys().map(func(c: Vector2i) -> Array: return [c.x, c.y]),
+		known_piles = _piles.keys().filter(func(c: Vector2i) -> bool: return _piles[c].known).map(
+			func(c: Vector2i) -> Array: return [c.x, c.y]),
 		player = player.to_save(),
 	}
 
@@ -1180,6 +1361,12 @@ func _restore(saved: Dictionary) -> void:
 		_resources[Vector2i(r.cell[0], r.cell[1])] = r.taken
 	_next_fall = float(saved.get("next_fall", -1.0))
 	work_done = saved.get("work_done", {})
+	for c: Array in saved.get("seen", []):
+		_seen[Vector2i(c[0], c[1])] = true
+	for c: Array in saved.get("known_piles", []):
+		var pile := pile_at(Vector2i(c[0], c[1]))
+		if pile:
+			pile.known = true
 	# Older saves could have piles on a construction's hex: they move next to it.
 	for cell: Vector2i in _piles.keys():
 		if is_construction(cell):

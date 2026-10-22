@@ -49,6 +49,7 @@
 	"eat": { "label": "Eat", "doing": "Eating", "icon": "food", "minutes": 5, "target": "item" },
 	"drink_item": { "label": "Drink", "doing": "Drinking", "icon": "drink", "minutes": 5, "target": "item" },
 	"open_coconut": { "label": "Open", "doing": "Opening a coconut", "icon": "stones", "bubble": "coconut", "minutes": 15, "target": "item", "costs": { "rest": 2 } },
+	"make_torch": { "label": "Make a torch", "doing": "Binding a torch", "icon": "torch", "bubble": "torch", "minutes": 10, "target": "make" },
 	"make_spear": { "label": "Make a spear", "doing": "Sharpening a spear", "icon": "spear", "bubble": "spear", "minutes": 30, "target": "make", "costs": { "rest": 3 } },
 	"knap_stone": { "label": "Knap a sharp edge", "doing": "Knapping stone", "icon": "sharp_stone", "bubble": "sharp_stone", "minutes": 20, "target": "item", "costs": { "rest": 2 }, "injury": { "wound": 0.05 } },
 	"break_shard": { "label": "Break off a shard", "doing": "Bending the metal", "icon": "shard", "minutes": 15, "target": "item", "costs": { "rest": 3 } },
