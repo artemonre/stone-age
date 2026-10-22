@@ -132,6 +132,14 @@
 			],
 			"text": "Rock hollows the sea fills: shellfish and small creatures.",
 			"reality": "Tide pools are filled by every high tide and cut off at low tide. What lives in them must survive heat, rain and changing salt: they are some of the toughest places on the coast."
+		},
+		"tides": {
+			"name": "Tides",
+			"from": [
+				"terrain:reef"
+			],
+			"text": "Twice a day the sea rises and falls: at low tide the reef and the tide pools can be reached; at high tide the sea takes a strip of the beach.",
+			"reality": "The Moon's pull (and the Sun's) raises a bulge of ocean on the side of the Earth facing it and on the opposite side. As the Earth turns, a coast passes through two bulges a day: high tides about 12 hours 25 minutes apart, a little later each day."
 		}
 	}
 }

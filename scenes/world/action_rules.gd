@@ -454,6 +454,8 @@ func requirements(ch: Character, id: String, cell: Vector2i, food := "") -> Arra
 			_condition(r, palm == null or palm.coconuts > 0, "Coconuts up there", "no coconuts up there")
 		"catch_crabs", "gather_shellfish":
 			_condition(r, world.resource_left(cell, def.resource) > 0, "Some left here", "none left here for now")
+			if world.terrain_at(cell) in ["pools", "reef"]:
+				_condition(r, world.reef_open(), "Low tide", "the tide is in")
 		"scoop_fish":
 			_resource(r, _has(ch, cell, is_cloth), "A piece of clothing", "needs a piece of clothing")
 			_condition(r, world.resource_left(cell, "small_fish") > 0, "Small fish here", "no small fish here right now")
@@ -901,6 +903,12 @@ func interruption(ch: Character, task: Dictionary, progress: float) -> Dictionar
 					ceili(fire.fuel), ceili(left), go_on]}
 		else:
 			ch.asked.erase(key)
+	var out_there: bool = world.terrain_at(ch.cell) == "reef" or (world.place("islet") is Array and ch.cell in world.place("islet"))
+	if out_there and world.tide_rising() and world.tide_level() > World.REEF_OPEN_BELOW - 0.25:
+		var tide_key := "tide:%d" % floori((GameClock.minutes - World.FIRST_LOW_TIDE) / World.TIDE_PERIOD)
+		if not ch.asked.has(tide_key):
+			ch.asked[tide_key] = true
+			return {title = "The tide is coming in", text = "Soon the reef will be under water, and the way back with it. %s" % go_on}
 	if id not in ["sleep", "rest"]:
 		var hour := GameClock.hour()
 		var key := "sunset:%d" % GameClock.day()

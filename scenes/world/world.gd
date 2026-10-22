@@ -80,6 +80,15 @@ const FOG_UNSEEN := Color("cdbf9a")
 const FOG_REMEMBERED := Color(0.05, 0.05, 0.15, 0.28)
 ## Things in hexes known but out of sight.
 const REMEMBERED_TINT := Color(0.8, 0.8, 0.85)
+## Tides (docs/design/living_island.md): two a day, a low tide every TIDE_PERIOD minutes from
+## FIRST_LOW_TIDE. The reef can be walked while the tide is below REEF_OPEN_BELOW (-1 low, 1
+## high); above BEACH_FLOODED_ABOVE the sea covers the strip of beach next to it, and may take
+## what was left there.
+const TIDE_PERIOD := 745.0
+const FIRST_LOW_TIDE := 600.0
+const REEF_OPEN_BELOW := -0.3
+const BEACH_FLOODED_ABOVE := 0.5
+const WASH_AWAY_CHANCE := 0.5
 ## Tall things: they give shade, a lean-to leans on them, they turn see-through in front of
 ## the character.
 const TALL := ["tree", "palm", "pandanus"]
@@ -205,6 +214,11 @@ var work_done := {}
 const WORK_KEPT_MINUTES := 1440.0
 var _blueprint: Sprite2D
 var _places := {}
+## The tide now: whether the reef shows, and the strip of beach the high tide covers.
+var _reef_open := false
+var _beach_flooded := false
+var _flood_strip: Array[Vector2i] = []
+var _flooded := {}
 @onready var _marker: Sprite2D = $Marker
 @onready var _things: Node2D = $Objects
 @onready var _daylight: CanvasModulate = $Daylight
@@ -448,7 +462,79 @@ func is_near(a: Vector2i, b: Vector2i) -> bool:
 
 
 func terrain_at(cell: Vector2i) -> String:
+	if _flooded.has(cell):
+		return "shallow"
 	return _terrain.get(cell, "")
+
+
+# --- Tides ----------------------------------------------------------------------
+
+## The sea level from -1 (low tide) to 1 (high tide).
+func tide_level() -> float:
+	return -cos(TAU * (GameClock.minutes - FIRST_LOW_TIDE) / TIDE_PERIOD)
+
+
+func tide_rising() -> bool:
+	return sin(TAU * (GameClock.minutes - FIRST_LOW_TIDE) / TIDE_PERIOD) > 0.0
+
+
+func reef_open() -> bool:
+	return _reef_open
+
+
+## What one sees of the tide looking at the sea.
+func tide_text() -> String:
+	var level := tide_level()
+	var state := "low tide" if level < -0.6 else ("high tide" if level > 0.6 else "the tide is " + ("coming in" if tide_rising() else "going out"))
+	return "It's %s.%s" % [state, " The reef shows above the water." if _reef_open else ""]
+
+
+## Follows the sea: the reef opens and closes, the high tide covers the strip of beach and
+## may take what lies there.
+func _update_tide() -> void:
+	var level := tide_level()
+	var open := level < REEF_OPEN_BELOW
+	if open != _reef_open:
+		_reef_open = open
+		for cell: Vector2i in _terrain:
+			if _terrain[cell] == "reef":
+				_ground.set_cell(cell, 0, TERRAIN["reef" if open else "shallow"])
+				_update_path_point(cell)
+	var flooded := level > BEACH_FLOODED_ABOVE
+	if flooded != _beach_flooded:
+		_beach_flooded = flooded
+		for cell in _flood_strip:
+			if flooded:
+				_flooded[cell] = true
+				_wash_away(cell)
+			else:
+				_flooded.erase(cell)
+			_ground.set_cell(cell, 0, TERRAIN[terrain_at(cell)])
+			_update_path_point(cell)
+
+
+## The high tide takes some of what lies on a flooded hex.
+func _wash_away(cell: Vector2i) -> void:
+	var pile := pile_at(cell)
+	if pile == null:
+		return
+	var taken: Array[String] = []
+	for s: Dictionary in pile.storage.stacks.duplicate():
+		if _rng.randf() < WASH_AWAY_CHANCE:
+			taken.append(Data.item(s.id).name.to_lower())
+			s.count = 0
+	pile.storage.prune()
+	if not taken.is_empty() and in_sight(cell):
+		message.emit("The tide took the %s." % " and the ".join(taken))
+
+
+## The strip of beach the high tide covers: sand next to the sea (not the islet).
+func _find_flood_strip() -> void:
+	var islet: Array = place("islet") if _places.has("islet") else []
+	for cell: Vector2i in _terrain:
+		if _terrain[cell] == "sand" and cell not in islet \
+				and neighbors(cell).any(func(n: Vector2i) -> bool: return _terrain.get(n, "") in ["shallow", "water"]):
+			_flood_strip.append(cell)
 
 
 func object_at(cell: Vector2i) -> MapObject:
@@ -461,6 +547,9 @@ func pile_at(cell: Vector2i) -> MapObject:
 
 func is_passable(cell: Vector2i) -> bool:
 	if not _terrain.has(cell) or _terrain[cell] in IMPASSABLE_TERRAIN:
+		return false
+	# The reef is under the sea except at low tide.
+	if _terrain[cell] == "reef" and not _reef_open:
 		return false
 	var obj := object_at(cell)
 	return obj == null or not OBJECTS[obj.type].get("blocks", false)
@@ -671,6 +760,8 @@ func observe(cell: Vector2i) -> String:
 		elif obj.type == "palm":
 			texts.append(["No coconuts up there right now.", "One coconut hangs high up.", "%d coconuts hang high up." % obj.coconuts][mini(obj.coconuts, 2)])
 	texts.append(d.terrain.get(terrain_at(cell), ""))
+	if terrain_at(cell) in ["water", "shallow", "reef", "lagoon"] or cell in _flood_strip:
+		texts.append(tide_text())
 	if is_mountain(cell) and terrain_at(cell) != "cliff":
 		texts.append(d.mountain)
 	elif height(cell) == 1:
@@ -1010,6 +1101,7 @@ func _rest_bonus(shelter: MapObject, shade: bool) -> float:
 
 func _on_ticked(minutes: float) -> void:
 	_update_daylight()
+	_update_tide()
 	_burn_fires(minutes)
 	_wear_shelters(minutes)
 	_weather_on_piles(minutes)
@@ -1312,6 +1404,7 @@ func _load_map(path: String, saved: Dictionary) -> void:
 		saved = {}
 	water_risk = float(data.get("water_risk", water_risk))
 	_places = data.get("places", {})
+	_update_tide.call_deferred()
 	var heights: Array = data.get("heights", [])
 	for y in heights.size():
 		var row: String = heights[y]
@@ -1326,6 +1419,7 @@ func _load_map(path: String, saved: Dictionary) -> void:
 			var cell := Vector2i(x, y)
 			_terrain[cell] = legend[row[x]]
 			_ground.set_cell(cell, 0, TERRAIN[_terrain[cell]])
+	_find_flood_strip()
 	if not saved.is_empty():
 		_restore(saved)
 		return
@@ -1522,6 +1616,8 @@ func _update_path_point(cell: Vector2i) -> void:
 		if not _astar.has_point(id):
 			# Paths keep out of the water unless there is no other way.
 			_astar.add_point(id, cell_to_position(cell), step_cost(cell))
+		else:
+			_astar.set_point_weight_scale(id, step_cost(cell))
 		for side in neighbors(cell):
 			if _astar.has_point(_id(side)) and can_step(cell, side) \
 					and not _astar.are_points_connected(id, _id(side)):
