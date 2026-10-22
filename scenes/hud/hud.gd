@@ -863,8 +863,10 @@ func _update_clock() -> void:
 	var text := GameClock.time_text() if _character == null or _character.knows_time() else _part_of_day()
 	if Weather.raining:
 		text += "   ·   Rain"
-	if GameClock.is_fast_forwarding():
-		text += "   »%d×" % int(GameClock.FAST_FORWARD)
+	# Long actions run faster: how much faster than the calm base speed.
+	var speed := GameClock.speed()
+	if speed >= 1.5:
+		text += "   »%d×" % roundi(speed)
 	elif GameClock.model == GameClock.Model.REAL_TIME and (GameClock.paused or GameClock.is_held()):
 		text += "   paused"
 	_clock.text = text

@@ -13,7 +13,8 @@ signal interrupted(title: String, text: String)
 ## The question was answered, or made moot (another order, the work stopped).
 signal interruption_over
 
-const WALK_MINUTES := 10.0
+## A step onto the next hex (a hex is about 200–250 m; docs/design/island.md).
+const WALK_MINUTES := 4.0
 ## Dragging something heavy makes every step slower.
 const DRAG_WALK_MULTIPLIER := 1.5
 ## Actions at least this long (game minutes) show a thought bubble and fast-forward real-time.

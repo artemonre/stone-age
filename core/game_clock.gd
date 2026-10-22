@@ -11,17 +11,19 @@ const MINUTES_PER_DAY := 1440.0
 ## day and night asks is_daylight() or these, so the seasons can move them later.
 const SUNRISE := 6.0
 const SUNSET := 18.5
-## Game minutes per real second while someone is acting (action-time model).
-const ACTION_RATE := 40.0
-## Game minutes per real second in the real-time model.
-const REAL_RATE := 20.0
-## Real-time speed-up while the main character does a long action.
-const FAST_FORWARD := 4.0
+## How fast game time runs on screen (docs/design/island.md): an action up to SHORT_ACTION
+## minutes long (a step included) runs at BASE_RATE game minutes per real second; longer ones
+## faster, up to MAX_RATE, so a 3-hour job takes a few seconds and a night's sleep about eight.
+const BASE_RATE := 10.0
+const MAX_RATE := 60.0
+const SHORT_ACTION := 10.0
+## How steeply the speed grows with the length of the action.
+const RATE_GROWTH := 0.6
 
 var model := Model.ACTION_TIME
 var paused := false
-## Set while the main character does a long action; only matters in real-time.
-var fast_forward := false
+## How long (game minutes) the main character's current action is; 0 when idle.
+var action_minutes := 0.0
 var minutes := 8 * 60.0 # day 1, 08:00
 
 var _busy := {}
@@ -32,7 +34,7 @@ var _holds := {}
 func reset() -> void:
 	minutes = 8 * 60.0
 	paused = false
-	fast_forward = false
+	action_minutes = 0.0
 	_busy.clear()
 	_holds.clear()
 
@@ -66,8 +68,20 @@ func is_held() -> bool:
 	return not _holds.is_empty()
 
 
-func is_fast_forwarding() -> bool:
-	return model == Model.REAL_TIME and fast_forward and not paused and not is_held()
+## Game minutes per real second for an action this long.
+static func rate_for(minutes: float) -> float:
+	if minutes <= SHORT_ACTION:
+		return BASE_RATE
+	return minf(MAX_RATE, BASE_RATE * pow(minutes / SHORT_ACTION, RATE_GROWTH))
+
+
+## How fast time runs right now, compared with the calm base speed (1 = base); 0 when it stands.
+func speed() -> float:
+	if is_held() or (model == Model.REAL_TIME and paused):
+		return 0.0
+	if model == Model.ACTION_TIME and _busy.is_empty():
+		return 0.0
+	return rate_for(action_minutes) / BASE_RATE
 
 
 func day() -> int:
@@ -105,14 +119,15 @@ func _notification(what: int) -> void:
 func _process(delta: float) -> void:
 	if is_held():
 		return
+	# Action-time: time runs only while someone acts. Real-time: also while idle, at the base rate.
 	var rate := 0.0
 	match model:
 		Model.ACTION_TIME:
 			if not _busy.is_empty():
-				rate = ACTION_RATE
+				rate = rate_for(action_minutes)
 		Model.REAL_TIME:
 			if not paused:
-				rate = REAL_RATE * (FAST_FORWARD if fast_forward else 1.0)
+				rate = rate_for(action_minutes)
 	if rate > 0.0:
 		var step := rate * delta
 		minutes += step

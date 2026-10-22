@@ -25,6 +25,8 @@ const ROCKY_WEAR := 2.0
 const WET_WEAR := 1.5
 const BAREFOOT_CUT := {stone = 0.01, sand = 0.003, shallow = 0.005}
 const BAREFOOT_CUT_ELSEWHERE := 0.001
+## The wear and cut chances above were set for 10-minute steps; a step is shorter now.
+const STEP_SHARE := Character.WALK_MINUTES / 10.0
 const WRAP_STRIPS := 3
 const SANDAL_LEAVES := 4
 ## A dull or loose tool takes this much longer (both: twice as long). A blunt spear misses more.
@@ -1836,7 +1838,7 @@ func on_step(ch: Character, cell: Vector2i) -> void:
 	var obj := world.object_at(cell)
 	var rocky := terrain == "stone" or (obj != null and obj.type == "rock")
 	if feet == null:
-		var chance: float = BAREFOOT_CUT.get(terrain, BAREFOOT_CUT_ELSEWHERE) * (2.0 if rocky and terrain != "stone" else 1.0)
+		var chance: float = BAREFOOT_CUT.get(terrain, BAREFOOT_CUT_ELSEWHERE) * (2.0 if rocky and terrain != "stone" else 1.0) * STEP_SHARE
 		if _rng.randf() < chance:
 			ch.body.add_condition("wound", ["left leg", "right leg"][_rng.randi() % 2])
 			world.message.emit("Ouch! You stepped on something sharp.")
@@ -1844,7 +1846,7 @@ func on_step(ch: Character, cell: Vector2i) -> void:
 	var lasts := float(Data.item(feet.id).get("lasts_steps", 0.0))
 	if lasts <= 0.0:
 		return
-	var wear := (ROCKY_WEAR if rocky else 1.0) * (WET_WEAR if Data.wetness(feet) > 0 else 1.0)
+	var wear := (ROCKY_WEAR if rocky else 1.0) * (WET_WEAR if Data.wetness(feet) > 0 else 1.0) * STEP_SHARE
 	feet.data.used = float(feet.data.get("used", 0.0)) + wear
 	if feet.data.used >= lasts:
 		ch.inventory.worn.erase("feet")

@@ -451,7 +451,7 @@ func _on_wait_pressed() -> void:
 
 
 func _on_player_task_changed(text: String) -> void:
-	GameClock.fast_forward = _world.player.current_task_minutes() >= Character.LONG_ACTION_MINUTES
+	GameClock.action_minutes = _world.player.current_task_minutes()
 	if text.is_empty() and not _hud.is_menu_open():
 		_world.hide_marker()
 
