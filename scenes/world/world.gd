@@ -621,7 +621,10 @@ func plan_action(character: Character, cell: Vector2i, id: String) -> Dictionary
 		return {path = [], action = action}
 	if Data.action(id).get("from_afar", false):
 		return {path = [], action = action}
-	if Data.action(id).get("stand_on", false) or Data.action(id).has("builds"):
+	# Only work on a construction or on a hex that can't be walked onto is done from next to it;
+	# everything else standing on the hex itself (docs/design/ui.md).
+	var from_next := is_construction(cell) or not is_passable(cell)
+	if Data.action(id).get("stand_on", false) or Data.action(id).has("builds") or not from_next:
 		if start == cell:
 			return {path = [], action = action}
 		var path := find_path(start, cell)

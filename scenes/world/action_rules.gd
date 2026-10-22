@@ -186,6 +186,36 @@ func self_actions(ch: Character) -> Array[String]:
 	return result
 
 
+## The action a tap on a hex does (docs/design/ui.md), "" if the hex has none. A lit fire is
+## smart: it cooks if there is raw food at hand ("cook:raw_fish"), else boils if there is water to
+## boil, else it is fed (firewood if there is some, otherwise branches).
+func main_action(ch: Character, cell: Vector2i) -> String:
+	var offered := cell_actions(cell)
+	if "add_branches" in offered or "cook" in offered:
+		var foods := raw_foods(ch, cell)
+		if "cook" in offered and not foods.is_empty():
+			return "cook:" + str(foods.keys()[0])
+		for boil: String in ["boil_water", "stone_boil"]:
+			if boil in offered and missing(ch, boil, cell).is_empty():
+				return boil
+		if "add_firewood" in offered and _available(ch, cell, "firewood", is_burnable) > 0:
+			return "add_firewood"
+		if "add_branches" in offered:
+			return "add_branches"
+	for id: String in Data.main_actions:
+		if id in offered:
+			return id
+	return ""
+
+
+## The icon of the first thing an action lacks (the missing tool or item), or the action's own.
+static func problem_icon(id: String, needs: Array) -> String:
+	for need: Dictionary in needs:
+		if not need.ok and need.has("icon"):
+			return need.icon
+	return Data.action(id).get("icon", "hand")
+
+
 ## Constructions the character knows how to build (the Build window), as action ids.
 func buildings(ch: Character) -> Array[String]:
 	var result: Array[String] = []
@@ -363,6 +393,7 @@ func requirements(ch: Character, id: String, cell: Vector2i, food := "") -> Arra
 	if not tool.is_empty():
 		var name := "an axe" if tool == "axe" else "a " + tool
 		_resource(r, not _usable_tool(ch, cell, tool).is_empty(), name.capitalize(), "needs %s" % name)
+		r[-1].icon = tool
 	match id:
 		"gather_tinder":
 			_condition(r, not Weather.raining, "Dry weather", "everything is wet")
@@ -470,6 +501,7 @@ func _items(r: Array, ch: Character, cell: Vector2i, id: String, count: int, fil
 	if why.is_empty():
 		why = "needs %d %s" % [count, item_name.to_lower()] if count > 1 else "needs a %s" % item_name.to_lower()
 	_resource(r, have >= count, "%s %d/%d" % [label, mini(have, count), count], why)
+	r[-1].icon = Data.item(id).get("icon", "hand")
 
 
 ## A roof: so many palm leaves, or one metal sheet.
@@ -1468,11 +1500,14 @@ static func _count_need(s: Dictionary, count: int) -> Dictionary:
 func _storages_at_hand(ch: Character, cell: Vector2i) -> Array[Storage]:
 	var result: Array[Storage] = []
 	# Planning work on a hex further away: the pile underfoot stays here, so it doesn't count.
-	var cells: Array[Vector2i] = [cell]
+	# Only what lies where the character stands, and a construction's own storage when working
+	# at it (docs/design/ui.md); building takes from all around the site.
+	var cells: Array[Vector2i] = [ch.cell]
 	if _wide:
+		cells = [cell]
 		cells.append_array(world.neighbors(cell))
-	elif world.is_near(ch.cell, cell):
-		cells.append(ch.cell)
+	elif cell != ch.cell and world.is_construction(cell):
+		cells.append(cell)
 	for c in cells:
 		var obj := world.object_at(c)
 		var pile := world.pile_at(c)

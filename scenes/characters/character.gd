@@ -373,6 +373,13 @@ func _think_of_needs(minutes: float) -> void:
 	get_tree().create_timer(NEED_BUBBLE_SECONDS).timeout.connect(_need_bubble.hide)
 
 
+## Shows what stops an action as a thought above the head for a moment (an axe, branches...).
+func show_problem(icon: String) -> void:
+	_need_bubble.icon = load("res://art/placeholder/icons/%s.png" % icon)
+	_need_bubble.show()
+	get_tree().create_timer(NEED_BUBBLE_SECONDS).timeout.connect(_need_bubble.hide)
+
+
 ## A phone that is on uses its battery, and turns itself off when it runs out.
 func _drain_phone(minutes: float) -> void:
 	for entry: Dictionary in inventory.entries():

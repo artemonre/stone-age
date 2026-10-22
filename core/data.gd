@@ -28,6 +28,8 @@ var recipes := {}
 var codex := {}
 ## Categories in the hex menu (data/menus.json): {id: {label, icon, actions}}.
 var menu_groups := {}
+## A hex's main action (one tap) is the first of these it offers (data/menus.json).
+var main_actions: Array[String] = []
 var _action_discovery := {}
 var _action_group := {}
 
@@ -38,7 +40,9 @@ func _init() -> void:
 	conditions = _load("res://data/conditions.json")
 	descriptions = _load("res://data/descriptions.json")
 	codex = _load("res://data/codex.json")
-	menu_groups = _load("res://data/menus.json").groups
+	var menus := _load("res://data/menus.json")
+	menu_groups = menus.groups
+	main_actions.assign(menus.main)
 	for group: String in menu_groups:
 		for action_id: String in menu_groups[group].actions:
 			_action_group[action_id] = group

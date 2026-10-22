@@ -95,7 +95,7 @@ Every hex has one main thing to do something with, sometimes one extra:
   splitting a log is an item action on the logs there.
 - Observe moves to the long-press menu (step 3).
 
-## Step 3: one tap does the main action (M4, decided 2026-10-22, not built)
+## Step 3: one tap does the main action (M4, built 2026-10-22)
 
 - **One tap** on a hex does its **main action**; a **long press** opens the full menu (the main
   action too, everything else, and **Observe** at the end). A plain hex: a tap walks, as now. The
