@@ -124,6 +124,7 @@ Every hex has one main thing to do something with, sometimes one extra:
   than the main action.
 
 
+## Known problems
 
 - **The hex menu overflowed** (before steps 1 and 2): some hexes offered so many actions that the
   list ran off the screen. Fewer actions per hex and categories fixed that for now; keep an eye on
