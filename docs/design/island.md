@@ -35,8 +35,10 @@ its special places are discussed later in M4, after the other topics.
   step included) at **10 game minutes per real second**, so walking looks natural (a step about
   0.4 s); longer actions faster, up to **60 per second** (a night's sleep about 8 s, a 3-hour job
   3–4 s). Today it is a flat 40 per second. Interruptions and the hex menu pause anyway, so fast
-  long actions don't need quick reactions. Starting values, to be tuned. (Open: whether the
-  real-time model follows the same rule.)
+  long actions don't need quick reactions. Starting values, to be tuned.
+- The **real-time model** follows the same rule while the character acts; the only difference is
+  that its time also runs while the character is idle, at a calm **10 per second** (today 20, and 4×
+  during long actions: that fast-forward goes, the curve does its job).
 
 ## Seeing
 

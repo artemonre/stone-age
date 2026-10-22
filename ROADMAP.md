@@ -112,12 +112,12 @@ Done 2026-10-16 ([design](docs/design/discoveries.md)). Its numbers are first gu
 - [ ] Wild plants: coconut, pandanus fruit, wild ginger; a poisonous plant maybe later
 - [ ] Storms with warning signs: damage the lean-to, put out fires without a roof, scatter and wash away things near the beach, then more things wash up ([dangers](docs/design/dangers.md))
 - [ ] Seasons, compressed: a game is about 20–30 game days (2–3 hours of play); it starts at the end of the dry season, the wet season comes around day 10–15; the first storm's timing is set with the story in M5 ([dangers](docs/design/dangers.md))
-- [ ] Moving and seeing: 4 min per step (slower into the unknown and at night), time on screen 10 game min/s for short actions, up to 60 for long ones; vision by line of sight (3 hexes by day, 2 at night with light, 1 without; light from a fire, a torch, the phone), the seen island stays as a map ([island](docs/design/island.md))
+- [ ] Moving and seeing: 4 min per step (slower into the unknown and at night), time on screen 10 game min/s for short actions, up to 60 for long ones (real-time model too, idle time at 10/s); vision by line of sight (3 hexes by day, 2 at night with light, 1 without; light from a fire, a torch, the phone), the seen island stays as a map ([island](docs/design/island.md))
 - [ ] Things washing up (many in the first days, after storms) and washing away (high tide, storms) ([island](docs/design/island.md))
 - [ ] Foraging and wild ginger tea: ginger dug up on shady hexes; the idea from drinking cold water while cold, plus seeing ginger; brewed in the Boil water category; eases an upset stomach ([island](docs/design/island.md))
 - [x] Interruptible actions: critical needs, a fire too low for the work, sunset and bad injuries stop the work and ask Continue / Stop; half-done work keeps its progress; sleep until rested or sunrise; fixed sunrise 6:00 and sunset 18:30 ([design](docs/design/interruptions.md))
 - [x] Fewer actions at every moment: Build window, constructions, one source per hex, Walk and double tap, hint cards, self-care from the Body tab, categories in the hex menu ([ui](docs/design/ui.md))
-- [ ] 🔶 **Observe as a long press**: take Observe out of the tap menus. Either a long press still opens the menu and only that menu has Observe, or (suggested) the long press *is* Observe: hold any hex to look at it, no menu; tap is for doing, hold is for looking ([ui](docs/design/ui.md))
+- [ ] One tap does the hex's main action (smart: the fire cooks, boils or is fed depending on what you have; trees and palms are chopped); long press opens the full menu with Observe at the end; only actions on constructions and on hexes you can't walk onto are done from next to them, everything else standing on the hex with what is there ([ui](docs/design/ui.md))
 
 **Done when:** the island feels alive and dangerous, and exploring it is worth the risk.
 
@@ -164,6 +164,7 @@ Inspired by *Cast Away* and Kon-Tiki: the raft takes you to where ships pass.
 ## M7: Onboarding and polish
 - [ ] 🔶 **Tutorial approach** (the first day after the crash as a guided tutorial?)
 - [ ] UX pass for one-handed portrait play
+- [ ] Idea: a small mark on hexes that have more actions than the main one (long press)
 - [ ] 🔶 **Hex menu type**: with categories the number of actions is fine, so this is a UI/UX choice, not a gameplay one: keep the current list, or a shortlist with More…, grouping by thing, or an icon grid ([suggestions](docs/design/ui.md)). The menu is still placed by hand next to its hex; rebuild it with a container (AnchorBox) as part of this
 - [ ] Performance on low-end devices
 - [ ] Settings (sound, language)

@@ -93,9 +93,37 @@ Every hex has one main thing to do something with, sometimes one extra:
   (Rest, Sleep) and gathering underfoot. Palm: **Gather** (Leaves, Coconuts) · Chop down.
 - A pile is one button, **Pile**, opening it in the storage view, which has **Pick up all**;
   splitting a log is an item action on the logs there.
-- Still to decide: Observe as a long press (ROADMAP M4).
+- Observe moves to the long-press menu (step 3).
 
-## Known problems
+## Step 3: one tap does the main action (M4, decided 2026-10-22, not built)
+
+- **One tap** on a hex does its **main action**; a **long press** opens the full menu (the main
+  action too, everything else, and **Observe** at the end). A plain hex: a tap walks, as now. The
+  character's own hex has no single main action: a tap opens the menu. Double tap still walks
+  anywhere; the short wait before a tap acts stays.
+- Main actions, **smart** where it helps:
+
+  | Hex | Main action |
+  |---|---|
+  | Tree, palm | Chop down (what players expect; gathering branches, leaves, coconuts: long press) |
+  | Lit fire | Cook if there is raw food at hand; else Boil if there is water to boil; else Feed the fire |
+  | Unlit fireplace | Light the fire |
+  | Rock, cliff | Gather stones |
+  | Shallow water | its one catch |
+  | Spring, rain catcher | Drink |
+  | Pile, crate, suitcase, lean-to | Open |
+
+- A main action that can't be done: a thought bubble with the problem over the character, and a
+  message in the log (e.g. no axe). Nothing else happens.
+- **Where actions are done from**: only actions on constructions and on hexes that can't be walked
+  onto (a tree, a cliff, deep water, the spring) can be done from a hex next to them. Everything else
+  (gathering stones, spearing fish, catching crabs…) is done standing on the hex itself, and uses
+  only what is carried and what lies on the hex where the character stands (taking from the hexes
+  around is only for building).
+- Learning it: good onboarding later (M7). An idea for then: a small mark on hexes that have more
+  than the main action.
+
+
 
 - **The hex menu overflowed** (before steps 1 and 2): some hexes offered so many actions that the
   list ran off the screen. Fewer actions per hex and categories fixed that for now; keep an eye on
