@@ -156,6 +156,9 @@ const RESOURCES := {
 	# Wild plants (foraging).
 	ginger = {max = 2, regrow_hours = 96.0},
 	pandanus_fruit = {max = 1, regrow_hours = 120.0},
+	# Animals: coconut crabs in burrows near the coast (out at night), eggs on the bird cliffs.
+	coconut_crab = {max = 1, regrow_hours = 72.0},
+	eggs = {max = 4, regrow_hours = 48.0},
 	shellfish = {max = 3, regrow_hours = 24.0},
 	fish = {max = 2, regrow_hours = 12.0},
 	small_fish = {max = 4, regrow_hours = 6.0},
@@ -214,6 +217,7 @@ var _astar := HexAStar.new()
 var _seen := {}
 var _visible := {}
 var _fog: FogLayer
+var animals: Animals
 ## Half-done work (docs/design/interruptions.md): {work key: {minutes, at}}.
 var work_done := {}
 ## Half-done work is forgotten after this many game minutes.
@@ -236,6 +240,10 @@ func _ready() -> void:
 	_build_paths()
 	$Cliffs.build(self)
 	GameClock.ticked.connect(_on_ticked)
+	# The animals that are seen move among the things standing on the hexes.
+	animals = Animals.new()
+	animals.world = self
+	_things.add_child(animals)
 	# The fog goes over the ground and the cliffs, under the things standing on the hexes.
 	_fog = FogLayer.new()
 	_fog.world = self
@@ -625,6 +633,17 @@ func resource_max(cell: Vector2i, kind: String) -> int:
 			return RESOURCES.pandanus_fruit.max if pandanus and pandanus.type == "pandanus" else 0
 		"ginger":
 			return RESOURCES.ginger.max if ginger_grows(cell) else 0
+		"coconut_crab":
+			# Burrows on open ground near the coast under palms, here and there.
+			if object_at(cell) != null or t not in ["sand", "grass"] or posmod(cell.x * 5 + cell.y * 11, 5) != 0:
+				return 0
+			var palms := neighbors(cell).any(func(n: Vector2i) -> bool:
+				var o := object_at(n)
+				return o != null and o.type == "palm")
+			return RESOURCES.coconut_crab.max if palms else 0
+		"eggs":
+			var cliffs = place("bird_cliffs")
+			return RESOURCES.eggs.max if cliffs is Array and cell in cliffs else 0
 		"crabs":
 			return RESOURCES.crabs.max if t == "sand" and near_water else 0
 		"shellfish":

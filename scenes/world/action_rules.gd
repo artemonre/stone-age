@@ -457,6 +457,10 @@ func requirements(ch: Character, id: String, cell: Vector2i, food := "") -> Arra
 			_resource(r, _has(ch, cell, is_rope), "Rope (or a cable, a seat belt)", "needs rope (a cable or a seat belt)")
 			var palm := world.object_at(cell)
 			_condition(r, palm == null or palm.coconuts > 0, "Coconuts up there", "no coconuts up there")
+		"catch_coconut_crab":
+			_condition(r, not GameClock.is_daylight(), "At night (they hide by day)", "they hide in their burrows by day")
+		"collect_eggs":
+			_resource(r, _has(ch, cell, is_rope), "Rope (or a cable, a seat belt)", "needs rope to climb the cliff")
 		"gather_shellfish":
 			if world.terrain_at(cell) in ["pools", "reef"]:
 				_condition(r, world.reef_open(), "Low tide", "the tide is in")

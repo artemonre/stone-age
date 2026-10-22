@@ -262,7 +262,8 @@
 		"topic": "food",
 		"start": "unknown",
 		"actions": [
-			"climb_palm"
+			"climb_palm",
+			"collect_eggs"
 		],
 		"opens_when": [
 			[

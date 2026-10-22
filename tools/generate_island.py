@@ -401,8 +401,10 @@ assert any(n in with_trees for n in neighbors(*crate_cell)), "the crate can't be
 islet = [cell for cell in cells if terrain[cell] == "sand" and math.dist(sketch(cell), ISLET) < 15]
 assert islet and any(cell in with_trees for cell in islet), "the islet can't be reached over the reef"
 
-bird_cliffs = [cell for cell in mountain if terrain[cell] == "cliff" and
-               any(terrain[n] in ("lagoon", "shallow") for n in neighbors(*cell))]
+# The bird cliffs: the mountain's cliffs over the lagoon (the ones nearest it).
+lagoon_cells = [cell for cell in cells if terrain[cell] == "lagoon"]
+bird_cliffs = sorted((cell for cell in mountain if terrain[cell] == "cliff"),
+                     key=lambda cell: min(distance(cell, w) for w in lagoon_cells))[:4]
 engine = nearest([cell for cell in cells if terrain[cell] == "grass_dark" and cell not in taken
                   and cell in with_trees], ENGINE)
 wreck = nearest([cell for cell in cells if terrain[cell] == "water"], WRECK)

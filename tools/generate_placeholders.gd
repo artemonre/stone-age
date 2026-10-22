@@ -56,6 +56,15 @@ const CASTAWAY_COLORS := {h = "4a2c18", s = "e0a878", d = "2a1a10", b = "8fc0e8"
 
 const SHADOW := Color(0, 0, 0, 0.22)
 
+## Animals seen on the map (docs/design/living_island.md), drawn like the icons, 10x10.
+const ANIMALS := {
+	coconut_crab = ["..........", "..........", "..........", "..........", ".P......P.", "PP.PPPP.PP", ".PPPkPkPP.", "..PPPPPP..", ".P.P..P.P.", ".........."],
+	seabird = ["..........", "..........", "..........", "EE......EE", ".EEW..WEE.", "...WWWW...", "....WW....", "..........", "..........", ".........."],
+	lizard = ["..........", "..........", "..........", "..........", "..........", "..v..v....", ".vvvvvvvk.", "v..v..v...", "..........", ".........."],
+	bat = ["..........", "..........", "..........", "k...kk...k", "kk.kkkk.kk", ".kkkkkkkk.", "..k.kk.k..", "..........", "..........", ".........."],
+	fin = ["..........", "..........", "..........", "....E.....", "...EE.....", "..EEE.....", ".EEEE.....", "lllllllll.", "..........", ".........."],
+}
+
 ## 10x10 icons. Tools are shown on action buttons; the rest show in the thought bubble.
 const ICONS := {
 	hand = [
@@ -145,6 +154,8 @@ const ICONS := {
 }
 ## More 10x10 icons: items, needs, conditions and character actions.
 const MORE_ICONS := {
+	coconut_crab = ["..........", ".P......P.", "PP......PP", ".P.PPPP.P.", "..PPPPPP..", ".PPkPPkPP.", "..PPPPPP..", ".P.P..P.P.", "..........", ".........."],
+	egg = ["..........", "..........", "....cc....", "...cWWc...", "..cWcWWc..", "..cWWWcc..", "..cWcWWc..", "...cccc...", "..........", ".........."],
 	ginger = ["..........", "..........", "...dd.....", "..dTTd.dd.", ".dTTTTdTTd", ".dTTTTTTd.", "..dTTdTd..", "...dd.d...", "..........", ".........."],
 	pandanus_fruit = ["....G.G...", ".....G....", "...aaaa...", "..auauau..", "..aauaua..", "..auaaua..", "..aauaua..", "...aaaa...", "..........", ".........."],
 	torch = ["...r......", "..rar.....", "..ruar....", "...aa.....", "....w.....", "....w.....", ".....w....", ".....w....", "......w...", ".........."],
@@ -240,6 +251,9 @@ func _init() -> void:
 	for icons: Dictionary in [ICONS, MORE_ICONS]:
 		for icon: String in icons:
 			_save(_icon_image(icons[icon]), "icons/%s.png" % icon)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT + "animals"))
+	for animal: String in ANIMALS:
+		_save(_icon_image(ANIMALS[animal]), "animals/%s.png" % animal)
 	_save(_castaway(), "castaway.png")
 	_save(_fireplace(), "fireplace.png")
 	_save(_pile(), "pile.png")

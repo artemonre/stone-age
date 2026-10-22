@@ -148,6 +148,22 @@
 			],
 			"text": "Tall leaves in the shade; the root underground is spicy and warm.",
 			"reality": "Shampoo ginger, a wild ginger, grows across the Pacific islands: people brought it in their canoes. The root is used against an upset stomach, and the slimy sap of its flower cones as a shampoo."
+		},
+		"coconut_crab": {
+			"name": "Coconut crab",
+			"from": [
+				"resource:coconut_crab"
+			],
+			"text": "A huge land crab that comes out at night.",
+			"reality": "The coconut crab is the largest land crab in the world: up to a metre across its legs and four kilograms. It lives in burrows, comes out at night, climbs trees, and its claws can crack a coconut. It can live for more than fifty years."
+		},
+		"seabirds": {
+			"name": "Seabirds",
+			"from": [
+				"resource:eggs"
+			],
+			"text": "Birds that nest on the cliffs and fish over the lagoon.",
+			"reality": "Boobies, frigatebirds, terns and noddies nest on remote islands in great colonies, safe from land predators. Castaways and islanders have always taken their eggs: Alexander Selkirk's and many others' survival depended on them."
 		}
 	}
 }

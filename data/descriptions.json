@@ -57,6 +57,14 @@
 		"pandanus_fruit": [
 			"A big fruit hangs among the leaves.",
 			"No ripe fruit right now."
+		],
+		"coconut_crab": [
+			"Big burrows in the ground: coconut crabs live here, out at night.",
+			"The coconut crabs here are caught for now."
+		],
+		"eggs": [
+			"Seabirds nest on these cliffs: eggs on the ledges, if you can climb there.",
+			"No eggs left on the ledges within reach for now."
 		]
 	},
 	"mountain": "High up on the mountain. The view reaches far over the island.",
