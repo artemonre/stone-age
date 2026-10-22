@@ -56,18 +56,24 @@ the special places come next.
   days on the wall (*Cast Away*), and a **rusty skate blade** that can be cleaned and sharpened into a
   proper blade. Someone was here before: it covers the "old camp" idea.
 - **The summit lookout**: the view from the top reveals a big part of the island, about 30–40
-  hexes around (to confirm), the lagoon and the islet for sure, but not the whole island.
+  hexes around: the lagoon and the islet for sure, but not the whole island.
 - **Bird cliffs** over the lagoon: eggs, by climbing.
-- **The islet**: a mysterious joke (aliens, sea creatures…); favourite so far: a stone statue of a
-  person, never explained (a nod to *Dr. Stone*).
+- **The islet**: something mysterious and pretty, never explained. A *Dr. Stone* nod is wanted but
+  still to find: a plain statue isn't enough; idea: a few small stone birds frozen mid-flight on the
+  rocks (in the series swallows were petrified too), maybe with a cracked stone hand.
 - **A war relic**: something lost by a plane or a ship, not people (a WWII plane's wing or engine
   in the bush, a drifted sea mine on a beach: to choose).
 - **Driftwood beach** on the windward south-east: wind and current pile up logs, planks, rope and
   bottles; logs before there is an axe.
 - **Tide-pool cove** on the rocky west: crabs, shellfish, sea snakes resting at night.
-- Easter eggs: a **trapdoor** without any use (*Lost*, maybe with its numbers); more from books and
-  films to choose (a single footprint from *Robinson Crusoe*, a conch from *Lord of the Flies*, a map
-  with an X that leads to a coconut…).
+- Easter eggs:
+  - a **trapdoor** without any use, with the numbers 4 8 15 16 23 42 (*Lost*);
+  - a **treasure map in a bottle** washing up on the driftwood beach on a random day; its X leads to
+    a single coconut (*Treasure Island*);
+  - **burned rum barrels**: charred staves around an old fire ring on a beach (*Pirates of the
+    Caribbean*);
+  - maybe more: a single footprint that isn't yours (*Robinson Crusoe*), a conch (*Lord of the
+    Flies*).
 - Later maybe: a **football** as a companion you can draw a face on (a *Hey Arnold!* head).
 
 ## Moving
