@@ -23,8 +23,9 @@ the special places come next.
 
 ## Layout (draft, 2026-10-22)
 
-- **Shape**: a rounded triangle, wider at the bottom and thinner at the top; the north coast is
-  tilted about 15° (lower in the west, higher in the east).
+- **Shape**: a rounded triangle: the north coast is the longest side, tilted about 15° (lower in the
+  west, higher in the east); the south coast is short (about half the north coast), so the east
+  coast runs diagonally from the south-east corner up to the mountain.
 - **Start** (the crash beach) in the south-west corner; the **wreck** lies in the open sea off the
   south-west, a glimpse of it seen from the start.
 - **The mountain** in the north-east corner, with a **rain-fed rock pool** on its plateau (more
