@@ -16,8 +16,9 @@ infection, sun and heat, seasons) are the next topic.
 - **Coconut crab**: the world's largest land crab, out at night, edible.
 - **Seabirds** on the cliffs: their **eggs** are food (climbing for them).
 - In the water: **reef fish**, **reef sharks** in the lagoon, **stonefish** hiding on the reef
-  (dangerous to step on); sea snakes still to decide (banded sea kraits: very venomous but gentle,
-  bites almost only when grabbed or stepped on).
+  (dangerous to step on), **sea snakes** (banded sea kraits: very venomous but gentle; harmless if
+  left alone, a small risk only when gathering or reaching into rocks at night where they rest; the
+  codex teaches exactly that).
 - **Lizards** (day) and **fruit bats** (dusk, night): just life, animated on real time, so they
   move even while the game is paused; they never change anything in the game.
 - Not on this island: rats, octopus, wild pigs, land snakes.

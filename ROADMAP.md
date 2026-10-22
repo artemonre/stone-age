@@ -108,7 +108,7 @@ Done 2026-10-16 ([design](docs/design/discoveries.md)). Its numbers are first gu
 - [ ] Running out and growing back: branches and leaves per hex grow back over days, stones plenty, chopped trees stay gone ([living island](docs/design/living_island.md))
 - [ ] Tides: two a day; low tide opens the reef and tide pools, high tide floods a strip of beach and takes things left there ([living island](docs/design/living_island.md))
 - [ ] 🔶 **Hunting, fishing and danger on hexes**
-- [ ] Animals: coconut crabs (night), seabirds and their eggs, reef fish, reef sharks, stonefish; lizards and fruit bats as life (moving even while paused); a few seen animals with simple behaviour; day and night rhythm; sea snakes to decide ([living island](docs/design/living_island.md))
+- [ ] Animals: coconut crabs (night), seabirds and their eggs, reef fish, reef sharks, stonefish; lizards and fruit bats as life (moving even while paused); a few seen animals with simple behaviour; day and night rhythm; sea snakes, harmless if left alone ([living island](docs/design/living_island.md))
 - [ ] Wild plants: coconut, pandanus fruit, wild ginger; a poisonous plant maybe later
 - [ ] Injuries and infection, sun and dehydration, storms that damage the shelter
 - [ ] Weather v2: wet and dry seasons, storms, heat
