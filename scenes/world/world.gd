@@ -729,6 +729,11 @@ func resource_max(cell: Vector2i, kind: String) -> int:
 			var cliffs = place("bird_cliffs")
 			return RESOURCES.eggs.max if cliffs is Array and cell in cliffs else 0
 		"crabs":
+			# On open beach, or under a palm (the extra beside the palm); never where something else
+			# stands (the crate, the suitcase...): one main thing per hex.
+			var here := object_at(cell)
+			if here != null and here.type != "palm":
+				return 0
 			return RESOURCES.crabs.max if t == "sand" and near_water else 0
 		"shellfish":
 			if t in ["pools", "reef"]:
