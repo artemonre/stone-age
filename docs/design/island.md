@@ -104,6 +104,9 @@ Status: **M4, built 2026-10-22.** Waiting for play-testing. Open: the Dr. Stone 
   stick, burns about an hour), the **phone's flashlight** (drains the battery fast). Trees and
   scrub block it: the first tree is seen, past it only where the next hex is open. Height adds range
   (the plateau, a cliff top). All to be tuned, kept realistic.
+- **The sea to the horizon**: by day, standing at the water's edge, one sees across the sea: in each
+  direction where the next hex is water, a band three hexes wide (the straight line and the two
+  beside it) out to the edge of the map, water only (land stops it).
 - **Observe** works only on hexes within sight.
 
 ## Things washing up and washing away

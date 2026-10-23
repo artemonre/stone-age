@@ -20,6 +20,16 @@ static func steps(a: Vector2i, b: Vector2i) -> int:
 	return maxi(maxi(absi(ac.x - bc.x), absi(ac.y - bc.y)), absi(ac.z - bc.z))
 
 
+## The six directions between neighbouring hexes, as cube steps, going round.
+const DIRECTIONS: Array[Vector3i] = [Vector3i(1, -1, 0), Vector3i(1, 0, -1), Vector3i(0, 1, -1),
+	Vector3i(-1, 1, 0), Vector3i(-1, 0, 1), Vector3i(0, -1, 1)]
+
+
+## The next hex from a cell in one of the DIRECTIONS.
+static func step(cell: Vector2i, direction: Vector3i) -> Vector2i:
+	return _from_cube(_cube(cell) + direction)
+
+
 ## Hexes on the straight line from a to b, both included. `nudge` shifts the line a hair to one
 ## side, so a line running exactly between two hexes can be taken either way.
 static func line(a: Vector2i, b: Vector2i, nudge := 0.0) -> Array[Vector2i]:

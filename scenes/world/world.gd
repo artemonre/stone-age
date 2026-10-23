@@ -372,6 +372,7 @@ func sight_from(from: Vector2i, lit: bool) -> Dictionary:
 	for cell in HexAStar.within(from, sight_radius(from, lit)):
 		if _in_line_of_sight(from, cell):
 			result[cell] = true
+	_add_sea_view(from, result)
 	if not GameClock.is_daylight():
 		for cell: Vector2i in _objects:
 			var obj: MapObject = _objects[cell]
@@ -381,6 +382,33 @@ func sight_from(from: Vector2i, lit: bool) -> Dictionary:
 				for n in neighbors(cell):
 					result[n] = true
 	return result
+
+
+## By day, standing at the water's edge, one sees across the sea to the horizon: in each direction
+## where the next hex is water, a band three hexes wide (the straight line and the two beside it)
+## out to the edge of the map, water only (land stops it).
+func _add_sea_view(from: Vector2i, result: Dictionary) -> void:
+	if not GameClock.is_daylight() or _is_sea(from):
+		return
+	var area := _ground.get_used_rect().grow(FOG_MARGIN)
+	for i in 6:
+		var direction: Vector3i = HexAStar.DIRECTIONS[i]
+		if not _is_sea(HexAStar.step(from, direction)):
+			continue
+		var sides := [from, HexAStar.step(from, HexAStar.DIRECTIONS[(i + 5) % 6]),
+			HexAStar.step(from, HexAStar.DIRECTIONS[(i + 1) % 6])]
+		for start: Vector2i in sides:
+			var cell := start
+			while true:
+				cell = HexAStar.step(cell, direction)
+				if not area.has_point(cell) or not _is_sea(cell):
+					break
+				result[cell] = true
+
+
+## Open water (beyond the map's edge too).
+func _is_sea(cell: Vector2i) -> bool:
+	return not _terrain.has(cell) or _terrain[cell] in ["water", "shallow", "lagoon", "reef"]
 
 
 func _in_line_of_sight(from: Vector2i, to: Vector2i) -> bool:
