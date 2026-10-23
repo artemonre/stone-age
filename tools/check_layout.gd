@@ -60,7 +60,8 @@ func _process(_d: float) -> bool:
 			win._split_for = null
 			win._count_for = {id = "drop", label = "Drop: Branches", most = 4, stack = win._selected.stack, amount = true}
 			win._update_popup()
-		13: _check("amount"); hud.open_window("make", p.cell)
+		13: _check("amount"); hud.open_window("storage", p.cell)
+		14: _check("storage window"); hud.open_window("make", p.cell)
 		15: _check("make"); hud.open_window("codex", p.cell)
 		17:
 			_check("codex")

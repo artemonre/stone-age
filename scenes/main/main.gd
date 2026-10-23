@@ -68,7 +68,8 @@ func _ready() -> void:
 	_clamp_camera()
 	_hud.setup(_world.player, _world)
 	_hud.task_requested.connect(func(task: Dictionary) -> void: _world.player.command([], task))
-	_world.window_requested.connect(func(cell: Vector2i) -> void: _hud.open_window("inventory", cell))
+	# Opening a storage or a pile: the storage window.
+	_world.window_requested.connect(func(cell: Vector2i) -> void: _hud.open_window("storage", cell))
 	_world.observed.connect(func(title: String, text: String) -> void: _hud.show_event(title, text))
 	_hud.wait_pressed.connect(_on_wait_pressed)
 	_hud.action_chosen.connect(_on_action_chosen)

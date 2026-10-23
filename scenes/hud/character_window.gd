@@ -67,6 +67,8 @@ var _make_count := ""
 ## The building whose card is open in the Build window ("" for the grid).
 var _build_open := ""
 var _build_title: Label
+var _footer: VBoxContainer
+var _footer_scroll: ScrollContainer
 ## The condition in the Body tab whose care actions are shown ("hunger", "thirst", "c0"...).
 var _care_open := ""
 ## Where a press on a condition started (a swipe doesn't open it).
@@ -117,6 +119,18 @@ func setup(hud: Hud, character: Character, world: World) -> void:
 	var stack := MarginContainer.new()
 	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(stack)
+	# Below the scrolling part: the storage window's buttons and what the character carries, so
+	# both the storage and the inventory are always in view.
+	# They share the window's height with the storage, each scrolling if it is longer.
+	_footer_scroll = ScrollContainer.new()
+	_footer_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_footer_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_footer_scroll.hide()
+	root.add_child(_footer_scroll)
+	_footer = VBoxContainer.new()
+	_footer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_footer.add_theme_constant_override("separation", hud.px(8))
+	_footer_scroll.add_child(_footer)
 	var scroll := ScrollContainer.new()
 	_scroll = scroll
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -204,8 +218,14 @@ func _show_tab(tab: String) -> void:
 	_popup.hide()
 	for t: String in _tab_buttons:
 		_tab_buttons[t].button_pressed = t == tab
-		_tab_buttons[t].visible = tab != "build"
-	_build_title.visible = tab == "build"
+		_tab_buttons[t].visible = tab not in ["build", "storage"]
+	# The Build and storage windows are windows of their own: a title instead of the tabs.
+	_build_title.visible = tab in ["build", "storage"]
+	if tab == "build":
+		_build_title.text = "Build"
+	elif tab == "storage":
+		var obj := _world.object_at(_cell)
+		_build_title.text = _world.describe(_cell) if obj and obj.storage else "Pile"
 	_rebuild()
 
 
@@ -214,9 +234,11 @@ func _rebuild() -> void:
 	_since_rebuild = 0.0
 	if not _selected.is_empty() and not _selection_valid():
 		_selected = {}
-	for child in _content.get_children():
-		_content.remove_child(child)
-		child.queue_free()
+	for box: Container in [_content, _footer]:
+		for child in box.get_children():
+			box.remove_child(child)
+			child.queue_free()
+	_footer_scroll.visible = _tab == "storage"
 	_anchor = null
 	_drop_targets.clear()
 	_codex_entries.clear()
@@ -233,6 +255,8 @@ func _rebuild() -> void:
 			_build_codex()
 		"build":
 			_build_buildings()
+		"storage":
+			_build_storage_window()
 	_update_popup.call_deferred()
 
 
@@ -415,12 +439,20 @@ func _condition_row(c: Dictionary) -> Control:
 # --- Inventory tab --------------------------------------------------------------
 
 func _build_inventory() -> void:
+	_build_carried(false)
+	_build_storages_here()
+
+
+## What the character carries, row by row. Compact (in the storage window): only the hands are
+## named, the other rows are just their cells.
+func _build_carried(compact: bool) -> void:
 	var inv := _character.inventory
 	for row: String in Inventory.ROWS:
 		var list: Array = inv.slots[row]
 		if list.is_empty():
 			continue
-		_content.add_child(_title(ROW_NAMES[row]))
+		if not compact or row == "hands":
+			_content.add_child(_title(ROW_NAMES[row]))
 		# Rows wrap onto more lines on narrow screens (a basket has 6 slots).
 		var line := _cell_grid()
 		var kind: String = {pockets = "pocket", dragged = "wide"}.get(row, "normal")
@@ -438,6 +470,9 @@ func _build_inventory() -> void:
 				var both: bool = row == "hands" and list[1] is String
 				line.add_child(_slot_button(s, {where = "carried", row = row, index = i, stack = s, cell = _cell}, true, target, "wide" if both else kind))
 
+
+## The Inventory tab also shows what is kept where the character is.
+func _build_storages_here() -> void:
 	var places: Array[Vector2i] = [_cell]
 	if _character.cell != _cell:
 		places.append(_character.cell)
@@ -450,7 +485,73 @@ func _build_inventory() -> void:
 				_build_storage(place, storage, obj != null and obj.storage == storage)
 
 
-func _build_storage(place: Vector2i, storage: Storage, is_object: bool) -> void:
+# --- Storage window --------------------------------------------------------------------
+
+## A storage (or a pile) opened: its cells at the top, Put all and Take all in the middle, what
+## the character carries below (just cells, only the hands named).
+func _build_storage_window() -> void:
+	var obj := _world.object_at(_cell)
+	var pile := _world.pile_at(_cell)
+	var storages: Array[Storage] = []
+	for storage: Storage in [obj.storage if obj else null, pile.storage if pile else null]:
+		if storage:
+			storages.append(storage)
+	var section := _section()
+	_content.add_child(section)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", _hud.px(8))
+	section.add_child(box)
+	var outer := _content
+	_content = box
+	if storages.is_empty():
+		_content.add_child(_label("Nothing here."))
+	for storage in storages:
+		var is_object := obj != null and obj.storage == storage
+		# The window's title names the storage; a pile beside it gets its own name.
+		_build_storage(_cell, storage, is_object, false, not is_object and storages.size() > 1)
+	# The buttons and the inventory go below the scrolling storage.
+	_content = _footer
+
+	var reach := {kind = "condition", ok = _world.is_near(_character.cell, _cell), label = "Within reach", why = "too far away"}
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", _hud.px(8))
+	_content.add_child(row)
+	for pair: Array in [["Put all", true], ["Take all", false]]:
+		var label: String = pair[0]
+		var putting: bool = pair[1]
+		var button := _button(label, "")
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var nothing := not putting and storages.all(func(s: Storage) -> bool: return s.is_empty())
+		if not reach.ok or storages.is_empty() or nothing:
+			_hud.inactive_look(button)
+			var needs := [reach] if not reach.ok else [{kind = "condition", ok = false, label = "Something to take" if not putting else "A place to put things", why = ""}]
+			button.pressed.connect(func() -> void: _hud.show_hint(label, needs))
+		else:
+			button.pressed.connect(func() -> void:
+				# Into the storage standing here (the lean-to, the crate), or onto the pile.
+				if putting:
+					_world.rules.put_all(_character, storages[0])
+				else:
+					for storage in storages:
+						_world.rules.take_all(_character, storage)
+				_rebuild())
+		row.add_child(button)
+	_build_carried(true)
+	_content = outer
+
+
+## A section of the window set apart by its own background.
+func _section() -> PanelContainer:
+	var section := PanelContainer.new()
+	var style := _hud.panel_style()
+	style.bg_color = Palette.PAPER_DEEP
+	style.set_border_width_all(_hud.px(1))
+	style.set_content_margin_all(_hud.px(8))
+	section.add_theme_stylebox_override("panel", style)
+	return section
+
+
+func _build_storage(place: Vector2i, storage: Storage, is_object: bool, pick_up_button := true, titled := true) -> void:
 	var name := _world.describe(place) if is_object else "On the ground"
 	if storage.limits.is_empty():
 		# The ground has no limits: just what lies there.
@@ -458,8 +559,9 @@ func _build_storage(place: Vector2i, storage: Storage, is_object: bool) -> void:
 		_content.add_child(heading)
 		var title := _title(name if not storage.is_empty() else name + "  (nothing)")
 		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		title.visible = titled
 		heading.add_child(title)
-		if not storage.is_empty():
+		if not storage.is_empty() and pick_up_button:
 			heading.add_child(_pick_up_all(place))
 		var grid := _cell_grid()
 		var into := {storage = storage, cell = place}
@@ -470,7 +572,8 @@ func _build_storage(place: Vector2i, storage: Storage, is_object: bool) -> void:
 		# An empty cell to drop things onto the ground.
 		grid.add_child(_slot_button(null, {}, true, into))
 		return
-	_content.add_child(_title(name))
+	if titled:
+		_content.add_child(_title(name))
 	var big := int(storage.limits.get("big", 0))
 	if big > 0:
 		_storage_cells("Big", storage, place, "big", big)

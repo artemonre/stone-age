@@ -82,7 +82,7 @@ Space is counted in **cells**, like the inventory: one cell holds one **stack**,
 | Suitcase | none | 10 | any |
 | Lean-to | 4 | 20 | any |
 
-The inventory window shows storage as cells, like the inventory: a row of big cells, a grid of small and medium cells (one stack per cell, free cells empty), and an endless row for tiny things (one cell per stack, always one empty cell at the end). The window takes the lower two thirds of the screen.
+Opening a storage or a pile opens the **storage window**: its own window (title, Close; no tabs). The storage's cells at the top, **Put all** and **Take all** in the middle, and what the character carries below, just the cells (only the hands named); the storage and the inventory share the height, each scrolling if longer. The inventory window shows storage as cells, like the inventory: a row of big cells, a grid of small and medium cells (one stack per cell, free cells empty), and an endless row for tiny things (one cell per stack, always one empty cell at the end). The window takes the lower two thirds of the screen.
 
 ### Character window
 

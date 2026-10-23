@@ -2310,6 +2310,56 @@ func _pick_up(ch: Character, cell: Vector2i) -> void:
 		world.message.emit("Picked up the %s. The rest doesn't fit." % " and the ".join(taken))
 
 
+## Puts everything carried (hands, pockets, bag; not what is worn or dragged) into a storage, as
+## much as fits. How many stacks went in.
+func put_all(ch: Character, storage: Storage) -> int:
+	var moved := 0
+	var full := false
+	for row: String in ["hands", "pockets", "bag"]:
+		var list: Array = ch.inventory.slots[row]
+		for i in list.size():
+			var s = list[i]
+			if not (s is Dictionary):
+				continue
+			ch.inventory.remove_at(row, i)
+			var left := storage.add(s)
+			if left.count < s.count:
+				moved += 1
+			if left.count > 0:
+				full = true
+				if not ch.inventory.put_at(left, row, i):
+					world.drop(ch.cell, left)
+	ch.inventory.changed.emit()
+	if full:
+		world.message.emit("It's full: the rest stays with you.")
+	return moved
+
+
+## Takes everything from a storage that fits (busy hands put what they hold into pockets and the
+## bag first). How many stacks came out, at least partly.
+func take_all(ch: Character, storage: Storage) -> int:
+	var taken: Array[String] = []
+	_take_from(ch, storage, taken)
+	if not storage.is_empty() and _stash_hands(ch):
+		_take_from(ch, storage, taken)
+	if taken.is_empty():
+		world.message.emit("No room: your hands, pockets and bag are full.")
+	elif not storage.is_empty():
+		world.message.emit("Took the %s. The rest doesn't fit." % " and the ".join(taken))
+	return taken.size()
+
+
+func _take_from(ch: Character, storage: Storage, taken: Array[String]) -> void:
+	for s in storage.stacks.duplicate():
+		var left := ch.inventory.add(s)
+		var name: String = Data.item(s.id).name.to_lower()
+		if left.count < s.count and name not in taken:
+			taken.append(name)
+		s.count = left.count
+	storage.prune()
+	storage.changed.emit()
+
+
 func _pick_up_from(ch: Character, pile: MapObject, taken: Array[String]) -> void:
 	for s in pile.storage.stacks.duplicate():
 		var left := ch.inventory.add(s)
