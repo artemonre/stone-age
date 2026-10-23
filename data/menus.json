@@ -53,7 +53,7 @@
 			]
 		}
 	},
-	"_main": "One tap on a hex does its main action: the first of these the hex offers. A lit fire is smart (code): it cooks if there is raw food, boils if there is water to boil, else it is fed.",
+	"_main": "One tap on a hex does its main action: the first of these the hex offers. Only what is plainly there counts (a tree, stones, the pool, a pile, a fire...); small things on a hex (crabs, fish, ginger...) are extra actions in the long-press menu. A lit fire is smart (code): it cooks if there is raw food, boils if there is water to boil, else it is fed.",
 	"main": [
 		"chop_tree",
 		"chop_palm",
@@ -61,13 +61,6 @@
 		"light_fire",
 		"gather_stones",
 		"gather_stones_cliff",
-		"spear_fish",
-		"scoop_fish",
-		"gather_shellfish",
-		"catch_coconut_crab",
-		"collect_eggs",
-		"catch_crabs",
-		"dig_ginger",
 		"drink",
 		"drink_rain",
 		"salvage_engine",

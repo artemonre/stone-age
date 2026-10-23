@@ -189,7 +189,7 @@ func self_actions(ch: Character) -> Array[String]:
 			continue
 		var offered := true
 		match id:
-			"clean_wound", "bandage", "splint":
+			"clean_wound", "bandage", "splint", "soak_hot_water":
 				# Treatment is done from the condition in the Body tab (care_options).
 				offered = false
 			"gather_stones_here", "gather_tinder":

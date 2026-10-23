@@ -47,9 +47,9 @@ const SEE_THROUGH_WIDTH := 18.0
 const OBJECTS := {
 	"tree": {texture = preload("res://art/placeholder/tree.png"), anchor = Vector2(12, 30), blocks = true},
 	# A palm's trunk is thin: you can walk past it.
-	"palm": {texture = preload("res://art/placeholder/palm.png"), anchor = Vector2(13, 34)},
+	"palm": {texture = preload("res://art/placeholder/palm.png"), anchor = Vector2(13, 34), blocks = true},
 	# Pandanus (screw pine): a palm-like tree; for now the palm's picture, greener.
-	"pandanus": {texture = preload("res://art/placeholder/palm.png"), anchor = Vector2(13, 34), tint = Color(0.75, 0.95, 0.6)},
+	"pandanus": {texture = preload("res://art/placeholder/palm.png"), anchor = Vector2(13, 34), tint = Color(0.75, 0.95, 0.6), blocks = true},
 	# Stones lying around are small: you can walk over them.
 	"rock": {texture = preload("res://art/placeholder/rock.png"), anchor = Vector2(6, 8)},
 	"crate": {texture = preload("res://art/placeholder/crate.png"), anchor = Vector2(6, 9), storage = {big = 1, items = 12}},

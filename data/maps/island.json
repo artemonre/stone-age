@@ -1123,31 +1123,10 @@
 			]
 		},
 		{
-			"type": "pandanus",
-			"cell": [
-				25,
-				21
-			]
-		},
-		{
 			"type": "palm",
 			"cell": [
 				25,
 				22
-			]
-		},
-		{
-			"type": "pandanus",
-			"cell": [
-				25,
-				23
-			]
-		},
-		{
-			"type": "pandanus",
-			"cell": [
-				23,
-				24
 			]
 		},
 		{
@@ -1193,13 +1172,6 @@
 			]
 		},
 		{
-			"type": "pandanus",
-			"cell": [
-				21,
-				36
-			]
-		},
-		{
 			"type": "palm",
 			"cell": [
 				20,
@@ -1225,20 +1197,6 @@
 			"cell": [
 				20,
 				39
-			]
-		},
-		{
-			"type": "pandanus",
-			"cell": [
-				18,
-				40
-			]
-		},
-		{
-			"type": "palm",
-			"cell": [
-				18,
-				42
 			]
 		},
 		{
@@ -1263,164 +1221,122 @@
 			]
 		},
 		{
-			"type": "palm",
+			"type": "pandanus",
 			"cell": [
 				18,
 				48
 			]
 		},
 		{
+			"type": "pandanus",
+			"cell": [
+				16,
+				49
+			]
+		},
+		{
+			"type": "palm",
+			"cell": [
+				10,
+				53
+			]
+		},
+		{
+			"type": "palm",
+			"cell": [
+				11,
+				52
+			]
+		},
+		{
 			"type": "palm",
 			"cell": [
 				9,
-				49
+				50
+			]
+		},
+		{
+			"type": "pandanus",
+			"cell": [
+				6,
+				18
 			]
 		},
 		{
 			"type": "pandanus",
 			"cell": [
 				15,
-				49
-			]
-		},
-		{
-			"type": "palm",
-			"cell": [
-				16,
-				49
+				26
 			]
 		},
 		{
 			"type": "pandanus",
 			"cell": [
-				17,
-				49
+				15,
+				37
 			]
 		},
 		{
-			"type": "pandanus",
+			"type": "rock",
 			"cell": [
-				9,
-				51
+				26,
+				24
 			]
 		},
 		{
-			"type": "pandanus",
+			"type": "rock",
 			"cell": [
-				16,
-				51
-			]
-		},
-		{
-			"type": "palm",
-			"cell": [
-				9,
-				52
-			]
-		},
-		{
-			"type": "palm",
-			"cell": [
-				11,
-				52
-			]
-		},
-		{
-			"type": "palm",
-			"cell": [
-				14,
-				52
-			]
-		},
-		{
-			"type": "palm",
-			"cell": [
-				10,
-				53
-			]
-		},
-		{
-			"type": "palm",
-			"cell": [
-				8,
-				52
-			]
-		},
-		{
-			"type": "palm",
-			"cell": [
-				11,
-				53
-			]
-		},
-		{
-			"type": "pandanus",
-			"cell": [
-				7,
+				23,
 				29
 			]
 		},
 		{
-			"type": "pandanus",
+			"type": "rock",
 			"cell": [
-				10,
-				36
+				23,
+				31
 			]
 		},
 		{
-			"type": "pandanus",
+			"type": "rock",
 			"cell": [
-				8,
-				47
+				24,
+				31
 			]
 		},
 		{
 			"type": "rock",
 			"cell": [
 				21,
-				41
+				35
 			]
 		},
 		{
 			"type": "rock",
 			"cell": [
-				19,
-				48
+				21,
+				39
+			]
+		},
+		{
+			"type": "rock",
+			"cell": [
+				18,
+				52
 			]
 		},
 		{
 			"type": "rock",
 			"cell": [
 				7,
-				50
-			]
-		},
-		{
-			"type": "rock",
-			"cell": [
-				7,
-				51
-			]
-		},
-		{
-			"type": "rock",
-			"cell": [
-				8,
-				55
-			]
-		},
-		{
-			"type": "rock",
-			"cell": [
-				6,
 				49
 			]
 		},
 		{
 			"type": "rock",
 			"cell": [
-				8,
-				49
+				12,
+				54
 			]
 		},
 		{
@@ -1555,8 +1471,8 @@
 	"piles": [
 		{
 			"cell": [
-				7,
-				49
+				8,
+				50
 			],
 			"items": [
 				{
@@ -1570,8 +1486,8 @@
 		},
 		{
 			"cell": [
-				7,
-				48
+				6,
+				49
 			],
 			"items": [
 				{
@@ -1585,8 +1501,8 @@
 		},
 		{
 			"cell": [
-				8,
-				48
+				13,
+				52
 			],
 			"items": [
 				{
@@ -1600,7 +1516,7 @@
 		{
 			"cell": [
 				15,
-				51
+				52
 			],
 			"items": [
 				{
@@ -1611,7 +1527,7 @@
 		{
 			"cell": [
 				16,
-				52
+				53
 			],
 			"items": [
 				{
@@ -1646,7 +1562,7 @@
 			"hour": 9,
 			"cell": [
 				21,
-				42
+				44
 			],
 			"items": [
 				{

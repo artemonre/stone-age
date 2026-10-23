@@ -309,9 +309,9 @@ palm_spots = [cell for cell in cells if palm_spot(cell) and cell not in reserved
               and distance(cell, crash) >= 2]
 for cell in palm_spots:
     roll = rng.random()
-    if roll < 0.28:
+    if roll < 0.14:
         place("palm", cell)
-    elif roll < 0.36:
+    elif roll < 0.19:
         place("pandanus", cell)
 near_palms = [cell for cell in palm_spots if cell not in taken and distance(cell, crash) <= 4]
 for cell in rng.sample(near_palms, min(2, len(near_palms))):
@@ -376,7 +376,8 @@ for cell in cells:
 
 # --- Checks: what matters can be reached; the plateau only through the trees.
 trees = {tuple(o["cell"]) for o in objects if o["type"] == "tree"}
-solid = {tuple(o["cell"]) for o in objects if o["type"] in ("tree", "crate", "suitcase")}
+# Palms and pandanus are trees too: they can't be walked through.
+blockers = {tuple(o["cell"]) for o in objects if o["type"] in ("tree", "palm", "pandanus")}
 
 
 def reach(blocked):
@@ -394,8 +395,8 @@ def reach(blocked):
     return found
 
 
-with_trees = reach(trees)
-without_trees = reach(set())
+with_trees = reach(blockers)
+without_trees = reach(blockers - trees)
 assert slope not in with_trees, "the way up is open without an axe"
 assert slope in without_trees, "the way up can't be reached even without trees"
 assert any(n in without_trees for n in neighbors(*pool)), "the pool can't be reached"

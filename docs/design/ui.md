@@ -113,6 +113,10 @@ Every hex has one main thing to do something with, sometimes one extra:
   | Spring, rain catcher | Drink |
   | Pile, crate, suitcase, lean-to | Open |
 
+- Only what is plainly there is a main action (a tree, stones, the pool, a pile, a fire...). Small
+  things on a hex (crabs, fish, shellfish, ginger, coconut crabs, eggs) are extra actions in the
+  long-press menu: a tap on such a hex just walks onto it (or opens the menu if it can't be walked
+  onto).
 - A main action that can't be done: a thought bubble with the problem over the character, and a
   message in the log (e.g. no axe). Nothing else happens.
 - **Where actions are done from**: only actions on constructions and on hexes that can't be walked

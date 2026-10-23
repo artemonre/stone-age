@@ -259,10 +259,10 @@ func _tap(screen_position: Vector2, long_press := false) -> void:
 		_world.show_marker(cell)
 		_pending_menu = {cell = cell, act = main, at = Time.get_ticks_msec()}
 		return
+	# Without a main action, a hex one can walk onto is walked onto (its small extras, like crabs,
+	# are in the long-press menu); one that can't be walked onto shows its menu.
 	actions = _without_observe(actions)
-	if not actions.is_empty():
-		if _world.is_passable(cell):
-			actions.push_front(WALK_HERE)
+	if not actions.is_empty() and not _world.is_passable(cell):
 		_open_menu(cell, actions, _world.describe(cell), false)
 		return
 	var plan := _world.plan_walk(_world.player, cell)
