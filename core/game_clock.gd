@@ -24,6 +24,10 @@ var model := Model.ACTION_TIME
 var paused := false
 ## How long (game minutes) the main character's current action is; 0 when idle.
 var action_minutes := 0.0
+## The main character is walking: steps play WALK_SPEEDUP times faster on screen (a step
+## still costs its game minutes).
+var walking := false
+const WALK_SPEEDUP := 2.0
 var minutes := 8 * 60.0 # day 1, 08:00
 
 var _busy := {}
@@ -81,7 +85,7 @@ func speed() -> float:
 		return 0.0
 	if model == Model.ACTION_TIME and _busy.is_empty():
 		return 0.0
-	return rate_for(action_minutes) / BASE_RATE
+	return rate_for(action_minutes) * (WALK_SPEEDUP if walking else 1.0) / BASE_RATE
 
 
 func day() -> int:
@@ -128,6 +132,8 @@ func _process(delta: float) -> void:
 		Model.REAL_TIME:
 			if not paused:
 				rate = rate_for(action_minutes)
+	if walking:
+		rate *= WALK_SPEEDUP
 	if rate > 0.0:
 		var step := rate * delta
 		minutes += step

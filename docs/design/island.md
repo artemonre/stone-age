@@ -86,6 +86,7 @@ Status: **M4, built 2026-10-22.** Waiting for play-testing. Open: the Dr. Stone 
   | Known ground | 4 min | 6 min |
   | Into the unknown | 6 min | 10 min |
 - Wading stays twice as slow.
+- Walking plays twice as fast on screen as other short actions (a step still costs its minutes).
 - **How fast time runs on screen** depends on the length of the action: up to about 10 minutes (a
   step included) at **10 game minutes per real second**, so walking looks natural (a step about
   0.4 s); longer actions faster, up to **60 per second** (a night's sleep about 8 s, a 3-hour job
@@ -107,6 +108,8 @@ Status: **M4, built 2026-10-22.** Waiting for play-testing. Open: the Dr. Stone 
 - **The sea to the horizon**: by day, standing at the water's edge, one sees across the sea: in each
   direction where the next hex is water, a band three hexes wide (the straight line and the two
   beside it) out to the edge of the map, water only (land stops it).
+- Hexes out of sight (known, but not seen now) offer no actions: what was there may be gone. A tap
+  walks towards them.
 - **Observe** works only on hexes within sight.
 
 ## Things washing up and washing away

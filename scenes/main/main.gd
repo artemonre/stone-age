@@ -237,8 +237,9 @@ func _tap(screen_position: Vector2, long_press := false) -> void:
 	var cell := _world.position_to_cell(world_position)
 	_hud.show_hex(cell)
 	var player := _world.player
-	# Nothing is known about an unexplored hex: tapping it walks towards it.
-	if not _world.is_seen(cell):
+	# Nothing is known for sure about a hex out of sight (the tree may be gone): tapping it walks
+	# towards it. Unexplored hexes too.
+	if not _world.in_sight(cell) and cell != player.next_cell():
 		_walk_to(screen_position)
 		return
 	# A long press opens the full menu, Observe at its end; a tap does the main action, or opens
@@ -494,6 +495,7 @@ func _on_wait_pressed() -> void:
 
 func _on_player_task_changed(text: String) -> void:
 	GameClock.action_minutes = _world.player.current_task_minutes()
+	GameClock.walking = _world.player.current_task().get("kind") == "walk"
 	if text.is_empty() and not _hud.is_menu_open():
 		_world.hide_marker()
 

@@ -86,6 +86,8 @@ const FOG_MARGIN := 14
 ## Unexplored hexes look like blank parchment; known ones out of sight are a little dimmed.
 const FOG_UNSEEN := Color("cdbf9a")
 const FOG_REMEMBERED := Color(0.05, 0.05, 0.15, 0.28)
+const FOG_TILE_UNSEEN := Vector2i(0, 0)
+const FOG_TILE_REMEMBERED := Vector2i(1, 0)
 ## Things in hexes known but out of sight.
 const REMEMBERED_TINT := Color(0.8, 0.8, 0.85)
 ## Tides (docs/design/living_island.md): two a day, a low tide every TIDE_PERIOD minutes from
@@ -250,7 +252,7 @@ var _astar := HexAStar.new()
 ## Every hex ever seen, and the hexes in sight now: {cell: true}.
 var _seen := {}
 var _visible := {}
-var _fog: FogLayer
+var _fog: TileMapLayer
 var animals: Animals
 ## Half-done work (docs/design/interruptions.md): {work key: {minutes, at}}.
 var work_done := {}
@@ -288,10 +290,7 @@ func _ready() -> void:
 	animals.world = self
 	_things.add_child(animals)
 	# The fog goes over the ground and the cliffs, under the things standing on the hexes.
-	_fog = FogLayer.new()
-	_fog.world = self
-	add_child(_fog)
-	move_child(_fog, _things.get_index())
+	_make_fog()
 	GameClock.ticked.connect(func(_m: float) -> void: update_sight())
 	update_sight.call_deferred()
 	Weather.changed.connect(func(_r: bool) -> void: _update_daylight())
@@ -438,6 +437,7 @@ func _blocks_sight(cell: Vector2i, eye: int) -> bool:
 ## Marks a hex as known on the map (a map read, a place heard of).
 func mark_seen(cell: Vector2i) -> void:
 	_seen[cell] = true
+	_fog_cell(cell)
 	_show_known()
 
 
@@ -449,6 +449,7 @@ func update_sight() -> void:
 	var now := sight_from(player.cell, has_light(player))
 	if now == _visible:
 		return
+	var before := _visible
 	_visible = now
 	if _places.has("summit") and player.cell == place("summit") and not player.practice.has("summit") and GameClock.is_daylight():
 		player.practice["summit"] = 1
@@ -461,6 +462,13 @@ func update_sight() -> void:
 			player.practice["seen_ginger"] = 1
 			player.knowledge.notice(["resource:ginger"])
 			player.knowledge.check(player, self)
+	# Only the hexes that came into sight or went out of it change their fog.
+	for cell: Vector2i in before:
+		if not now.has(cell):
+			_fog_cell(cell)
+	for cell: Vector2i in now:
+		if not before.has(cell):
+			_fog_cell(cell)
 	_show_known()
 
 
@@ -477,8 +485,7 @@ func _show_known() -> void:
 			pile.known = true
 		pile.visible = pile.known
 		pile.self_modulate = Color.WHITE if _visible.has(cell) else REMEMBERED_TINT
-	if _fog:
-		_fog.queue_redraw()
+
 
 
 ## How long a step onto a hex takes: longer onto ground that opens new hexes, and at night
@@ -495,33 +502,57 @@ func step_minutes(character: Character, to: Vector2i) -> float:
 	return STEP_KNOWN if lit else STEP_KNOWN_DARK
 
 
-## The fog: unexplored hexes as blank parchment, known ones out of sight a little dimmed. Drawn
-## over the ground, under the things standing on it.
-class FogLayer:
-	extends Node2D
-	var world: World
-	## The hex's corners around its centre (flat-top, squashed: 32 x 16 pixels).
-	const CORNERS: Array[Vector2] = [Vector2(-16, 0), Vector2(-8, -8), Vector2(8, -8), Vector2(16, 0), Vector2(8, 8), Vector2(-8, 8)]
+## The fog, a tile layer over the ground and the cliffs and under the things on the hexes:
+## unexplored hexes as blank parchment, known ones out of sight a little dimmed. Only the hexes
+## whose state changes are redrawn, so a step costs almost nothing.
+func _make_fog() -> void:
+	_fog = TileMapLayer.new()
+	var tiles := TileSet.new()
+	tiles.tile_shape = _ground.tile_set.tile_shape
+	tiles.tile_offset_axis = _ground.tile_set.tile_offset_axis
+	tiles.tile_size = _ground.tile_set.tile_size
+	var source := TileSetAtlasSource.new()
+	source.texture = ImageTexture.create_from_image(_fog_image())
+	source.texture_region_size = Vector2i(32, 22)
+	source.create_tile(FOG_TILE_UNSEEN)
+	source.create_tile(FOG_TILE_REMEMBERED)
+	tiles.add_source(source, 0)
+	_fog.tile_set = tiles
+	add_child(_fog)
+	move_child(_fog, _things.get_index())
+	var area := _ground.get_used_rect().grow(FOG_MARGIN)
+	for x in range(area.position.x, area.end.x):
+		for y in range(area.position.y, area.end.y):
+			_fog_cell(Vector2i(x, y))
 
-	func _draw() -> void:
-		var area := world._ground.get_used_rect().grow(World.FOG_MARGIN)
-		for x in range(area.position.x, area.end.x):
-			for y in range(area.position.y, area.end.y):
-				_fog_hex(Vector2i(x, y))
 
-	func _fog_hex(cell: Vector2i) -> void:
-		var color: Color
-		if not world._seen.has(cell):
-			color = World.FOG_UNSEEN
-		elif not world._visible.has(cell):
-			color = World.FOG_REMEMBERED
-		else:
-			return
-		var center := world.cell_to_position(cell)
-		var points := PackedVector2Array()
-		for corner in CORNERS:
-			points.append(center + corner * 1.04)
-		draw_colored_polygon(points, color)
+## The two fog tiles, shaped like the ground's tiles (a 32 x 16 hex 3 pixels down, and its side
+## 3 pixels deeper): parchment, and a see-through shade.
+static func _fog_image() -> Image:
+	var img := Image.create(64, 22, false, Image.FORMAT_RGBA8)
+	for tile: int in 2:
+		var color: Color = FOG_UNSEEN if tile == 0 else FOG_REMEMBERED
+		# A pixel larger all round than the ground's hex, so neighbouring fog tiles leave no gaps.
+		for oy: int in [3, 6]:
+			for r in range(-1, 17):
+				var half: int = mini(16, 9 + mini(clampi(r, 0, 15), 15 - clampi(r, 0, 15)))
+				for x in range(16 - half, 16 + half):
+					var y := oy + r
+					if y >= 0 and y < 22:
+						img.set_pixel(tile * 32 + x, y, color)
+	return img
+
+
+## Shows one hex's fog as it is now.
+func _fog_cell(cell: Vector2i) -> void:
+	if _fog == null:
+		return
+	if not _seen.has(cell):
+		_fog.set_cell(cell, 0, FOG_TILE_UNSEEN)
+	elif not _visible.has(cell):
+		_fog.set_cell(cell, 0, FOG_TILE_REMEMBERED)
+	else:
+		_fog.erase_cell(cell)
 
 
 # --- Geometry -------------------------------------------------------------
@@ -1762,6 +1793,7 @@ func _restore(saved: Dictionary) -> void:
 	_washup_day = int(saved.get("washup_day", 1))
 	for c: Array in saved.get("seen", []):
 		_seen[Vector2i(c[0], c[1])] = true
+		_fog_cell(Vector2i(c[0], c[1]))
 	for c: Array in saved.get("known_piles", []):
 		var pile := pile_at(Vector2i(c[0], c[1]))
 		if pile:
