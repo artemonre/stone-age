@@ -67,8 +67,14 @@ var _make_count := ""
 ## The building whose card is open in the Build window ("" for the grid).
 var _build_open := ""
 var _build_title: Label
+## The storage window's lower part: Put all / Take all (_footer_top), then what the character
+## carries (_footer), scrolling inside its frame.
+var _footer_box: VBoxContainer
+var _footer_top: VBoxContainer
 var _footer: VBoxContainer
-var _footer_scroll: ScrollContainer
+## The frame around the scrolling content: an outlined section in the storage window, nothing
+## in the other tabs.
+var _main_frame: PanelContainer
 ## The condition in the Body tab whose care actions are shown ("hunger", "thirst", "c0"...).
 var _care_open := ""
 ## Where a press on a condition started (a swipe doesn't open it).
@@ -115,22 +121,33 @@ func setup(hud: Hud, character: Character, world: World) -> void:
 	close_button.pressed.connect(close)
 	header.add_child(close_button)
 
-	# The scrolling content, with the item pop-up laid over it.
+	# The scrolling content, with the item pop-up laid over it, in its frame.
+	_main_frame = PanelContainer.new()
+	_main_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(_main_frame)
 	var stack := MarginContainer.new()
 	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(stack)
-	# Below the scrolling part: the storage window's buttons and what the character carries, so
-	# both the storage and the inventory are always in view.
-	# They share the window's height with the storage, each scrolling if it is longer.
-	_footer_scroll = ScrollContainer.new()
-	_footer_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_footer_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_footer_scroll.hide()
-	root.add_child(_footer_scroll)
+	_main_frame.add_child(stack)
+	# Below it in the storage window: the buttons, and what the character carries in a frame of
+	# its own, so both the storage and the inventory are always in view. The two frames share
+	# the window's height and stay still; what is inside them scrolls.
+	_footer_box = VBoxContainer.new()
+	_footer_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_footer_box.add_theme_constant_override("separation", hud.px(8))
+	_footer_box.hide()
+	root.add_child(_footer_box)
+	_footer_top = VBoxContainer.new()
+	_footer_box.add_child(_footer_top)
+	var footer_frame := _section()
+	footer_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_footer_box.add_child(footer_frame)
+	var footer_scroll := ScrollContainer.new()
+	footer_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	footer_frame.add_child(footer_scroll)
 	_footer = VBoxContainer.new()
 	_footer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_footer.add_theme_constant_override("separation", hud.px(8))
-	_footer_scroll.add_child(_footer)
+	footer_scroll.add_child(_footer)
 	var scroll := ScrollContainer.new()
 	_scroll = scroll
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -234,11 +251,15 @@ func _rebuild() -> void:
 	_since_rebuild = 0.0
 	if not _selected.is_empty() and not _selection_valid():
 		_selected = {}
-	for box: Container in [_content, _footer]:
+	for box: Container in [_content, _footer_top, _footer]:
 		for child in box.get_children():
 			box.remove_child(child)
 			child.queue_free()
-	_footer_scroll.visible = _tab == "storage"
+	_footer_box.visible = _tab == "storage"
+	if _tab == "storage":
+		_main_frame.add_theme_stylebox_override("panel", _section_style())
+	else:
+		_main_frame.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_anchor = null
 	_drop_targets.clear()
 	_codex_entries.clear()
@@ -496,21 +517,15 @@ func _build_storage_window() -> void:
 	for storage: Storage in [obj.storage if obj else null, pile.storage if pile else null]:
 		if storage:
 			storages.append(storage)
-	var section := _section()
-	_content.add_child(section)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", _hud.px(8))
-	section.add_child(box)
 	var outer := _content
-	_content = box
 	if storages.is_empty():
 		_content.add_child(_label("Nothing here."))
 	for storage in storages:
 		var is_object := obj != null and obj.storage == storage
 		# The window's title names the storage; a pile beside it gets its own name.
 		_build_storage(_cell, storage, is_object, false, not is_object and storages.size() > 1)
-	# The buttons and the inventory go below the scrolling storage.
-	_content = _footer
+	# The buttons and the inventory go below the storage's frame.
+	_content = _footer_top
 
 	var reach := {kind = "condition", ok = _world.is_near(_character.cell, _cell), label = "Within reach", why = "too far away"}
 	var row := HBoxContainer.new()
@@ -536,6 +551,7 @@ func _build_storage_window() -> void:
 						_world.rules.take_all(_character, storage)
 				_rebuild())
 		row.add_child(button)
+	_content = _footer
 	_build_carried(true)
 	_content = outer
 
@@ -543,12 +559,16 @@ func _build_storage_window() -> void:
 ## A section of the window set apart by its own background.
 func _section() -> PanelContainer:
 	var section := PanelContainer.new()
+	section.add_theme_stylebox_override("panel", _section_style())
+	return section
+
+
+func _section_style() -> StyleBox:
 	var style := _hud.panel_style()
 	style.bg_color = Palette.PAPER_DEEP
 	style.set_border_width_all(_hud.px(1))
 	style.set_content_margin_all(_hud.px(8))
-	section.add_theme_stylebox_override("panel", style)
-	return section
+	return style
 
 
 func _build_storage(place: Vector2i, storage: Storage, is_object: bool, pick_up_button := true, titled := true) -> void:
