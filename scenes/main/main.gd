@@ -20,11 +20,6 @@ const WALK_HERE := "walk_here"
 const AUTOSAVE_MINUTES := 60.0
 ## Holding a finger this long (seconds) is a long press: the hex's menu, with Observe.
 const LONG_PRESS := 0.45
-## A second tap this soon (seconds) after the first, near it, is a double tap.
-const DOUBLE_TAP := 0.25
-## A hex menu from a single tap opens this much later (seconds), so a quick double tap doesn't
-## flash it; the hex is marked at once so the tap shows it was felt.
-const MENU_DELAY := 0.15
 
 var _zoom := 4
 var _pressed := false
@@ -40,14 +35,11 @@ var _since_save := 0.0
 var _press_time := 0
 ## The long press already opened the menu during this press: releasing does nothing more.
 var _long_fired := false
-## This press is the second tap of a double tap: releasing it walks there.
-var _double := false
-## When and where the last single tap ended (ms; -1 when the next tap can't make a double).
-var _last_tap_time := -1
-var _last_tap_position := Vector2.ZERO
-## A tap waiting for the double-tap time to pass: a menu {cell, actions, title, at} or the main
-## action {cell, act, at}.
-var _pending_menu := {}
+## The marked hex (the last one tapped) and its main action right now ("" when none): a tap on
+## it while it shows the action's icon does the action (docs/design/ui.md, step 4).
+var _marked := Vector2i.ZERO
+var _has_mark := false
+var _mark_action := ""
 ## The zoom a new game starts with (about DEFAULT_HEXES_ACROSS hexes across).
 var _default_zoom := 4
 ## Placing a building: its action id, the hex the blueprint is on, and the view to go back to.
@@ -78,8 +70,8 @@ func _ready() -> void:
 	_hud.build_cancelled.connect(_stop_building)
 	_hud.menu_closed.connect(func() -> void:
 		GameClock.release("menu")
-		if not _world.player.is_busy():
-			_world.hide_marker())
+		_refresh_mark())
+	GameClock.ticked.connect(func(_minutes: float) -> void: _refresh_mark())
 	_world.player.task_changed.connect(_on_player_task_changed)
 	var player := _world.player
 	player.interrupted.connect(func(title: String, text: String) -> void:
@@ -135,7 +127,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and _pressed and not _multi_touch:
 		if not _dragging and event.position.distance_to(_press_position) > TAP_SLOP:
 			_dragging = true
-			_cancel_pending_menu()
 			_close_action_menu()
 		if _dragging:
 			_camera.position -= event.relative / _camera.zoom
@@ -147,7 +138,6 @@ func _on_touch(event: InputEventScreenTouch) -> void:
 		_touches[event.index] = event.position
 		if _touches.size() == 2:
 			_multi_touch = true
-			_cancel_pending_menu()
 			_pinch_start = _finger_distance()
 			_pinch_done = false
 	else:
@@ -185,37 +175,17 @@ func _on_mouse_button(event: InputEventMouseButton) -> void:
 				_press_position = event.position
 				_press_time = Time.get_ticks_msec()
 				_long_fired = false
-				var since := Time.get_ticks_msec() - _last_tap_time
-				if _last_tap_time >= 0 and since <= DOUBLE_TAP * 1000.0 \
-						and event.position.distance_to(_last_tap_position) <= 2.0 * TAP_SLOP:
-					_double = true
-					_cancel_pending_menu()
 			elif _pressed:
 				_pressed = false
-				var double := _double
-				_double = false
-				_last_tap_time = -1
 				if _dragging or _multi_touch or _long_fired:
 					return
-				if double:
-					_walk_to(event.position)
-				else:
-					_last_tap_time = Time.get_ticks_msec()
-					_last_tap_position = event.position
-					_tap(event.position)
+				_tap(event.position)
 
 
 ## A long press opens the hex's menu as soon as the finger has been held long enough.
 func _process(_delta: float) -> void:
 	if not _build_id.is_empty():
 		return
-	if not _pending_menu.is_empty() and Time.get_ticks_msec() - int(_pending_menu.at) >= MENU_DELAY * 1000.0:
-		var menu := _pending_menu
-		_pending_menu = {}
-		if menu.has("act"):
-			_do_main(menu.act, menu.cell)
-		else:
-			_show_action_menu(menu.cell, menu.actions, menu.title)
 	if _pressed and not _dragging and not _multi_touch and not _long_fired 			and Time.get_ticks_msec() - _press_time >= LONG_PRESS * 1000.0:
 		_long_fired = true
 		_tap(_press_position, true)
@@ -226,8 +196,10 @@ func _finger_distance() -> float:
 	return (points[0] as Vector2).distance_to(points[1])
 
 
-## A tap walks to a plain hex or opens the menu of a hex with actions; a long press always
-## opens the menu (Observe is in every hex's menu).
+## A tap walks towards the hex and marks it; a tap on the marked hex while it shows its main
+## action's icon does that action. Tapping the character's own hex marks it, or opens its menu
+## when it has no main action. A long press always opens the full menu, Observe at its end
+## (docs/design/ui.md, step 4).
 func _tap(screen_position: Vector2, long_press := false) -> void:
 	if _hud.is_menu_open():
 		_close_action_menu()
@@ -237,41 +209,67 @@ func _tap(screen_position: Vector2, long_press := false) -> void:
 	var cell := _world.position_to_cell(world_position)
 	_hud.show_hex(cell)
 	var player := _world.player
-	# Nothing is known for sure about a hex out of sight (the tree may be gone): tapping it walks
-	# towards it. Unexplored hexes too.
-	if not _world.in_sight(cell) and cell != player.next_cell():
-		_walk_to(screen_position)
-		return
-	# A long press opens the full menu, Observe at its end; a tap does the main action, or opens
-	# the menu (without Observe) where there is none; a plain hex walks (docs/design/ui.md).
-	if cell == player.next_cell():
-		var own := _world.rules.self_actions(player)
-		own.append_array(_world.rules.cell_actions(cell))
-		_open_menu(cell, own if long_press else _without_observe(own), "You", long_press)
-		return
-	var actions := _world.rules.cell_actions(cell)
+	var own := cell == player.next_cell()
 	if long_press:
+		var actions := _world.rules.cell_actions(cell)
+		if own:
+			var all := _world.rules.self_actions(player)
+			all.append_array(actions)
+			_show_action_menu(cell, all, "You")
+			return
 		if _world.is_passable(cell):
 			actions.push_front(WALK_HERE)
-		_open_menu(cell, actions, _world.describe(cell), true)
+		_show_action_menu(cell, actions, _world.describe(cell))
 		return
-	var main := _world.rules.main_action(player, cell)
-	if not main.is_empty():
-		_world.show_marker(cell)
-		_pending_menu = {cell = cell, act = main, at = Time.get_ticks_msec()}
+	# The icon decides: a tap on the marked hex showing a main action does it.
+	if _has_mark and cell == _marked:
+		_refresh_mark()
+		if not _mark_action.is_empty():
+			_do_main(_mark_action, cell)
+			return
+	if own:
+		_mark(cell)
+		if _mark_action.is_empty():
+			var all := _world.rules.self_actions(player)
+			all.append_array(_world.rules.cell_actions(cell))
+			_show_action_menu(cell, _without_observe(all), "You")
 		return
-	# Without a main action, a hex one can walk onto is walked onto (its small extras, like crabs,
-	# are in the long-press menu); one that can't be walked onto shows its menu.
-	actions = _without_observe(actions)
-	if not actions.is_empty() and not _world.is_passable(cell):
-		_open_menu(cell, actions, _world.describe(cell), false)
-		return
-	var plan := _world.plan_walk(_world.player, cell)
+	# Any other hex: walk onto it, or as close as possible to one that can't be walked onto.
+	_mark(cell)
+	var plan := _world.plan_walk_near(player, cell)
 	if plan.is_empty():
 		_hud.show_message("Can't go there")
 		return
-	_world.show_marker(cell)
-	_world.player.command(plan.path)
+	if not plan.path.is_empty():
+		player.command(plan.path)
+
+
+## Marks a hex: the marker on it, and its main action's icon.
+func _mark(cell: Vector2i) -> void:
+	_marked = cell
+	_has_mark = true
+	_refresh_mark()
+
+
+## The marked hex's main action changes with the situation (a fire lit, food at hand...). Only
+## hexes in sight have one: nothing is known for sure about the others. The marker shows while
+## there is an icon, the character is busy (going there, working) or the hex's menu is open.
+func _refresh_mark() -> void:
+	_mark_action = ""
+	if not _has_mark or not _build_id.is_empty():
+		return
+	var player := _world.player
+	if _world.in_sight(_marked):
+		_mark_action = _world.rules.main_action(player, _marked)
+	if _mark_action.is_empty():
+		_world.hide_main_icon()
+	else:
+		var def := Data.action(_mark_action.get_slice(":", 0))
+		_world.show_main_icon(_marked, str(def.get("bubble", def.get("icon", "hand"))))
+	if not _mark_action.is_empty() or player.is_busy() or _hud.is_menu_open():
+		_world.show_marker(_marked)
+	else:
+		_world.hide_marker()
 
 
 func _without_observe(actions: Array[String]) -> Array[String]:
@@ -289,43 +287,8 @@ func _do_main(act: String, cell: Vector2i) -> void:
 		if not need.ok:
 			player.show_problem(ActionRules.problem_icon(id, needs))
 			_hud.show_message("Can't %s: %s." % [str(Data.action(id).label).to_lower(), need.why])
-			if not player.is_busy():
-				_world.hide_marker()
 			return
 	_on_action_chosen(act, cell, 1)
-
-
-## A long press opens the menu at once; a tap marks the hex at once and opens the menu a moment
-## later (MENU_DELAY).
-func _open_menu(cell: Vector2i, actions: Array[String], title: String, now: bool) -> void:
-	if now:
-		_show_action_menu(cell, actions, title)
-	else:
-		_world.show_marker(cell)
-		_pending_menu = {cell = cell, actions = actions, title = title, at = Time.get_ticks_msec()}
-
-
-func _cancel_pending_menu() -> void:
-	if _pending_menu.is_empty():
-		return
-	_pending_menu = {}
-	if not _world.player.is_busy():
-		_world.hide_marker()
-
-
-## A double tap walks to any hex: one that can't be walked onto, as close as possible.
-func _walk_to(screen_position: Vector2) -> void:
-	_close_action_menu()
-	_hud.close_settings()
-	var world_position := get_viewport().get_canvas_transform().affine_inverse() * screen_position
-	var cell := _world.position_to_cell(world_position)
-	var plan := _world.plan_walk_near(_world.player, cell)
-	if plan.is_empty():
-		if cell != _world.player.next_cell():
-			_hud.show_message("Can't go there")
-		return
-	_world.show_marker(cell)
-	_world.player.command(plan.path)
 
 
 func _show_action_menu(cell: Vector2i, actions: Array[String], title: String) -> void:
@@ -341,8 +304,8 @@ func _show_action_menu(cell: Vector2i, actions: Array[String], title: String) ->
 		else:
 			options.append(_action_option(id, cell))
 	options = _grouped(options)
-	_world.show_marker(cell)
 	GameClock.hold("menu")
+	_mark(cell)
 	# Screen points just above the object on the hex and just below the hex.
 	var canvas := get_viewport().get_canvas_transform()
 	var center := _world.cell_to_position(cell)
@@ -423,10 +386,9 @@ func _on_action_chosen(id: String, cell: Vector2i, times: int) -> void:
 	if times > 1 and plan.has("action"):
 		plan.action.repeat = times
 	if plan.is_empty():
-		_world.hide_marker()
 		_hud.show_message("Can't get there")
 		return
-	_world.show_marker(cell)
+	_mark(cell)
 	_world.player.command(plan.path, plan.get("action", {}))
 
 
@@ -440,6 +402,7 @@ func _start_building(id: String) -> void:
 	_set_zoom(_default_zoom)
 	_pressed = false
 	GameClock.hold("build")
+	_world.hide_main_icon()
 	_hud.show_build_mode(id)
 	_move_blueprint(_world.player.next_cell())
 
@@ -473,7 +436,7 @@ func _confirm_building() -> void:
 	if plan.is_empty():
 		_hud.show_message("Can't get there")
 		return
-	_world.show_marker(cell)
+	_mark(cell)
 	_world.player.command(plan.path, plan.action)
 
 
@@ -486,6 +449,7 @@ func _stop_building() -> void:
 		_set_zoom(_view_before.zoom)
 		_camera.position = _view_before.position
 		_clamp_camera()
+	_refresh_mark()
 
 
 func _on_wait_pressed() -> void:
@@ -496,8 +460,7 @@ func _on_wait_pressed() -> void:
 func _on_player_task_changed(text: String) -> void:
 	GameClock.action_minutes = _world.player.current_task_minutes()
 	GameClock.walking = _world.player.current_task().get("kind") == "walk"
-	if text.is_empty() and not _hud.is_menu_open():
-		_world.hide_marker()
+	_refresh_mark()
 
 
 ## The menu sits next to its hex on screen, so it closes when the view moves.

@@ -282,6 +282,7 @@ var shark := Vector2i(-9999, -9999)
 var _shark_water: Array[Vector2i] = []
 var _shark_wait := 0.0
 @onready var _marker: Sprite2D = $Marker
+var _main_icon: ActionBubble
 @onready var _things: Node2D = $Objects
 @onready var _daylight: CanvasModulate = $Daylight
 
@@ -1153,6 +1154,23 @@ func hide_marker() -> void:
 	_marker.hide()
 
 
+## The marked hex's main action, as a thought bubble over the hex (docs/design/ui.md, step 4).
+func show_main_icon(cell: Vector2i, icon: String) -> void:
+	if _main_icon == null:
+		_main_icon = ActionBubble.new()
+		_main_icon.show_bar = false
+		_main_icon.z_index = 10
+		add_child(_main_icon)
+	_main_icon.icon = load("res://art/placeholder/icons/%s.png" % icon)
+	_main_icon.position = cell_to_position(cell) - Vector2(0, object_height(cell))
+	_main_icon.show()
+
+
+func hide_main_icon() -> void:
+	if _main_icon:
+		_main_icon.hide()
+
+
 # --- Moving around ---------------------------------------------------------
 
 ## Walking to a free hex: {path} or {} if impossible.
@@ -1165,7 +1183,8 @@ func plan_walk(character: Character, cell: Vector2i) -> Dictionary:
 
 
 ## Walking towards any hex: onto it if possible, otherwise to the reachable hex nearest to it
-## (the cheapest walk among the nearest). {} when there is nowhere to go.
+## (the cheapest walk among the nearest). An empty path when already as close as it gets, {}
+## when it can't be reached.
 func plan_walk_near(character: Character, cell: Vector2i) -> Dictionary:
 	var plan := plan_walk(character, cell)
 	if not plan.is_empty() or cell == character.next_cell():
@@ -1193,9 +1212,9 @@ func plan_walk_near(character: Character, cell: Vector2i) -> Dictionary:
 				if not path.is_empty() and path_cost(path) < best_cost:
 					best = path
 					best_cost = path_cost(path)
-		# Already as close as it gets.
+		# Already as close as it gets: nowhere to go.
 		if here and best.is_empty():
-			return {}
+			return {path = []}
 		if not best.is_empty():
 			return {path = best}
 		ring = next

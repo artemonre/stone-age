@@ -1,6 +1,6 @@
 # UI, menus and layouts
 
-Status: **M4.** Steps 1 and 2 (below) are built. With them the number of actions per hex is fine, so the choice of menu type is a UI/UX question, postponed to M7 (ROADMAP).
+Status: **M4.** Steps 1 to 4 (below) are built; step 4 changed how taps work (step 3's tap and the double tap of step 1 are replaced). With them the number of actions per hex is fine, so the choice of menu type is a UI/UX question, postponed to M7 (ROADMAP).
 
 The HUD works, but it was built one piece at a time while the systems grew. Before M4 adds
 more actions, it needs a proper pass on menus and layouts as a whole.
@@ -56,10 +56,8 @@ Every hex has one main thing to do something with, sometimes one extra:
 
 - A hex that can be walked onto has a big **Walk** button at the top of its menu, always in the
   same place. Not on the character's own hex.
-- A double tap walks anywhere, also to a plain hex or one that can't be walked onto (as close as
-  possible). A single tap on a plain hex still walks straight away.
-- A single tap on a hex with a menu marks the hex at once and opens the menu 0.15 s later, so a
-  quick double tap (second tap within 0.25 s) doesn't flash it; a long press opens it at once.
+- ~~A double tap walks anywhere; a single tap on a hex with a menu opens it 0.15 s later.~~
+  Replaced by step 4: a single tap walks anywhere, with no delay.
 
 ### Actions that can't be done yet
 
@@ -97,6 +95,8 @@ Every hex has one main thing to do something with, sometimes one extra:
 
 ## Step 3: one tap does the main action (M4, built 2026-10-22)
 
+- (Replaced by step 4: a tap now walks and marks the hex, a second tap does the main action.
+  The main actions below stay.)
 - **One tap** on a hex does its **main action**; a **long press** opens the full menu (the main
   action too, everything else, and **Observe** at the end). A plain hex: a tap walks, as now. The
   character's own hex has no single main action: a tap opens the menu. Double tap still walks
@@ -127,6 +127,30 @@ Every hex has one main thing to do something with, sometimes one extra:
 - Learning it: good onboarding later (M7). An idea for then: a small mark on hexes that have more
   than the main action.
 
+## Step 4: tap, then tap again (M4, built 2026-10-25, on trial)
+
+Play-testing step 3 showed actions happening by accident: a tap meant to walk or look chopped a
+tree or lit a fire. A tap must be cheap and safe.
+
+- **Tap** a hex: the character walks towards it (onto it, or as close as possible to a hex that
+  can't be walked onto) and the hex is **marked**. A marked hex in sight that has a main action
+  shows its icon in a thought bubble over it.
+- **Tap the marked hex again**, at any time (while walking, after arriving, already standing on
+  it), and it does that main action. Two quick taps are the same thing. **The icon decides**: a
+  tap on a hex showing the icon does the action; there is no hidden state about arriving. Repeating
+  work (another fish) is one more tap.
+- The mark stays until another hex is tapped. The marker shows while there is an icon, while the
+  character is busy, or while the hex's menu is open. The icon follows the situation (the fire's
+  smart action changes as food or water comes to hand). Hexes out of sight have no icon: nothing is
+  known for sure about them.
+- **The character's own hex**: a tap marks it if it has a main action (standing on a pile, in
+  the shallows); with none, a tap opens the character menu (rest, sleep, gathering underfoot).
+  When the own hex has a main action, the character menu is under the long press.
+- **Long press** anywhere opens the full menu, Observe at the end, as before (it marks the hex too).
+- Gone: the double tap to walk and the 0.15 s wait before a tap acts.
+- To judge in the play-test. Alternatives discussed: a virtual stick (Stardew Valley offers one
+  on mobile; it doesn't fit steps on hexes that cost game minutes), a strict double tap (timing is
+  hard with one hand and forces a wait before every tap).
 
 ## Known problems
 

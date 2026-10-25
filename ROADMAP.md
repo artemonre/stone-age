@@ -119,7 +119,8 @@ Done 2026-10-16 ([design](docs/design/discoveries.md)). Its numbers are first gu
 - [x] Foraging and wild ginger tea: ginger dug up on shady hexes; the idea from drinking cold water while cold, plus seeing ginger; brewed in the Boil water category; eases an upset stomach ([island](docs/design/island.md))
 - [x] Interruptible actions: critical needs, a fire too low for the work, sunset and bad injuries stop the work and ask Continue / Stop; half-done work keeps its progress; sleep until rested or sunrise; fixed sunrise 6:00 and sunset 18:30 ([design](docs/design/interruptions.md))
 - [x] Fewer actions at every moment: Build window, constructions, one source per hex, Walk and double tap, hint cards, self-care from the Body tab, categories in the hex menu ([ui](docs/design/ui.md))
-- [ ] One tap does the hex's main action (smart: the fire cooks, boils or is fed depending on what you have; trees and palms are chopped); long press opens the full menu with Observe at the end; only actions on constructions and on hexes you can't walk onto are done from next to them, everything else standing on the hex with what is there ([ui](docs/design/ui.md))
+- [x] A main action per hex (smart: the fire cooks, boils or is fed depending on what you have; trees and palms are chopped); long press opens the full menu with Observe at the end; only actions on constructions and on hexes you can't walk onto are done from next to them, everything else standing on the hex with what is there ([ui](docs/design/ui.md))
+- [x] Tap and tap again (play-test: actions on a single tap happened by accident): a tap walks towards the hex and marks it, showing its main action's icon; a tap on the marked hex does it; long press opens the full menu. On trial: to be judged in the play-test ([ui](docs/design/ui.md))
 
 **Done when:** the island feels alive and dangerous, and exploring it is worth the risk.
 
