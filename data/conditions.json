@@ -11,9 +11,9 @@
 		"hint": "Bleeding! Wash it quickly, then bandage it: it bleeds until bandaged. Washing it later means taking the bandage off and putting on a new one. Once bandaged, it heals only during rest and sleep: about a day of rest in all."
 	},
 	"infection": {
-		"name": "Infection", "icon": "infection", "start": 0.6, "worsen": 0.03, "heal_resting": 0.06,
+		"name": "Infection", "icon": "infection", "start": 0.6, "worsen": 0.03, "heal": 0.02, "heal_needs_rest": 30, "heal_resting": 0.06,
 		"heal_needs_water": 50, "health_per_hour": 1.0,
-		"hint": "Fever. Rest and drink plenty of safe water."
+		"hint": "Fever. Drink plenty of safe water and don't wear yourself out: it heals slowly, faster resting. Thirst or exhaustion make it worse."
 	},
 	"fracture_arm": {
 		"name": "Broken arm", "icon": "fracture", "start": 1.5, "heal_resting": 0.01875, "bandage_speeds": 1.333, "injury": true, "rests_when_treated": "no_hard_work",

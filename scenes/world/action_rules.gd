@@ -85,6 +85,16 @@ const NEED_HELPS := {
 ## Sleep lasts at least this long (minutes), and at most this long.
 const SLEEP_MIN := 30.0
 const SLEEP_MAX := 720.0
+## Sleeping by day when sick: at least this long (minutes).
+const SICK_SLEEP := 180.0
+## Resting several times in a row: at most this many hours.
+const REST_ROUNDS := 8
+## Lighting a fire where one burned before is easier (dry ash, charcoal), and much easier while
+## its embers are still warm (EMBERS_MINUTES after it went out).
+const RELIGHT_BONUS := 0.2
+const EMBERS_BONUS := 0.3
+const EMBERS_MINUTES := 360.0
+const RELIGHT_MAX_CHANCE := 0.9
 ## How much a cup of ginger tea eases an upset stomach (severity: 1 when it starts).
 const GINGER_EASES := 0.5
 
@@ -593,7 +603,8 @@ func max_repeat(ch: Character, id: String, cell: Vector2i) -> int:
 			n = mini(_sips(ch.body.needs.water, CATCHER_DRINK), floori(catcher.water / CATCHER_DRINK) if catcher else 1)
 		_:
 			if def.get("resting", false):
-				n = _sips(ch.body.needs.rest, Body.REST_GAIN)
+				# Resting is also for healing and for passing time: several hours in a row.
+				n = REST_ROUNDS
 			elif def.has("gives") and def.get("hands", false):
 				# What doesn't fit in the hands is put down: as many rounds as there is energy for.
 				var cost := float(def.get("costs", {}).get("rest", 0.0))
@@ -632,6 +643,8 @@ func max_repeat_item(ch: Character, id: String, sel: Dictionary) -> int:
 	var have := _available(ch, ch.cell, s.id)
 	var n := 1
 	match id:
+		"wrap_blanket":
+			n = REST_ROUNDS
 		"eat":
 			n = mini(have, _sips(ch.body.needs.food, float(def.eat.food)))
 		"drink_item":
@@ -710,7 +723,7 @@ func can_continue(ch: Character, task: Dictionary) -> String:
 		return "you're too tired"
 	if task.get("special", "") in ["drink_source", "drink_catcher"] and ch.body.needs.water >= 99.0:
 		return "you're not thirsty"
-	if task.get("resting", false) and ch.body.needs.rest >= 99.0:
+	if task.get("resting", false) and ch.body.needs.rest >= 99.0 and ch.body.conditions.is_empty():
 		return "you're rested"
 	return ""
 
@@ -883,10 +896,15 @@ func start(ch: Character, task: Dictionary) -> void:
 		if not best.is_empty():
 			_equip(ch, cell, func(s: Dictionary) -> bool: return is_same(s, best))
 			task.minutes *= tool_slowness(best)
-	# Sleep: until rested or until sunrise, whichever comes first.
+	# Sleep: at night until sunrise; by day until rested, or a few hours when sick.
 	if task.id == "sleep":
 		var to_rested := (100.0 - float(ch.body.needs.rest)) / Body.SLEEP_GAIN * 60.0
-		task.minutes = clampf(minf(GameClock.minutes_to_sunrise(), to_rested), SLEEP_MIN, SLEEP_MAX)
+		if not GameClock.is_daylight():
+			task.minutes = clampf(GameClock.minutes_to_sunrise(), SLEEP_MIN, SLEEP_MAX)
+		elif not ch.body.conditions.is_empty():
+			task.minutes = clampf(maxf(to_rested, SICK_SLEEP), SLEEP_MIN, minf(SLEEP_MAX, GameClock.minutes_to_sunrise()))
+		else:
+			task.minutes = clampf(minf(GameClock.minutes_to_sunrise(), to_rested), SLEEP_MIN, SLEEP_MAX)
 	# An injury happens at a moment during the work (it may stop it), not at its end.
 	var hurts := []
 	for type: String in task.get("injury", {}):
@@ -897,7 +915,9 @@ func start(ch: Character, task: Dictionary) -> void:
 
 ## Ends an action before its time: sleep once the character is rested.
 func done_early(ch: Character, task: Dictionary) -> bool:
-	return task.id == "sleep" and float(ch.body.needs.rest) >= 99.5
+	# Waking up rested in the day; at night, and when sick, sleep goes on.
+	return task.id == "sleep" and float(ch.body.needs.rest) >= 99.5 and GameClock.is_daylight() \
+		and ch.body.conditions.is_empty()
 
 
 ## What stops the work right now (docs/design/interruptions.md): {title, text} to ask about,
@@ -1376,6 +1396,8 @@ func item_actions(ch: Character, sel: Dictionary) -> Array:
 					var light: bool = s.data.get("light", false)
 					result.append(_option("flashlight_off" if light else "flashlight_on",
 						"Flashlight off" if light else "Flashlight on", "phone"))
+			if s.id == "blanket":
+				result.append(_option("wrap_blanket", "Wrap up", "blanket"))
 			if s.id == "rusty_blade":
 				result.append(_option("restore_blade", "Clean and sharpen", "stones",
 					[_need("resource", _available(ch, ch.cell, "stones") > 0, "A stone", "needs a stone")]))
@@ -1455,7 +1477,7 @@ func item_action(ch: Character, id: String, sel: Dictionary, amount := -1) -> Di
 	match id:
 		"read_map":
 			_read_map(ch, sel.stack)
-		"eat", "drink_item", "focus_sunlight", "open_coconut", "restore_blade", "twist_rope", "knap_stone", "break_shard", "sharpen", "new_handle", "tear_strips", "tie_bag", "make_wraps", "weave_sandals":
+		"eat", "drink_item", "focus_sunlight", "open_coconut", "restore_blade", "wrap_blanket", "twist_rope", "knap_stone", "break_shard", "sharpen", "new_handle", "tear_strips", "tie_bag", "make_wraps", "weave_sandals":
 			return make_item_task(id, sel.stack, ch.cell)
 		"untie":
 			var s := ch.inventory.remove_at(sel.row, sel.index)
@@ -2246,13 +2268,24 @@ func _use_dressing(ch: Character, cell: Vector2i) -> bool:
 
 func _light_fire(ch: Character, cell: Vector2i) -> void:
 	var chance := minf(FIRE_MAX_CHANCE, FIRE_BASE_CHANCE + FIRE_PRACTICE_BONUS * ch.fire_practice)
+	var fire := world.object_at(cell)
+	var embers := false
+	if fire and fire.data.get("burned", false):
+		chance += RELIGHT_BONUS
+		embers = GameClock.minutes - float(fire.data.get("out_at", -1e9)) < EMBERS_MINUTES
+		if embers:
+			chance += EMBERS_BONUS
+		chance = minf(RELIGHT_MAX_CHANCE, chance)
 	if ch.body.needs.rest < 30.0:
 		chance *= 0.5
 	if Weather.raining:
 		chance *= 0.3
 	if _rng.randf() < chance:
 		_start_fire(ch, cell)
-		world.message.emit("Fire! Feed it before it goes out.")
+		if embers:
+			world.message.emit("The warm embers catch at once. Feed the fire before it goes out.")
+		else:
+			world.message.emit("Fire! Feed it before it goes out.")
 	else:
 		ch.fire_practice += 1
 		world.message.emit("Only smoke this time. It gets easier with practice.")

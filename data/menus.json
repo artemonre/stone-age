@@ -55,6 +55,7 @@
 	},
 	"_main": "One tap on a hex does its main action: the first of these the hex offers. Only what is plainly there counts (a tree, stones, the pool, a pile, a fire...); small things on a hex (crabs, fish, ginger...) are extra actions in the long-press menu. A lit fire is smart (code): it cooks if there is raw food, boils if there is water to boil, else it is fed.",
 	"main": [
+		"look_pile",
 		"chop_tree",
 		"chop_palm",
 		"gather_pandanus_fruit",
@@ -67,7 +68,6 @@
 		"open_hatch",
 		"dig_x",
 		"gather_staves",
-		"look_inside",
-		"look_pile"
+		"look_inside"
 	]
 }

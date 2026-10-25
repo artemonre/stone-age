@@ -181,6 +181,9 @@ func setup(character: Character, world: World) -> void:
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_layer.add_child(column)
+	# The top (clock, bars) and the bottom (messages, buttons) catch taps: none go through to the map.
+	for part: Control in [$Margin/Layout/Info, $Margin/Layout/Bottom, message_row]:
+		part.mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_top = _paper_panel()
 	# The settings drop down under the cog, laid out by an AnchorBox over the whole screen.
 	_settings_box = AnchorBox.new()

@@ -125,6 +125,15 @@ const WASHUP_FINDS := [
 ## A storm takes this much more from a shelter than the daily wear; things lying on the shore are
 ## scattered or washed away.
 const SHELTER_STORM_WEAR := 6.0
+## Body heat (docs/design/health.md): the midday sun in the open adds up to SUN_HEAT (in the shade
+## 40% of it); work adds WORK_HEAT, hard work HARD_WORK_HEAT; standing in the water takes
+## WATER_COOLS; a dry blanket wrapped around adds BLANKET_WARMS. Comfort is 50, the warning 75:
+## only hard work in the midday sun without shade overheats.
+const SUN_HEAT := 18.0
+const WORK_HEAT := 3.0
+const HARD_WORK_HEAT := 10.0
+const WATER_COOLS := 12.0
+const BLANKET_WARMS := 15.0
 ## Tall things: they give shade, a lean-to leans on them, they turn see-through in front of
 ## the character.
 const TALL := ["tree", "palm", "pandanus"]
@@ -869,6 +878,7 @@ func _storm_hits() -> void:
 		if obj.type == "fireplace" and obj.fuel > 0.0 \
 				and not neighbors(cell).any(func(n: Vector2i) -> bool: return shelter_at(n) != null):
 			obj.fuel = 0.0
+			obj.data.out_at = GameClock.minutes
 			_update_fire_look(obj)
 	for cell: Vector2i in _piles.keys():
 		if _terrain.get(cell, "") == "sand" and neighbors(cell).any(func(n: Vector2i) -> bool: return _terrain.get(n, "") in ["shallow", "water"]):
@@ -1356,6 +1366,7 @@ func storage_at(cell: Vector2i) -> Storage:
 
 func light_fire(obj: MapObject, minutes: float) -> void:
 	obj.fuel = minf(MAX_FUEL, obj.fuel + minutes)
+	obj.data.burned = true
 	_update_fire_look(obj)
 
 
@@ -1369,7 +1380,14 @@ func body_context(character: Character) -> Dictionary:
 	var shelter := shelter_at(character.cell)
 	var shade := shelter != null or has_shade(character.cell)
 	if not Weather.raining and hour > 8.0 and hour < 18.0:
-		target += 30.0 * sin(PI * (hour - 8.0) / 10.0) * (0.4 if shade else 1.0)
+		target += SUN_HEAT * sin(PI * (hour - 8.0) / 10.0) * (0.4 if shade else 1.0)
+	# Standing in the water cools the body.
+	if terrain_at(character.cell) in ["shallow", "reef"]:
+		target -= WATER_COOLS
+	# Wrapped in a blanket (a dry one warms more).
+	if task.get("id", "") == "wrap_blanket":
+		var blanket: Dictionary = task.get("stack", {})
+		target += BLANKET_WARMS if blanket.is_empty() or Data.wetness(blanket) == 0 else BLANKET_WARMS / 3.0
 	if not GameClock.is_daylight():
 		target -= 12.0
 	if Weather.raining and shelter == null:
@@ -1379,7 +1397,7 @@ func body_context(character: Character) -> Dictionary:
 	if lit_fire_near(character.cell):
 		target += 25.0
 	if not task.is_empty() and (task.kind == "walk" or task.has("costs")):
-		target += 5.0
+		target += HARD_WORK_HEAT if task.get("hard", false) else WORK_HEAT
 	return {
 		target_temperature = target,
 		resting = task.get("resting", false),
@@ -1420,6 +1438,7 @@ func _burn_fires(minutes: float) -> void:
 			continue
 		obj.fuel = maxf(0.0, obj.fuel - minutes * (2.0 if Weather.raining else 1.0))
 		if obj.fuel <= 0.0:
+			obj.data.out_at = GameClock.minutes
 			_update_fire_look(obj)
 			message.emit("The fire went out.")
 

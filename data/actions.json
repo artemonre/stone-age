@@ -47,6 +47,7 @@
 	"bedding_leaves": { "label": "Leaf bedding", "doing": "Making a bed", "icon": "leaves", "bubble": "leaves", "minutes": 20, "target": "object:lean_to,cave", "special": "bedding", "bedding": "leaves" },
 	"rest": { "label": "Rest", "doing": "Resting", "icon": "rest", "bubble": "rest", "minutes": 60, "target": "self", "resting": true },
 	"sleep": { "label": "Sleep", "doing": "Sleeping", "icon": "sleep", "bubble": "sleep", "minutes": 480, "target": "self", "sleeping": true },
+	"wrap_blanket": { "label": "Wrap up in the blanket", "doing": "Wrapped in a blanket", "icon": "blanket", "bubble": "blanket", "minutes": 60, "target": "item", "resting": true },
 	"clean_wound": { "label": "Clean a wound", "doing": "Cleaning the wound", "icon": "bottle", "minutes": 15, "target": "self", "special": "clean_wound" },
 	"bandage": { "label": "Bandage", "doing": "Bandaging", "icon": "clothes", "minutes": 10, "target": "self", "special": "bandage" },
 	"splint": { "label": "Splint", "doing": "Splinting", "icon": "branches", "minutes": 20, "target": "self", "special": "splint" },

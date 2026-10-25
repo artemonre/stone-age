@@ -432,6 +432,8 @@ func _tick_conditions(hours: float, ctx: Dictionary) -> Dictionary:
 		var can_heal: bool = not (def.get("heals_only_bandaged", false) and not c.bandaged)
 		if def.has("heal_needs_water") and needs.water < float(def.heal_needs_water):
 			can_heal = false
+		if def.has("heal_needs_rest") and needs.rest < float(def.heal_needs_rest):
+			can_heal = false
 		var rested := _rested_for(def, c, resting, sleeping, hard, walking)
 		# Serious injuries heal only while the body part rests.
 		if def.get("injury", false) and not rested:

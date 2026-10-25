@@ -22,7 +22,7 @@ const CELL_GAP_DP := 8
 ## Item actions that ask how many first (more than one in the stack).
 const AMOUNT_ACTIONS := ["take", "put_in", "drop"]
 ## Item actions that can be done several times in a row.
-const REPEATABLE := ["eat", "drink_item", "open_coconut", "tear_strips", "knap_stone", "twist_rope", "make_wraps", "weave_sandals"]
+const REPEATABLE := ["wrap_blanket", "eat", "drink_item", "open_coconut", "tear_strips", "knap_stone", "twist_rope", "make_wraps", "weave_sandals"]
 const DEBUG_CONDITIONS := ["wound", "deep_wound", "infection", "fracture_arm", "fracture_leg", "stomach", "poisoned"]
 
 var _hud: Hud
@@ -1132,6 +1132,11 @@ func _input(event: InputEvent) -> void:
 	var press: bool = (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT) 		or (event is InputEventScreenTouch and event.index == 0)
 	var motion: bool = (event is InputEventMouseMotion and _swipe_down) 		or (event is InputEventScreenDrag and event.index == 0)
 	if press and event.pressed:
+		# A tap outside the item's pop-up (and outside its cell) closes it.
+		if _popup.visible and not _popup.get_global_rect().has_point(event.position) \
+				and not (_anchor and is_instance_valid(_anchor) and _anchor.get_global_rect().has_point(event.position)):
+			_selected = {}
+			_popup.hide()
 		_swipe_down = _scroll.get_global_rect().has_point(event.position)
 		_swipe_from = event.position
 		_swipe_last = event.position
