@@ -18,100 +18,122 @@ mouse_filter = 2
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Info" type="VBoxContainer" parent="Margin/Layout"]
+[node name="TopZone" type="MarginContainer" parent="Margin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Info" type="VBoxContainer" parent="Margin/Layout/TopZone"]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="TopRow" type="HBoxContainer" parent="Margin/Layout/Info"]
+[node name="TopRow" type="HBoxContainer" parent="Margin/Layout/TopZone/Info"]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Clock" type="Label" parent="Margin/Layout/Info/TopRow"]
+[node name="Clock" type="Label" parent="Margin/Layout/TopZone/Info/TopRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Day 1  ·  08:00"
 
-[node name="Settings" type="Button" parent="Margin/Layout/Info/TopRow"]
+[node name="Settings" type="Button" parent="Margin/Layout/TopZone/Info/TopRow"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Settings"
 
-[node name="Conditions" type="HBoxContainer" parent="Margin/Layout/Info"]
+[node name="Conditions" type="HBoxContainer" parent="Margin/Layout/TopZone/Info"]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="HealthRow" type="HBoxContainer" parent="Margin/Layout/Info"]
+[node name="HealthRow" type="HBoxContainer" parent="Margin/Layout/TopZone/Info"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Needs" type="GridContainer" parent="Margin/Layout/Info"]
+[node name="Needs" type="GridContainer" parent="Margin/Layout/TopZone/Info"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 columns = 2
 
-[node name="Task" type="Label" parent="Margin/Layout/Info"]
+[node name="Task" type="Label" parent="Margin/Layout/TopZone/Info"]
 unique_name_in_owner = true
 layout_mode = 2
 
 
-[node name="Debug" type="Label" parent="Margin/Layout/Info"]
+[node name="Debug" type="Label" parent="Margin/Layout/TopZone/Info"]
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0.7)
 layout_mode = 2
 
-[node name="Spacer" type="Control" parent="Margin/Layout"]
+[node name="Middle" type="MarginContainer" parent="Margin/Layout"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 
-[node name="EventPanel" type="PanelContainer" parent="Margin/Layout"]
+[node name="MiddleBox" type="VBoxContainer" parent="Margin/Layout/Middle"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Spacer" type="Control" parent="Margin/Layout/Middle/MiddleBox"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="EventPanel" type="PanelContainer" parent="Margin/Layout/Middle/MiddleBox"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
-[node name="Box" type="VBoxContainer" parent="Margin/Layout/EventPanel"]
+[node name="Box" type="VBoxContainer" parent="Margin/Layout/Middle/MiddleBox/EventPanel"]
 layout_mode = 2
 
-[node name="EventTitle" type="Label" parent="Margin/Layout/EventPanel/Box"]
+[node name="EventTitle" type="Label" parent="Margin/Layout/Middle/MiddleBox/EventPanel/Box"]
 unique_name_in_owner = true
 layout_mode = 2
 horizontal_alignment = 1
 
-[node name="EventText" type="Label" parent="Margin/Layout/EventPanel/Box"]
+[node name="EventText" type="Label" parent="Margin/Layout/Middle/MiddleBox/EventPanel/Box"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="EventOk" type="Button" parent="Margin/Layout/EventPanel/Box"]
+[node name="EventOk" type="Button" parent="Margin/Layout/Middle/MiddleBox/EventPanel/Box"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "OK"
 
-[node name="Message" type="Label" parent="Margin/Layout"]
+[node name="BottomZone" type="MarginContainer" parent="Margin/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="BottomBox" type="VBoxContainer" parent="Margin/Layout/BottomZone"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Message" type="Label" parent="Margin/Layout/BottomZone/BottomBox"]
 unique_name_in_owner = true
 layout_mode = 2
 autowrap_mode = 3
 
-[node name="Bottom" type="HBoxContainer" parent="Margin/Layout"]
+[node name="Bottom" type="HBoxContainer" parent="Margin/Layout/BottomZone/BottomBox"]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="CharacterButton" type="Button" parent="Margin/Layout/Bottom"]
+[node name="CharacterButton" type="Button" parent="Margin/Layout/BottomZone/BottomBox/Bottom"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Character"
 
-[node name="InventoryButton" type="Button" parent="Margin/Layout/Bottom"]
+[node name="InventoryButton" type="Button" parent="Margin/Layout/BottomZone/BottomBox/Bottom"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Inventory"
 
-[node name="MakeButton" type="Button" parent="Margin/Layout/Bottom"]
+[node name="MakeButton" type="Button" parent="Margin/Layout/BottomZone/BottomBox/Bottom"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3

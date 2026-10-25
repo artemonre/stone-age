@@ -138,7 +138,7 @@ func setup(character: Character, world: World) -> void:
 	_window.setup(self, character, world)
 	# The window takes the middle of the screen layout, where the map shows otherwise; it covers
 	# the need bars and the task line while open.
-	var spacer: Control = $Margin/Layout/Spacer
+	var spacer: Control = $Margin/Layout/Middle/MiddleBox/Spacer
 	spacer.add_sibling(_window)
 	_window.hide()
 	_window.visibility_changed.connect(func() -> void:
@@ -181,8 +181,9 @@ func setup(character: Character, world: World) -> void:
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_layer.add_child(column)
-	# The top (clock, bars) and the bottom (messages, buttons) catch taps: none go through to the map.
-	for part: Control in [$Margin/Layout/Info, $Margin/Layout/Bottom, message_row]:
+	# The top (clock, bars) and the bottom (messages, buttons) catch taps, their screen edges
+	# too: none go through to the map.
+	for part: Control in [%TopZone, %BottomZone]:
 		part.mouse_filter = Control.MOUSE_FILTER_STOP
 	_build_top = _paper_panel()
 	# The settings drop down under the cog, laid out by an AnchorBox over the whole screen.
@@ -460,15 +461,15 @@ func _show_count(id: String, label: String, most: int, start := -1, gain := {}) 
 
 func _place_menu(above: Vector2, below: Vector2) -> void:
 	_menu.show()
-	var side := _margin.get_theme_constant("margin_left")
+	var side: int = %Middle.get_theme_constant("margin_left")
 	var screen_width := get_viewport().get_visible_rect().size.x
 	_menu.size = Vector2(screen_width - 2 * side, 0)
 	_menu.reset_size()
 	_menu.size.x = screen_width - 2 * side
 	var height := _menu.get_combined_minimum_size().y
 	var gap := 4.0 * _dp
-	var top_limit: float = $Margin/Layout/Info.get_global_rect().position.y
-	var bottom_limit: float = $Margin/Layout/Bottom.get_global_rect().position.y - gap
+	var top_limit: float = $Margin/Layout/TopZone/Info.get_global_rect().position.y
+	var bottom_limit: float = $Margin/Layout/BottomZone/BottomBox/Bottom.get_global_rect().position.y - gap
 	var y := above.y - gap - height
 	if y < top_limit:
 		y = minf(below.y + gap, bottom_limit - height)
@@ -752,9 +753,13 @@ func _apply_scale(dp: float) -> void:
 	_dp = dp
 	var theme := _make_themes()
 	_margin.theme = theme
-	for side in ["left", "right", "bottom"]:
-		_margin.add_theme_constant_override("margin_" + side, px(12))
-	_margin.add_theme_constant_override("margin_top", px(32))
+	# The screen's edges are padding inside the top, middle and bottom parts, so the top and the
+	# bottom catch taps right up to the edges.
+	for zone: MarginContainer in [%TopZone, %Middle, %BottomZone]:
+		for side in ["left", "right"]:
+			zone.add_theme_constant_override("margin_" + side, px(12))
+	%TopZone.add_theme_constant_override("margin_top", px(32))
+	%BottomZone.add_theme_constant_override("margin_bottom", px(12))
 	_clock.add_theme_font_size_override("font_size", px(20))
 	_message.add_theme_color_override("font_color", Color(1.0, 0.92, 0.6))
 	_menu_title.add_theme_font_size_override("font_size", px(16))
