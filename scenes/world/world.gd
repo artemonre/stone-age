@@ -1213,7 +1213,7 @@ func plan_walk_near(character: Character, cell: Vector2i) -> Dictionary:
 					best = path
 					best_cost = path_cost(path)
 		# Already as close as it gets: nowhere to go.
-		if here and best.is_empty():
+		if here:
 			return {path = []}
 		if not best.is_empty():
 			return {path = best}
