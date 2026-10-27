@@ -109,7 +109,7 @@ Every hex has one main thing to do something with, sometimes one extra:
   | Lit fire | Cook if there is raw food at hand; else Boil if there is water to boil; else Feed the fire |
   | Unlit fireplace | Light the fire |
   | Rock, cliff | Gather stones |
-  | Shallow water | its one catch |
+  | Shallow water | none: walking there (its catch is in the long-press menu) |
   | Spring, rain catcher | Drink |
   | Pile, crate, suitcase, lean-to | Open |
 
