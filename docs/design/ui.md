@@ -154,7 +154,7 @@ tree or lit a fire. A tap must be cheap and safe.
   on mobile; it doesn't fit steps on hexes that cost game minutes), a strict double tap (timing is
   hard with one hand and forces a wait before every tap).
 
-## Step 5: walking where you know, and into the unknown (M4, agreed 2026-10-30, not built)
+## Step 5: walking where you know, and into the unknown (M4, built 2026-10-30)
 
 Walking used the real map, fog included: a tap far away found the best way through hexes never
 seen (it found the way up the mountain on its own). Now walking uses only what the character knows.

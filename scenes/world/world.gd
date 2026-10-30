@@ -79,6 +79,9 @@ const SUMMIT_VIEW := 35
 ## hexes; by day (or at night with light) and at night without light.
 const STEP_KNOWN := 4.0
 const STEP_UNKNOWN := 6.0
+## Shifts the straight line into the fog a hair, so a line running exactly between two hexes
+## always takes the same one.
+const FOG_LINE_NUDGE := 1e-6
 const STEP_KNOWN_DARK := 6.0
 const STEP_UNKNOWN_DARK := 10.0
 ## The fog also covers this many hexes of open sea around the map.
@@ -447,6 +450,7 @@ func _blocks_sight(cell: Vector2i, eye: int) -> bool:
 ## Marks a hex as known on the map (a map read, a place heard of).
 func mark_seen(cell: Vector2i) -> void:
 	_seen[cell] = true
+	_open_path_point(cell)
 	_fog_cell(cell)
 	_show_known()
 
@@ -467,6 +471,7 @@ func update_sight() -> void:
 		player.knowledge.notice(["place:summit"])
 	for cell: Vector2i in now:
 		_seen[cell] = true
+		_open_path_point(cell)
 		# Seeing wild ginger is half of the idea of ginger tea.
 		if not player.practice.has("seen_ginger") and resource_max(cell, "ginger") > 0:
 			player.practice["seen_ginger"] = 1
@@ -1261,6 +1266,54 @@ func plan_action(character: Character, cell: Vector2i, id: String) -> Dictionary
 	return {path = best, action = action} if best_cost < INF else {}
 
 
+## The next step of a walk into the fog (docs/design/ui.md, step 5), chosen with what is in sight
+## now: {cell}, or {stop = "arrived"} or {stop = "blocked"}. `start` is where the walk began,
+## `walked` the hexes walked on it.
+func fog_step(from: Vector2i, goal: Vector2i, start: Vector2i, walked: Dictionary) -> Dictionary:
+	if from == goal:
+		return {stop = "arrived"}
+	var here := hex_distance(from, goal)
+	# Next to a goal that can't be walked onto: as close as it gets.
+	if here == 1 and is_seen(goal) and not is_passable(goal):
+		return {stop = "arrived"}
+	# Only the 3 hexes towards the goal: straight on first, then forward-left and forward-right,
+	# the closer first, on a tie the one nearer the line from the start to the goal.
+	var straight: Vector2i = HexAStar.line(from, goal, FOG_LINE_NUDGE)[1]
+	var ahead := neighbors(straight)
+	var sides: Array[Vector2i] = neighbors(from).filter(func(c: Vector2i) -> bool: return c in ahead)
+	sides.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		if hex_distance(a, goal) != hex_distance(b, goal):
+			return hex_distance(a, goal) < hex_distance(b, goal)
+		return _off_line(a, start, goal) < _off_line(b, start, goal))
+	var choices: Array[Vector2i] = [straight]
+	choices.append_array(sides)
+	for cell in choices:
+		# Free, not walked on this trip, not farther from the goal, not past it.
+		if not is_passable(cell) or not can_step(from, cell) or walked.has(cell) \
+				or hex_distance(cell, goal) > here or _past_goal(cell, start, goal):
+			continue
+		return {cell = cell}
+	return {stop = "blocked"}
+
+
+## How far a hex is from the straight line between two others (in map pixels).
+func _off_line(cell: Vector2i, a: Vector2i, b: Vector2i) -> float:
+	var dir := (cell_to_position(b) - cell_to_position(a)).normalized()
+	var offset := cell_to_position(cell) - cell_to_position(a)
+	return absf(dir.cross(offset))
+
+
+## Whether a hex is beyond the goal, seen from the start (a hex level with it, within half a hex,
+## isn't).
+func _past_goal(cell: Vector2i, start: Vector2i, goal: Vector2i) -> bool:
+	var a := cell_to_position(start)
+	var line := cell_to_position(goal) - a
+	if line.is_zero_approx():
+		return false
+	var half_hex := (cell_to_position(Vector2i(0, 1)) - cell_to_position(Vector2i.ZERO)).length() / 2.0
+	return (cell_to_position(cell) - a).dot(line.normalized()) > line.length() + half_hex + 0.01
+
+
 ## Hexes to step through from start to goal (start excluded); empty if unreachable.
 func find_path(start: Vector2i, goal: Vector2i) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
@@ -1835,6 +1888,7 @@ func _restore(saved: Dictionary) -> void:
 	_washup_day = int(saved.get("washup_day", 1))
 	for c: Array in saved.get("seen", []):
 		_seen[Vector2i(c[0], c[1])] = true
+		_open_path_point(Vector2i(c[0], c[1]))
 		_fog_cell(Vector2i(c[0], c[1]))
 	for c: Array in saved.get("known_piles", []):
 		var pile := pile_at(Vector2i(c[0], c[1]))
@@ -1957,6 +2011,12 @@ func _build_paths() -> void:
 		_update_path_point(cell)
 
 
+## A hex just seen: paths may go over it from now on.
+func _open_path_point(cell: Vector2i) -> void:
+	if _astar.has_point(_id(cell)):
+		_astar.set_point_disabled(_id(cell), false)
+
+
 ## Adds or removes a hex from pathfinding after its object changed.
 func _update_path_point(cell: Vector2i) -> void:
 	if not _terrain.has(cell):
@@ -1966,6 +2026,8 @@ func _update_path_point(cell: Vector2i) -> void:
 		if not _astar.has_point(id):
 			# Paths keep out of the water unless there is no other way.
 			_astar.add_point(id, cell_to_position(cell), step_cost(cell))
+			# Paths go only over hexes the character has seen, never through the fog.
+			_astar.set_point_disabled(id, not _seen.has(cell))
 		else:
 			_astar.set_point_weight_scale(id, step_cost(cell))
 		for side in neighbors(cell):

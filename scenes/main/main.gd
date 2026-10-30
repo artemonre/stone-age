@@ -20,6 +20,8 @@ const WALK_HERE := "walk_here"
 const AUTOSAVE_MINUTES := 60.0
 ## Holding a finger this long (seconds) is a long press: the hex's menu, with Observe.
 const LONG_PRESS := 0.45
+## Paths go only over hexes the character has seen.
+const NO_KNOWN_WAY := "You don't know a way there."
 
 var _zoom := 4
 var _pressed := false
@@ -40,6 +42,9 @@ var _long_fired := false
 var _marked := Vector2i.ZERO
 var _has_mark := false
 var _mark_action := ""
+## Walking into the fog, one step at a time (docs/design/ui.md, step 5): {goal, start, walked,
+## next}; empty when not.
+var _fog_walk := {}
 ## The zoom a new game starts with (about DEFAULT_HEXES_ACROSS hexes across).
 var _default_zoom := 4
 ## Placing a building: its action id, the hex the blueprint is on, and the view to go back to.
@@ -59,7 +64,9 @@ func _ready() -> void:
 	_camera.position = _world.player.position
 	_clamp_camera()
 	_hud.setup(_world.player, _world)
-	_hud.task_requested.connect(func(task: Dictionary) -> void: _world.player.command([], task))
+	_hud.task_requested.connect(func(task: Dictionary) -> void:
+		_fog_walk = {}
+		_world.player.command([], task))
 	# Opening a storage or a pile: the storage window.
 	_world.window_requested.connect(func(cell: Vector2i) -> void: _hud.open_window("storage", cell))
 	_world.observed.connect(func(title: String, text: String) -> void: _hud.show_event(title, text))
@@ -75,7 +82,9 @@ func _ready() -> void:
 	_world.player.task_changed.connect(_on_player_task_changed)
 	var player := _world.player
 	player.interrupted.connect(func(title: String, text: String) -> void:
-		_hud.ask_to_go_on(title, text, player.go_on, player.stop_work))
+		_hud.ask_to_go_on(title, text, player.go_on, func() -> void:
+			_fog_walk = {}
+			player.stop_work()))
 	player.interruption_over.connect(_hud.end_question)
 	_world.player.body.died.connect(_on_player_died)
 	GameClock.ticked.connect(_autosave_tick)
@@ -210,6 +219,7 @@ func _tap(screen_position: Vector2, long_press := false) -> void:
 	_hud.show_hex(cell)
 	var player := _world.player
 	var own := cell == player.next_cell()
+	_fog_walk = {}
 	if long_press:
 		# Out of sight nothing is known for sure about a hex: what it was, and Walk.
 		if not own and not _world.in_sight(cell):
@@ -239,14 +249,40 @@ func _tap(screen_position: Vector2, long_press := false) -> void:
 			all.append_array(_world.rules.cell_actions(cell))
 			_show_action_menu(cell, _without_observe(all), "You")
 		return
-	# Any other hex: walk onto it, or as close as possible to one that can't be walked onto.
+	# Any other hex: walk onto it, or as close as possible to one that can't be walked onto; into
+	# the fog step by step.
 	_mark(cell)
+	if not _world.is_seen(cell):
+		_walk_into_fog(cell)
+		return
 	var plan := _world.plan_walk_near(player, cell)
 	if plan.is_empty():
-		_hud.show_message("Can't go there")
+		_hud.show_message(NO_KNOWN_WAY)
 		return
 	if not plan.path.is_empty():
 		player.command(plan.path)
+
+
+## Walking into the fog: each step is chosen when the one before ends, with what is in sight then.
+func _walk_into_fog(goal: Vector2i) -> void:
+	var from := _world.player.next_cell()
+	_fog_walk = {goal = goal, start = from, walked = {from: true}}
+	_fog_step()
+
+
+func _fog_step() -> void:
+	var player := _world.player
+	var step := _world.fog_step(player.next_cell(), _fog_walk.goal, _fog_walk.start, _fog_walk.walked)
+	if step.has("cell"):
+		_fog_walk.walked[step.cell] = true
+		_fog_walk.next = step.cell
+		var path: Array[Vector2i] = [step.cell]
+		player.command(path)
+		return
+	if step.stop == "blocked":
+		player.show_problem("sneakers")
+		_hud.show_message("The way is blocked.")
+	_fog_walk = {}
 
 
 ## Marks a hex: the marker on it, and its main action's icon.
@@ -382,6 +418,11 @@ func _grouped(options: Array) -> Array:
 
 func _on_action_chosen(id: String, cell: Vector2i, times: int) -> void:
 	GameClock.release("menu")
+	_fog_walk = {}
+	if id == WALK_HERE and not _world.is_seen(cell):
+		_mark(cell)
+		_walk_into_fog(cell)
+		return
 	# "cook:raw_fish": an action and what it is done with.
 	var food := id.get_slice(":", 1) if id.contains(":") else ""
 	id = id.get_slice(":", 0)
@@ -391,7 +432,7 @@ func _on_action_chosen(id: String, cell: Vector2i, times: int) -> void:
 	if times > 1 and plan.has("action"):
 		plan.action.repeat = times
 	if plan.is_empty():
-		_hud.show_message("Can't get there")
+		_hud.show_message(NO_KNOWN_WAY)
 		return
 	_mark(cell)
 	# Already as close as it gets: nothing to do.
@@ -469,6 +510,10 @@ func _on_player_task_changed(text: String) -> void:
 	GameClock.action_minutes = _world.player.current_task_minutes()
 	GameClock.walking = _world.player.current_task().get("kind") == "walk"
 	_refresh_mark()
+	# A step into the fog done: the next one.
+	var player := _world.player
+	if not _fog_walk.is_empty() and text.is_empty() and not player.is_busy() and player.cell == _fog_walk.get("next"):
+		_fog_step.call_deferred()
 
 
 ## The menu sits next to its hex on screen, so it closes when the view moves.
