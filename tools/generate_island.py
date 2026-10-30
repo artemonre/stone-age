@@ -310,10 +310,13 @@ while len(short_way) < 2 * SHORT_WAY_TREES + 2 or mountain_distance(short_way[-1
 short_trees = short_way[1:-1:2]
 ways = set(long_way) | set(short_way)
 
-# The wall of trees before the way up: every hex below the slope within two steps, and both sides
-# of the short way; the ways themselves stay open but for the short way's trees.
+# The wall of trees before the way up: every hex below the slope within two steps, both sides of
+# the short way, and the outer side of the long way (it is entered only from the north shore);
+# the ways themselves stay open but for the short way's trees.
+LONG_WAY_ENTRANCE = 2
+walled = set(short_way[1:-1]) | set(long_way[LONG_WAY_ENTRANCE:])
 wall = [cell for cell in cells if open_land(cell) and cell not in ways
-        and (distance(cell, slope) <= 2 or any(n in short_way[1:-1] for n in neighbors(*cell)))]
+        and (distance(cell, slope) <= 2 or any(n in walled for n in neighbors(*cell)))]
 for cell in wall + short_trees:
     terrain[cell] = "grass_dark"
     place("tree", cell)
@@ -437,6 +440,8 @@ with_trees = reach(blockers)
 without_trees = reach(blockers - trees)
 assert slope in with_trees, "the long way up is blocked"
 # The short way: open once its own trees are chopped, and only then (the long way left aside).
+# The long way: only from its start on the north shore.
+assert slope not in reach(blockers | set(long_way[:LONG_WAY_ENTRANCE])), "the long way can be joined from the side"
 long_only = set(long_way) - {slope_foot}
 assert slope not in reach(blockers | long_only), "the short way is open without an axe"
 assert slope in reach((blockers - set(short_trees)) | long_only), "the short way is blocked"
