@@ -211,6 +211,11 @@ func _tap(screen_position: Vector2, long_press := false) -> void:
 	var player := _world.player
 	var own := cell == player.next_cell()
 	if long_press:
+		# Out of sight nothing is known for sure about a hex: what it was, and Walk.
+		if not own and not _world.in_sight(cell):
+			var walk: Array[String] = [WALK_HERE]
+			_show_action_menu(cell, walk, _world.describe(cell, false))
+			return
 		var actions := _world.rules.cell_actions(cell)
 		if own:
 			var all := _world.rules.self_actions(player)
@@ -380,7 +385,7 @@ func _on_action_chosen(id: String, cell: Vector2i, times: int) -> void:
 	# "cook:raw_fish": an action and what it is done with.
 	var food := id.get_slice(":", 1) if id.contains(":") else ""
 	id = id.get_slice(":", 0)
-	var plan := _world.plan_walk(_world.player, cell) if id == WALK_HERE else _world.plan_action(_world.player, cell, id)
+	var plan := _world.plan_walk_near(_world.player, cell) if id == WALK_HERE else _world.plan_action(_world.player, cell, id)
 	if not food.is_empty() and plan.has("action"):
 		plan.action.food = food
 	if times > 1 and plan.has("action"):
@@ -389,6 +394,9 @@ func _on_action_chosen(id: String, cell: Vector2i, times: int) -> void:
 		_hud.show_message("Can't get there")
 		return
 	_mark(cell)
+	# Already as close as it gets: nothing to do.
+	if plan.path.is_empty() and not plan.has("action"):
+		return
 	_world.player.command(plan.path, plan.get("action", {}))
 
 

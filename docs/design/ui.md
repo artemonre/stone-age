@@ -147,6 +147,8 @@ tree or lit a fire. A tap must be cheap and safe.
   the shallows); with none, a tap opens the character menu (rest, sleep, gathering underfoot).
   When the own hex has a main action, the character menu is under the long press.
 - **Long press** anywhere opens the full menu, Observe at the end, as before (it marks the hex too).
+  On a hex out of sight it only says what the hex is (as last seen, without what can only be
+  seen right now, like a fire's hours left) and offers **Walk** (as close as possible): no actions.
 - Gone: the double tap to walk and the 0.15 s wait before a tap acts.
 - To judge in the play-test. Alternatives discussed: a virtual stick (Stardew Valley offers one
   on mobile; it doesn't fit steps on hexes that cost game minutes), a strict double tap (timing is

@@ -1015,10 +1015,14 @@ func lit_fire_near(cell: Vector2i) -> MapObject:
 
 
 ## Display name of what is on a hex: its object, or else its terrain.
-func describe(cell: Vector2i) -> String:
+## `live`: with what can only be seen right now (a fire's hours left, the water in a rain
+## catcher, a lean-to's state); without it, just what the hex is (for hexes out of sight).
+func describe(cell: Vector2i, live := true) -> String:
 	if not is_seen(cell):
 		return "Unexplored"
 	var obj := object_at(cell)
+	if not live and obj and obj.type in ["fireplace", "rain_catcher", "lean_to"]:
+		return {fireplace = "Fireplace", rain_catcher = "Rain catcher", lean_to = "Lean-to"}[obj.type]
 	if obj and obj.type == "fireplace":
 		return "Fire  ·  %d h left" % ceili(obj.fuel / 60.0) if obj.fuel > 0.0 else "Fireplace"
 	if obj and obj.type == "rain_catcher":
