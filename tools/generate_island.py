@@ -6,7 +6,8 @@ docs/design/island.md (coordinates below are in that sketch's units):
 - a rounded triangle: the north coast the longest side, tilted (lower in the west), the south
   coast short; the crash beach in the south-west corner, the wreck in the sea off it;
 - the mountain in the north-east: cliffs all round (into the sea, into the lagoon), a rain-fed
-  rock pool on its plateau, one slope up, hidden behind a wall of trees (an axe opens the way);
+  rock pool on its plateau, one slope up behind a wall of trees: a long way round with no trees
+  from the north shore, or a short way straight through the forest, 3 trees to chop;
 - a small hill with a cave between the west shore and the mountain;
 - the lagoon on the east side, closed off by a reef that leads to a tiny islet;
 - sandy beaches from the start along the south and up the east side; rocky shores on the west
@@ -23,6 +24,8 @@ SEED = 11
 COLS = 36
 ROWS = 60
 OUT = "data/maps/island.json"
+# Trees to chop on the short way up the mountain.
+SHORT_WAY_TREES = 3
 
 LETTERS = {"grass": "g", "grass_dark": "h", "sand": "s", "water": "w", "fresh_water": "f", "dirt": "d",
            "stone": "r", "cliff": "c", "shallow": "l", "scrub": "b", "lagoon": "o", "reef": "e", "pools": "p"}
@@ -274,12 +277,47 @@ suitcase_cell = next((cell for cell in around[1:] if terrain[cell] == "sand"), a
 reserved = {pool, slope, start, crate_cell, suitcase_cell, summit, cave, *neighbors(*cave), *neighbors(*pool),
             *in_front(suitcase_cell), *in_front(crate_cell), *in_front(start)}
 
-# The wall of trees before the way up: every hex below the slope within two steps.
-wall = [cell for cell in cells if cell not in mountain and cell not in hill and cell != slope
-        and distance(cell, slope) <= 2 and terrain[cell] not in ("water", "lagoon", "reef", "shallow")]
-for cell in wall:
+# Two ways to the slope (docs/design/island.md). The long one: no trees, along the foot of the
+# cliffs from the north coast. The short one: straight out from the slope through the forest, a
+# tree on every other hex (2 or 3 to chop), trees on both sides.
+def open_land(cell):
+    return terrain[cell] not in ("water", "lagoon", "reef", "shallow", "fresh_water", "cliff")         and cell not in mountain and cell not in hill
+
+
+def mountain_distance(cell):
+    return min(distance(cell, m) for m in mountain)
+
+
+foot = {cell for cell in cells if open_land(cell) and mountain_distance(cell) == 1}
+slope_foot = min((n for n in neighbors(*slope) if n in foot), key=lambda cell: distance(cell, start_guess))
+came_from = {slope_foot: None}
+queue = deque([slope_foot])
+while queue:
+    cell = queue.popleft()
+    for n in neighbors(*cell):
+        if n in foot and n not in came_from:
+            came_from[n] = cell
+            queue.append(n)
+north_end = min((cell for cell in came_from if coastal(cell)), key=lambda cell: sketch(cell)[1])
+long_way = [north_end]
+while came_from[long_way[-1]] is not None:
+    long_way.append(came_from[long_way[-1]])
+short_way = [slope_foot]
+# The slope's foot, then tree, open, tree, open, tree, and out of the forest.
+while len(short_way) < 2 * SHORT_WAY_TREES + 2 or mountain_distance(short_way[-1]) < 4:
+    short_way.append(min((n for n in neighbors(*short_way[-1]) if open_land(n) and n not in short_way),
+                         key=lambda cell: distance(cell, start_guess)))
+short_trees = short_way[1:-1:2]
+ways = set(long_way) | set(short_way)
+
+# The wall of trees before the way up: every hex below the slope within two steps, and both sides
+# of the short way; the ways themselves stay open but for the short way's trees.
+wall = [cell for cell in cells if open_land(cell) and cell not in ways
+        and (distance(cell, slope) <= 2 or any(n in short_way[1:-1] for n in neighbors(*cell)))]
+for cell in wall + short_trees:
     terrain[cell] = "grass_dark"
     place("tree", cell)
+reserved |= ways
 
 for cell in cells:
     if cell in reserved or cell in taken or distance(cell, crash) <= 2:
@@ -397,8 +435,11 @@ def reach(blocked):
 
 with_trees = reach(blockers)
 without_trees = reach(blockers - trees)
-assert slope not in with_trees, "the way up is open without an axe"
-assert slope in without_trees, "the way up can't be reached even without trees"
+assert slope in with_trees, "the long way up is blocked"
+# The short way: open once its own trees are chopped, and only then (the long way left aside).
+long_only = set(long_way) - {slope_foot}
+assert slope not in reach(blockers | long_only), "the short way is open without an axe"
+assert slope in reach((blockers - set(short_trees)) | long_only), "the short way is blocked"
 assert any(n in without_trees for n in neighbors(*pool)), "the pool can't be reached"
 assert cave in with_trees, "the cave can't be reached"
 assert any(n in with_trees for n in neighbors(*crate_cell)), "the crate can't be reached"
@@ -462,5 +503,6 @@ for o in objects:
     counts[o["type"]] = counts.get(o["type"], 0) + 1
 print("objects:", counts)
 print("terrain:", {t: sum(v == t for v in terrain.values()) for t in LETTERS})
+print("long way %d hexes from %s, short way %d hexes with %d trees" % (len(long_way), north_end, len(short_way), len(short_trees)))
 print("wall %d trees, driftwood %d hexes, islet %d hexes, bird cliffs %d" % (len(wall), len(driftwood), len(islet), len(bird_cliffs)))
 print("walk from start to the summit, axe in hand: about %d steps" % distance(start, summit))

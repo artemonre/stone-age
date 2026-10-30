@@ -31,9 +31,12 @@ Status: **M4, built 2026-10-22.** Waiting for play-testing. Open: the Dr. Stone 
   realistic than a spring on a summit; full in the wet season, shrinking in the dry season; clean
   water). Its sides facing the open sea (north, east) drop as cliffs into the sea; its south side
   drops into the lagoon (seabirds nest there).
-- **Forest all around the mountain**, and a **wall of trees** at the way up: the plateau can't be
-  reached without an axe (the stone axe is an early discovery: the first big goal; the first days
-  live on the crash supplies, coconuts and rain).
+- **Forest all around the mountain**, and a **wall of trees** at the way up. Two ways lead to the
+  slope (changed 2026-10-30):
+  - **the long way**, with no trees: from the north shore (west of the mountain) along the foot of
+    the cliffs, about 15 hexes;
+  - **the short way**, straight through the forest south of the slope: a tree on every other hex
+    (tree, open, tree...), 3 trees to chop with the axe, the forest on both sides.
 - **The lagoon** on the east side, between the mountain and the beach; the **reef** closes it off
   from the sea (walkable at low tide) and leads to a tiny **islet**, reachable only at low tide (a
   natural spot for a special place).
