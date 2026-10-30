@@ -154,6 +154,32 @@ tree or lit a fire. A tap must be cheap and safe.
   on mobile; it doesn't fit steps on hexes that cost game minutes), a strict double tap (timing is
   hard with one hand and forces a wait before every tap).
 
+## Step 5: walking where you know, and into the unknown (M4, agreed 2026-10-30, not built)
+
+Walking used the real map, fog included: a tap far away found the best way through hexes never
+seen (it found the way up the mountain on its own). Now walking uses only what the character knows.
+
+- **A goal you have seen** (in sight or remembered): the usual pathfinding, but only over hexes
+  you have seen, as you last saw them. Never through the fog. If you know no way there, the
+  character doesn't move and the log says "You don't know a way there."
+- **A goal in the fog** (unexplored): no pathfinding. Each step is chosen with what is in sight
+  then, by five rules (tried in an interactive playground, see the chat of 2026-10-30):
+  1. Only the 3 hexes **towards the goal**: the next hex on the straight line to it (worked out
+     again from where the character stands, so "straight" turns as they go), and the two next
+     to it (forward-left, forward-right).
+  2. Straight first. A **side step** is fine if it doesn't take the character **farther** from the
+     goal (closer or the same distance); between two equal ones, the one nearer the line from
+     where the walk started to the goal.
+  3. If the goal is **next to** the character and can't be walked onto (a tree, a cliff, the
+     sea): **arrived**, stop at once (as close as it gets).
+  4. Never step back onto a hex already **walked on this trip**.
+  5. Never step **past the goal**, seen from where the walk started (a hex level with the goal,
+     within half a hex, isn't past it).
+  When no step is allowed, the character stops and the log says "The way is blocked." Steps into
+  the unknown keep their 6 minutes.
+- Walk in the long-press menu (also on hexes out of sight) follows the same rules.
+- So the way up the mountain has to be found by exploring (the long way starts on the north shore).
+
 ## Known problems
 
 - **The hex menu overflowed** (before steps 1 and 2): some hexes offered so many actions that the

@@ -121,6 +121,7 @@ Done 2026-10-16 ([design](docs/design/discoveries.md)). Its numbers are first gu
 - [x] Fewer actions at every moment: Build window, constructions, one source per hex, Walk and double tap, hint cards, self-care from the Body tab, categories in the hex menu ([ui](docs/design/ui.md))
 - [x] A main action per hex (smart: the fire cooks, boils or is fed depending on what you have; trees and palms are chopped); long press opens the full menu with Observe at the end; only actions on constructions and on hexes you can't walk onto are done from next to them, everything else standing on the hex with what is there ([ui](docs/design/ui.md))
 - [x] Tap and tap again (play-test: actions on a single tap happened by accident): a tap walks towards the hex and marks it, showing its main action's icon; a tap on the marked hex does it; long press opens the full menu. On trial: to be judged in the play-test ([ui](docs/design/ui.md))
+- [ ] Walking only with what you know: to a seen hex, pathfinding over seen hexes only (never through the fog); into the fog, step by step by five rules (towards the goal, side steps never farther, arrived next to a blocked goal, never back, never past the goal) ([ui](docs/design/ui.md))
 
 **Done when:** the island feels alive and dangerous, and exploring it is worth the risk.
 
