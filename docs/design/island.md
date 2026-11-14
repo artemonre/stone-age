@@ -35,8 +35,10 @@ Status: **M4, built 2026-10-22.** Waiting for play-testing. Open: the Dr. Stone 
   slope (changed 2026-10-30):
   - **the long way**, with no trees: from the north shore (west of the mountain) along the foot of
     the cliffs, about 15 hexes, walled by trees on its outer side, so it is entered only from the north;
-  - **the short way**, straight through the forest south of the slope: a tree on every other hex
-    (tree, open, tree...), 3 trees to chop with the axe, the forest on both sides.
+  - **the short way**, straight through the forest south of the slope: tree, open, tree, open,
+    the slope: 2 trees to chop with the axe (changed 2026-11-14 from 3).
+  - The wall is 3 trees thick along both ways (2 by the lagoon, where the shallows come close), so
+    nowhere is there a way in with fewer chops than the short way.
 - **The lagoon** on the east side, between the mountain and the beach; the **reef** closes it off
   from the sea (walkable at low tide) and leads to a tiny **islet**, reachable only at low tide (a
   natural spot for a special place).

@@ -4,6 +4,7 @@ extends CanvasLayer
 ## Sizes are in dp, like an Android app: 1 dp = screen dpi / 160 pixels.
 
 signal wait_pressed
+signal restart_pressed
 signal action_chosen(id: String, cell: Vector2i, times: int)
 signal menu_closed
 signal task_requested(task: Dictionary)
@@ -111,6 +112,9 @@ func _ready() -> void:
 	_pause.pressed.connect(func() -> void:
 		_on_pause_pressed()
 		close_settings())
+	%Restart.pressed.connect(func() -> void:
+		close_settings()
+		restart_pressed.emit())
 	%EventOk.pressed.connect(_on_event_ok_pressed)
 	_update_controls()
 	var timer := Timer.new()
@@ -774,7 +778,7 @@ func _apply_scale(dp: float) -> void:
 	_event_title.add_theme_color_override("font_color", Palette.TITLE)
 	for overlay: PanelContainer in [_menu, _event, _settings]:
 		overlay.add_theme_stylebox_override("panel", panel_style())
-	for button: Button in [%CharacterButton, %InventoryButton, %MakeButton, %Wait, %EventOk, %Settings, _model, _pause]:
+	for button: Button in [%CharacterButton, %InventoryButton, %MakeButton, %Wait, %EventOk, %Settings, _model, _pause, %Restart]:
 		_style_button(button)
 	# The bottom bar: text only, the three buttons sharing the width.
 	for button: Button in [%CharacterButton, %InventoryButton, %MakeButton]:

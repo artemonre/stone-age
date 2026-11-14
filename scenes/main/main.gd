@@ -71,6 +71,7 @@ func _ready() -> void:
 	_world.window_requested.connect(func(cell: Vector2i) -> void: _hud.open_window("storage", cell))
 	_world.observed.connect(func(title: String, text: String) -> void: _hud.show_event(title, text))
 	_hud.wait_pressed.connect(_on_wait_pressed)
+	_hud.restart_pressed.connect(restart)
 	_hud.action_chosen.connect(_on_action_chosen)
 	_hud.build_requested.connect(_start_building)
 	_hud.build_confirmed.connect(_confirm_building)

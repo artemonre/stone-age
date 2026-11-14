@@ -7,7 +7,7 @@ docs/design/island.md (coordinates below are in that sketch's units):
   coast short; the crash beach in the south-west corner, the wreck in the sea off it;
 - the mountain in the north-east: cliffs all round (into the sea, into the lagoon), a rain-fed
   rock pool on its plateau, one slope up behind a wall of trees: a long way round with no trees
-  from the north shore, or a short way straight through the forest, 3 trees to chop;
+  from the north shore, or a short way straight through the forest, 2 trees to chop;
 - a small hill with a cave between the west shore and the mountain;
 - the lagoon on the east side, closed off by a reef that leads to a tiny islet;
 - sandy beaches from the start along the south and up the east side; rocky shores on the west
@@ -25,7 +25,9 @@ COLS = 36
 ROWS = 60
 OUT = "data/maps/island.json"
 # Trees to chop on the short way up the mountain.
-SHORT_WAY_TREES = 3
+SHORT_WAY_TREES = 2
+# How many trees thick the wall round the way up is.
+WALL_DEPTH = 3
 
 LETTERS = {"grass": "g", "grass_dark": "h", "sand": "s", "water": "w", "fresh_water": "f", "dirt": "d",
            "stone": "r", "cliff": "c", "shallow": "l", "scrub": "b", "lagoon": "o", "reef": "e", "pools": "p"}
@@ -303,20 +305,20 @@ long_way = [north_end]
 while came_from[long_way[-1]] is not None:
     long_way.append(came_from[long_way[-1]])
 short_way = [slope_foot]
-# The slope's foot, then tree, open, tree, open, tree, and out of the forest.
-while len(short_way) < 2 * SHORT_WAY_TREES + 2 or mountain_distance(short_way[-1]) < 4:
+# The slope's foot, then tree, open, tree, open, tree, and on out through the wall's depth.
+while len(short_way) < 2 * SHORT_WAY_TREES + 2 + WALL_DEPTH or mountain_distance(short_way[-1]) < 4:
     short_way.append(min((n for n in neighbors(*short_way[-1]) if open_land(n) and n not in short_way),
                          key=lambda cell: distance(cell, start_guess)))
-short_trees = short_way[1:-1:2]
+short_trees = short_way[1:2 * SHORT_WAY_TREES:2]
 ways = set(long_way) | set(short_way)
 
-# The wall of trees before the way up: every hex below the slope within two steps, both sides of
-# the short way, and the outer side of the long way (it is entered only from the north shore);
-# the ways themselves stay open but for the short way's trees.
+# The wall of trees before the way up, WALL_DEPTH trees thick: below the slope, both sides of the
+# short way, and the outer side of the long way (it is entered only from the north shore); the
+# ways themselves stay open but for the short way's trees.
 LONG_WAY_ENTRANCE = 2
-walled = set(short_way[1:-1]) | set(long_way[LONG_WAY_ENTRANCE:])
+walled = set(short_way[1:2 * SHORT_WAY_TREES]) | set(long_way[LONG_WAY_ENTRANCE:]) | {slope}
 wall = [cell for cell in cells if open_land(cell) and cell not in ways
-        and (distance(cell, slope) <= 2 or any(n in walled for n in neighbors(*cell)))]
+        and min(distance(cell, w) for w in walled) <= WALL_DEPTH]
 for cell in wall + short_trees:
     terrain[cell] = "grass_dark"
     place("tree", cell)
@@ -440,8 +442,35 @@ with_trees = reach(blockers)
 without_trees = reach(blockers - trees)
 assert slope in with_trees, "the long way up is blocked"
 # The short way: open once its own trees are chopped, and only then (the long way left aside).
+def fewest_chops(closed):
+    """The fewest trees to chop to get from outside the wall to the slope (the long way's
+    entrance closed), by the cheapest way."""
+    best = {slope: 0}
+    queue = deque([slope])
+    while queue:
+        cell = queue.popleft()
+        for n in neighbors(*cell):
+            if terrain[n] in ("water", "fresh_water", "cliff", "lagoon") or n in closed                     or abs(heights.get(n, 0) - heights.get(cell, 0)) > 1:
+                continue
+            cost = best[cell] + (1 if n in blockers else 0)
+            if cost < best.get(n, 99):
+                best[n] = cost
+                if n in blockers:
+                    queue.append(n)
+                else:
+                    queue.appendleft(n)
+    return min(d for cell, d in best.items() if cell not in blockers and cell not in ways
+               and cell not in mountain and mountain_distance(cell) > WALL_DEPTH + 1)
+
+
 # The long way: only from its start on the north shore.
 assert slope not in reach(blockers | set(long_way[:LONG_WAY_ENTRANCE])), "the long way can be joined from the side"
+# Next to the long way's start the wall can't be thick (the start stays open), and chopping there
+# gains nothing: so the long way counts as entered only past its first WALL_DEPTH hexes.
+entrance = set(long_way[:LONG_WAY_ENTRANCE + WALL_DEPTH])
+# No way in needs fewer chops than the short way (by the lagoon the shallows come close to the
+# slope, so the wall there can't be WALL_DEPTH thick).
+assert fewest_chops(entrance) >= SHORT_WAY_TREES, "a way in with fewer chops than the short way"
 long_only = set(long_way) - {slope_foot}
 assert slope not in reach(blockers | long_only), "the short way is open without an axe"
 assert slope in reach((blockers - set(short_trees)) | long_only), "the short way is blocked"
