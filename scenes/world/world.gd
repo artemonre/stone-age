@@ -428,7 +428,7 @@ func _in_line_of_sight(from: Vector2i, to: Vector2i) -> bool:
 		var clear := true
 		var path := HexAStar.line(from, to, nudge)
 		for i in range(1, path.size() - 1):
-			if _blocks_sight(path[i], height(from)):
+			if _blocks_sight(path[i], height(from), i == path.size() - 2):
 				clear = false
 				break
 		if clear:
@@ -437,11 +437,12 @@ func _in_line_of_sight(from: Vector2i, to: Vector2i) -> bool:
 
 
 ## A tree, dense scrub, or ground higher than the eye (a cliff seen from below) hides what is
-## behind it.
-func _blocks_sight(cell: Vector2i, eye: int) -> bool:
+## behind it. A tree or scrub hides only what is beyond the hex right behind it (`just_before`:
+## the target is that hex), so the ground just behind a tree shows.
+func _blocks_sight(cell: Vector2i, eye: int, just_before := false) -> bool:
 	if height(cell) > eye:
 		return true
-	if height(cell) < eye:
+	if height(cell) < eye or just_before:
 		return false
 	var obj := object_at(cell)
 	return terrain_at(cell) == "scrub" or (obj != null and obj.type == "tree")

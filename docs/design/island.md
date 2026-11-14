@@ -108,7 +108,8 @@ Status: **M4, built 2026-10-22.** Waiting for play-testing. Open: the Dr. Stone 
 - Sight: **3 hexes by day**, **2 at night with light**, **1 without**. Light: a lit fire (lights the
   hexes around it, so a camp shows at night), a **torch** (new: dry palm leaves or coconut husk on a
   stick, burns about an hour), the **phone's flashlight** (drains the battery fast). Trees and
-  scrub block it: the first tree is seen, past it only where the next hex is open. Height adds range
+  scrub block it: the first tree is seen, and the hex right behind it (changed 2026-11-14: the
+  ground just behind a tree shows), but nothing beyond that. Height adds range
   (the plateau, a cliff top). All to be tuned, kept realistic.
 - **The sea to the horizon**: by day, standing at the water's edge, one sees across the sea: in each
   direction where the next hex is water, a band three hexes wide (the straight line and the two
