@@ -687,7 +687,8 @@ func show_event(title: String, text: String, button := "OK", action := Callable(
 
 
 ## Something stopped the work: the reason, then Continue or Stop (docs/design/interruptions.md).
-func ask_to_go_on(title: String, text: String, on_continue: Callable, on_stop: Callable) -> void:
+func ask_to_go_on(title: String, text: String, on_continue: Callable, on_stop: Callable,
+		labels: Array[String] = ["Continue", "Stop"]) -> void:
 	hide_actions()
 	if _window and _window.visible:
 		_window.close()
@@ -697,7 +698,7 @@ func ask_to_go_on(title: String, text: String, on_continue: Callable, on_stop: C
 	for child in _choices.get_children():
 		_choices.remove_child(child)
 		child.queue_free()
-	for choice: Array in [["Continue", on_continue], ["Stop", on_stop]]:
+	for choice: Array in [[labels[0], on_continue], [labels[1], on_stop]]:
 		var button := Button.new()
 		button.text = choice[0]
 		_style_button(button)

@@ -106,7 +106,7 @@ Done 2026-10-16 ([design](docs/design/discoveries.md)). Its numbers are first gu
 - [ ] Clay (maybe): for pottery later
 - [x] Mountains: plateaus ringed by cliff hexes (impassable rock with a face towards the lower side), slopes to walk up; stones at cliffs ([design](docs/design/heights.md))
 - [x] Running out and growing back: branches and leaves per hex grow back over days, stones plenty, chopped trees stay gone ([living island](docs/design/living_island.md))
-- [x] Tides: two a day; low tide opens the reef and tide pools, high tide floods a strip of beach and takes things left there ([living island](docs/design/living_island.md))
+- [x] Tides: two a day; low tide opens the reef and tide pools, high tide floods a strip of beach and takes things left there; caught on the reef, swim back to land ([living island](docs/design/living_island.md))
 - [x] Dangers, never an instant death: reef sharks drawn by a fresh catch, stonefish on the reef (soak in hot water), sea snakes, coral cuts ([dangers](docs/design/dangers.md))
 - [x] Animals: coconut crabs (night), seabirds and their eggs, reef fish, reef sharks, stonefish; lizards and fruit bats as life (moving even while paused); a few seen animals with simple behaviour; day and night rhythm; sea snakes, harmless if left alone ([living island](docs/design/living_island.md))
 - [x] Wild plants: coconut, pandanus fruit, wild ginger; a poisonous plant maybe later

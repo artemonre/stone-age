@@ -87,6 +87,7 @@ func _ready() -> void:
 			_fog_walk = {}
 			player.stop_work()))
 	player.interruption_over.connect(_hud.end_question)
+	_world.reef_covered_under_player.connect(_on_reef_covered)
 	_world.player.body.died.connect(_on_player_died)
 	GameClock.ticked.connect(_autosave_tick)
 
@@ -262,6 +263,29 @@ func _tap(screen_position: Vector2, long_press := false) -> void:
 		return
 	if not plan.path.is_empty():
 		player.command(plan.path)
+
+
+## The tide covered the reef under the character: swim to the nearest land, or stay. A walk
+## already under way just goes on, swimming.
+func _on_reef_covered() -> void:
+	var player := _world.player
+	if player.current_task().get("kind") == "walk":
+		return
+	player.stop_work()
+	_fog_walk = {}
+	GameClock.hold("tide")
+	_hud.ask_to_go_on("The sea covers the reef",
+		"The tide has come in: the water is up to your chest. You can swim back, slowly, but you'll get soaked.",
+		func() -> void:
+			GameClock.release("tide")
+			var plan := _world.plan_swim_out(player)
+			if plan.is_empty():
+				_hud.show_message(NO_KNOWN_WAY)
+			else:
+				_mark(plan.path[-1])
+				player.command(plan.path),
+		func() -> void: GameClock.release("tide"),
+		["Swim to land", "Stay"])
 
 
 ## Walking into the fog: each step is chosen when the one before ends, with what is in sight then.

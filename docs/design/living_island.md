@@ -37,6 +37,11 @@ infection, sun and heat, seasons) are the next topic.
 - **Low tide**: the reef and the tide pools can be reached (more shellfish).
 - **High tide**: a strip of beach becomes shallows, cutting off some paths and taking away things
   left there.
+- **Caught on the reef by the tide** (added 2026-11-17): no one is stuck. Standing on the covered
+  reef, one can swim over it to the nearest place to stand (the shore, the shallows or the islet),
+  3× slower than a step on land, and everything worn and carried gets soaked. From land the covered
+  reef still can't be entered. When the reef goes under, a card offers **Swim to land** or
+  **Stay** (a walk already under way just goes on, swimming). Caught on the islet: wait for low tide.
 - The map shows the water rise and fall; observing the sea tells whether it is coming or going.
 
 ## Wild plants

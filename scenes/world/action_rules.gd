@@ -2037,7 +2037,9 @@ func _put_on_feet(ch: Character, item: Dictionary) -> void:
 ## Each step wears footwear out; a bare foot can be cut. Wading soaks legs and feet.
 func on_step(ch: Character, cell: Vector2i) -> void:
 	world.update_sight()
-	if world.terrain_at(cell) == "reef":
+	if world.is_covered_reef(cell):
+		_swim_step(ch)
+	elif world.terrain_at(cell) == "reef":
 		_reef_step(ch)
 	var feet = ch.inventory.worn.get("feet")
 	var terrain := world.terrain_at(cell)
@@ -2081,6 +2083,21 @@ func _think_of_hot_drink(ch: Character, water: String) -> void:
 		ch.practice["wanted_hot_drink"] = 1
 		world.message.emit("Brr. Something hot to drink would be good now.")
 		ch.knowledge.check(ch, world)
+
+
+## Swimming over the covered reef soaks everything: clothes, and all that is carried.
+func _swim_step(ch: Character) -> void:
+	var soaked := false
+	var stacks: Array = ch.worn_stacks()
+	for e: Dictionary in ch.inventory.entries():
+		stacks.append(e.stack)
+	for s: Dictionary in stacks:
+		if Data.item(s.id).get("wets", false) and Data.wetness(s) < 2:
+			Data.set_wetness(s, 2)
+			soaked = true
+	if soaked:
+		world.message.emit("You swim. The sea soaks you and everything you carry.")
+		ch.inventory.changed.emit()
 
 
 ## A step on the reef: a hidden stonefish, or sharp coral.

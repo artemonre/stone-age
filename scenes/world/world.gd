@@ -3,6 +3,8 @@ extends Node2D
 ## The hex world: terrain, objects, piles of items, fires, pathfinding, and how
 ## weather and time act on things lying around. Action logic lives in ActionRules.
 
+## The tide covered the reef the character stands on.
+signal reef_covered_under_player
 signal message(text: String)
 ## Items in a place changed (a pile, the crate...): open windows refresh.
 signal storage_changed
@@ -29,6 +31,10 @@ const TERRAIN := {
 const IMPASSABLE_TERRAIN := ["water", "fresh_water", "cliff", "lagoon"]
 ## How many times longer a step onto these takes: wading, the reef, pushing through scrub.
 const STEP_COST := {shallow = 2.0, reef = 2.0, scrub = 1.5}
+## Swimming over the reef the tide has covered: only to get out of the water, slow.
+const SWIM_COST := 3.0
+## No hex: swimming out to the nearest land, wherever it is.
+const NOWHERE := Vector2i(-100000, -100000)
 
 ## Heights are in half-levels: 0 ground, 1 a slope, 2 a plateau one level up, and so on.
 ## A step of one half-level is walkable. Mountains are ringed by cliff hexes (impassable rock)
@@ -650,6 +656,8 @@ func _update_tide() -> void:
 			if _terrain[cell] == "reef":
 				_ground.set_cell(cell, 0, TERRAIN["reef" if open else "shallow"])
 				_update_path_point(cell)
+		if not open and player != null and is_covered_reef(player.cell):
+			reef_covered_under_player.emit()
 	var flooded := level > BEACH_FLOODED_ABOVE
 	if flooded != _beach_flooded:
 		_beach_flooded = flooded
@@ -705,8 +713,15 @@ func is_passable(cell: Vector2i) -> bool:
 	return obj == null or not OBJECTS[obj.type].get("blocks", false)
 
 
+## The reef under the high tide: no walking onto it, only swimming off it.
+func is_covered_reef(cell: Vector2i) -> bool:
+	return terrain_at(cell) == "reef" and not _reef_open
+
+
 ## How many times longer a step onto this hex takes (wading is slow).
 func step_cost(cell: Vector2i) -> float:
+	if is_covered_reef(cell):
+		return SWIM_COST
 	return float(STEP_COST.get(terrain_at(cell), 1.0))
 
 
@@ -1317,6 +1332,8 @@ func _past_goal(cell: Vector2i, start: Vector2i, goal: Vector2i) -> bool:
 
 ## Hexes to step through from start to goal (start excluded); empty if unreachable.
 func find_path(start: Vector2i, goal: Vector2i) -> Array[Vector2i]:
+	if is_covered_reef(start):
+		return _swim_path(start, goal)
 	var result: Array[Vector2i] = []
 	if not _astar.has_point(_id(start)) or not _astar.has_point(_id(goal)):
 		return result
@@ -1325,6 +1342,55 @@ func find_path(start: Vector2i, goal: Vector2i) -> Array[Vector2i]:
 	if not result.is_empty():
 		result.remove_at(0)
 	return result
+
+
+## The way to the nearest land for a character in the water over the covered reef: {path} or
+## {} if there's none.
+func plan_swim_out(character: Character) -> Dictionary:
+	var path := _swim_path(character.next_cell(), NOWHERE)
+	return {path = path} if not path.is_empty() else {}
+
+
+## Out of the water over the covered reef: swimming over seen covered reef to a seen hex out
+## of it, then on to the goal (NOWHERE: just out, land before the shallows). Empty if there's no
+## way.
+func _swim_path(start: Vector2i, goal: Vector2i) -> Array[Vector2i]:
+	var best: Array[Vector2i] = []
+	var best_cost := INF
+	var came := {start: start}
+	var ring: Array[Vector2i] = [start]
+	var swum := 0
+	while not ring.is_empty() and swum * SWIM_COST < best_cost:
+		swum += 1
+		var next: Array[Vector2i] = []
+		for c in ring:
+			for n in neighbors(c):
+				if came.has(n) or not _seen.has(n) or not can_step(c, n):
+					continue
+				if is_covered_reef(n):
+					came[n] = c
+					next.append(n)
+					continue
+				if not is_passable(n):
+					continue
+				var rest: Array[Vector2i] = []
+				if goal != NOWHERE and n != goal:
+					rest = find_path(n, goal)
+					if rest.is_empty():
+						continue
+				var path: Array[Vector2i] = []
+				var back := c
+				while back != start:
+					path.push_front(back)
+					back = came[back]
+				path.append(n)
+				path.append_array(rest)
+				var cost := path_cost(path) + (SWIM_COST if goal == NOWHERE and _is_sea(n) else 0.0)
+				if cost < best_cost:
+					best = path
+					best_cost = cost
+		ring = next
+	return best
 
 
 # --- Objects and piles -----------------------------------------------------
