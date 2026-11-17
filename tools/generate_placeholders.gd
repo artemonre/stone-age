@@ -322,9 +322,12 @@ const LATER_TILES := [
 	["shallow", "5fa8e6", "9ccff5", "4f96d6", "3a78b8"],
 	["scrub", "6f8f3a", "4f6a26", "5f7f32", "4a5a26"],
 	["lagoon", "3fb5c4", "7fd8e0", "35a0b0", "2a8090"],
-	["reef", "d4a38a", "efd2b8", "bf8c72", "8a6a4a"],
+	["reef", "86cfd2", "e08a6c", "6fb8c0", "8a6a4a"],
 	["pools", "8a9298", "5fa8e6", "767e84", "5e6468"],
+	["reef_covered", "5aa2dc", "7a86b8", "4a90cc", "3a78b8"],
 ]
+## Coral under the water: more patches on the reef tiles (their own random numbers).
+const CORAL := {reef = ["e08a6c", "f2b49a", 14], reef_covered = ["7a86b8", "6a78a8", 10]}
 
 
 func _tiles() -> Image:
@@ -344,6 +347,13 @@ func _tiles() -> Image:
 			_px(img, ox + 8 + int(_rnd() * 16), 3 + 3 + int(_rnd() * 10), Color(t[2]), 2 if water else 1)
 	if all.size() > TILES.size():
 		_seed = saved_seed
+	var keep := _seed
+	_seed = 7
+	for i in all.size():
+		var coral: Array = CORAL.get(all[i][0], [])
+		for k in (0 if coral.is_empty() else int(coral[2])):
+			_px(img, i * TILE_W + 9 + int(_rnd() * 14), 6 + int(_rnd() * 10), Color(coral[k % 2]), 2, 1)
+	_seed = keep
 	return img
 
 

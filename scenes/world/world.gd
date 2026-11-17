@@ -27,6 +27,8 @@ const TERRAIN := {
 	"lagoon": Vector2i(10, 0),
 	"reef": Vector2i(11, 0),
 	"pools": Vector2i(12, 0),
+	# The reef under the high tide: drawn only, the terrain stays "reef".
+	"reef_covered": Vector2i(13, 0),
 }
 const IMPASSABLE_TERRAIN := ["water", "fresh_water", "cliff", "lagoon"]
 ## How many times longer a step onto these takes: wading, the reef, pushing through scrub.
@@ -654,7 +656,7 @@ func _update_tide() -> void:
 		_reef_open = open
 		for cell: Vector2i in _terrain:
 			if _terrain[cell] == "reef":
-				_ground.set_cell(cell, 0, TERRAIN["reef" if open else "shallow"])
+				_ground.set_cell(cell, 0, TERRAIN["reef" if open else "reef_covered"])
 				_update_path_point(cell)
 		if not open and player != null and is_covered_reef(player.cell):
 			reef_covered_under_player.emit()
@@ -1883,7 +1885,8 @@ func _load_map(path: String, saved: Dictionary) -> void:
 		for x in row.length():
 			var cell := Vector2i(x, y)
 			_terrain[cell] = legend[row[x]]
-			_ground.set_cell(cell, 0, TERRAIN[_terrain[cell]])
+			# The reef starts under the water; the tide shows it when it goes out.
+			_ground.set_cell(cell, 0, TERRAIN["reef_covered" if _terrain[cell] == "reef" else _terrain[cell]])
 	_find_flood_strip()
 	if not saved.is_empty():
 		_restore(saved)
