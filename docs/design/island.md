@@ -1,6 +1,6 @@
 # The island, moving and seeing
 
-Status: **M4, built 2026-10-22.** Waiting for play-testing. Open: the Dr. Stone nod on the islet.
+Status: **M4, built 2026-10-22.** Waiting for play-testing. The Dr. Stone nod on the islet (the statue) is agreed, not built.
 
 ## The island
 
@@ -54,7 +54,7 @@ Status: **M4, built 2026-10-22.** Waiting for play-testing. Open: the Dr. Stone 
 - **A small hill** (4–6 hexes, can't be climbed) between the west shore and the mountain, with the
   cave (below).
 
-## Special places (built 2026-10-22; the Dr. Stone nod still to find)
+## Special places (built 2026-10-22; the statue on the islet agreed 2026-11-17, not built)
 
 - **The cave** in the small hill: a dry shelter with no building, safe in storms; tally marks for
   days on the wall (*Cast Away*), and a **rusty skate blade** that can be cleaned and sharpened into a
@@ -62,10 +62,21 @@ Status: **M4, built 2026-10-22.** Waiting for play-testing. Open: the Dr. Stone 
 - **The summit lookout**: the view from the top reveals a big part of the island, about 30–40
   hexes around: the lagoon and the islet for sure, but not the whole island.
 - **Bird cliffs** over the lagoon: eggs, by climbing.
-- **The islet**: something mysterious and pretty, never explained. A *Dr. Stone* nod is wanted but
-  still to find: a plain statue isn't enough; idea: a few small stone birds frozen mid-flight on the
-  rocks (in the series swallows were petrified too), maybe with a cracked stone hand. To think
-  about more.
+- **The islet: the statue** (the *Dr. Stone* nod, agreed 2026-11-17, not built). Never explained.
+  - A stone statue stands on the islet. Its description: "A strangely lifelike stone statue of a
+    young man, caught mid-stride, one arm raised as if about to explain something. Thin cracks run
+    across its face. A stone swallow sits on its shoulder. Its fingers clutch a rolled-up papyrus."
+    (The cracks and the swallow are the nods: petrified people crack like that, and the swallows
+    were petrified too.)
+  - **Take the papyrus** (an action on the statue, once): the papyrus goes into the inventory, and
+    the description loses its last sentence.
+  - **The papyrus** can be read (an item action): a hand-drawn sheet in Senku's style, arrows,
+    sketches and notes in the margins, "100% guaranteed" at the bottom: the recipe for a
+    **coconut telephone**. Reading it teaches the recipe (and adds a codex entry). Placeholder
+    picture for now, the real drawing with the art (M6).
+  - **The coconut telephone**: made from two coconut shell halves and a cord. Using it: "You speak
+    into the shell. Nobody answers. The stone swallow on the statue tilts its head." It does
+    nothing else: just for fun.
 - **A war relic**: a WWII plane's **engine, overgrown in the bush** (lost by a plane, no people);
   metal and a true codex story (Pacific islands are scattered with such remains).
 - **Driftwood beach** on the windward south-east: wind and current pile up logs, planks, rope and
