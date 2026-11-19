@@ -1,5 +1,14 @@
 {
 	"_about": "Castaway technologies (docs/design/discoveries.md). start: the state at the start (unknown, idea, theory). opens_when: alternatives, each a list of conditions that must all hold, moving it to theory. actions: the actions it unlocks. make: a recipe for the Make tab (more_makes: further recipes, each with its own id and name). tools in recipes are not used up: blade (a sharp edge), hammerstone (another stone), sheet (the aluminium sheet).",
+	"coconut_telephone": {
+		"name": "Coconut telephone",
+		"topic": "tools",
+		"start": "unknown",
+		"idea": "Talking along a cord.",
+		"how": "Make a small hole in the middle of two coconut shell halves with a sharp edge, thread a long cord through and knot it inside. Pull the cord tight and speak into one shell: the other one talks. 100% guaranteed.",
+		"make": { "action": "make_coconut_telephone", "uses": { "coconut_shell": 2 }, "lashing": true, "tools": ["blade"], "gives": { "coconut_telephone": 1 } },
+		"reality": "Sound is a vibration: the shell gathers your voice and shakes the tight cord, the cord shakes the other shell, and that one shakes the air again. Tin-can and string telephones work for tens of metres, as long as the cord stays tight and touches nothing. Who would anyone call from here, though?"
+	},
 	"fire": {
 		"name": "Fire",
 		"topic": "fire",

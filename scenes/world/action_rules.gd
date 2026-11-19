@@ -33,6 +33,15 @@ const STONEFISH_CHANCE := 0.01
 const CORAL_CUT_CHANCE := 0.04
 const FOOTWEAR_ON_REEF := 0.25
 const SEA_SNAKE_BITE := 0.02
+## What the statue's papyrus says (docs/design/island.md; the drawing comes with the art).
+const PAPYRUS_TEXT := "A sheet crammed with sketches, arrows and notes scribbled in the margins. Across the top, in big letters: COCONUT TELEPHONE!
+
+1. Two coconut shell halves. Poke a small hole in the middle of each.
+2. A long cord through both holes, knotted inside.
+3. Pull it TIGHT. Speak into one shell, listen at the other.
+
+In the margin: \"Sound = vibration! The cord carries it. Slack cord = no call.\"
+At the bottom, underlined twice: 100% guaranteed."
 ## Soaking a stonefish sting in hot water breaks the venom down this much.
 const SOAK_EASES := 1.0
 const WRAP_STRIPS := 3
@@ -178,6 +187,9 @@ func cell_actions(cell: Vector2i) -> Array[String]:
 			ok = world.terrain_at(cell) != "" and world.in_sight(cell)
 		elif target.begins_with("resource:"):
 			ok = world.resource_max(cell, target.substr(9)) > 0
+		# The papyrus is taken only once.
+		if ok and id == "take_papyrus" and obj.used:
+			ok = false
 		if ok and _known(world.player, id):
 			result.append(id)
 	return result
@@ -1259,6 +1271,12 @@ func _finish(ch: Character, task: Dictionary) -> void:
 				world.message.emit("You pry loose wires and a sheet of old metal. The rest is rusted solid.")
 			else:
 				world.message.emit("Nothing more comes off: the rest is rusted solid.")
+		"papyrus":
+			var statue := world.object_at(task.target)
+			if statue and not statue.used:
+				statue.used = true
+				_give(ch, Data.stack("papyrus", 1))
+				world.message.emit("The stone fingers let go of the papyrus easily, as if they had been waiting.")
 		"hatch":
 			world.message.emit("It won't budge: rusted shut. 4 8 15 16 23 42... someone has been counting something.")
 		"dig_x":
@@ -1403,6 +1421,10 @@ func item_actions(ch: Character, sel: Dictionary) -> Array:
 					[_need("resource", _available(ch, ch.cell, "stones") > 0, "A stone", "needs a stone")]))
 			if s.id == "bottle_map":
 				result.append(_option("read_map", "Read the map", "look"))
+			if s.id == "papyrus":
+				result.append(_option("read_papyrus", "Read", "look"))
+			if s.id == "coconut_telephone":
+				result.append(_option("use_telephone", "Speak into it", "telephone"))
 			if s.id == "torch" and float(s.data.get("lit", 0.0)) <= 0.0:
 				result.append(_option("light_torch", "Light", "fire",
 					[_need("condition", world.lit_fire_near(ch.cell) != null, "A fire next to you", "needs a fire next to you")]))
@@ -1477,6 +1499,10 @@ func item_action(ch: Character, id: String, sel: Dictionary, amount := -1) -> Di
 	match id:
 		"read_map":
 			_read_map(ch, sel.stack)
+		"read_papyrus":
+			_read_papyrus(ch)
+		"use_telephone":
+			world.message.emit("You speak into the shell. Nobody answers. The stone swallow on the statue tilts its head.")
 		"eat", "drink_item", "focus_sunlight", "open_coconut", "restore_blade", "wrap_blanket", "twist_rope", "knap_stone", "break_shard", "sharpen", "new_handle", "tear_strips", "tie_bag", "make_wraps", "weave_sandals":
 			return make_item_task(id, sel.stack, ch.cell)
 		"untie":
@@ -2126,6 +2152,13 @@ func _read_map(ch: Character, stack: Dictionary) -> void:
 		world.add_object("x_mark", cell)
 	world.mark_seen(cell)
 	world.message.emit("A hand-drawn map of this very island! An X near the small hill, inland.")
+
+
+## The papyrus from the statue: a hand-drawn sheet in a scientist's hurried style, the recipe
+## for a coconut telephone. Reading it teaches the recipe.
+func _read_papyrus(ch: Character) -> void:
+	world.observed.emit("The papyrus", PAPYRUS_TEXT)
+	ch.knowledge.advance("coconut_telephone", Knowledge.State.THEORY)
 
 
 ## A stone or a sharp edge to crack a coconut open.

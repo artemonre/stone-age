@@ -487,6 +487,9 @@ bird_cliffs = sorted((cell for cell in mountain if terrain[cell] == "cliff"),
 engine = nearest([cell for cell in cells if terrain[cell] == "grass_dark" and cell not in taken
                   and cell in with_trees], ENGINE)
 place("engine", engine)
+# The statue (the Dr. Stone nod) in the middle of the islet.
+statue = min(islet, key=lambda cell: sum(distance(cell, other) for other in islet))
+place("statue", statue)
 place("cave", cave, storage=[{"id": "rusty_blade"}])
 # The easter eggs: the hatch in a quiet patch of grass, the burned rum barrels on the south-east
 # beach, the treasure map's X under a palm by the hill, and the map itself washing up some day.

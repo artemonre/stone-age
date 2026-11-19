@@ -70,6 +70,7 @@ const OBJECTS := {
 	"engine": {texture = preload("res://art/placeholder/engine.png"), anchor = Vector2(8, 10)},
 	"hatch": {texture = preload("res://art/placeholder/hatch.png"), anchor = Vector2(7, 5)},
 	"rum_barrels": {texture = preload("res://art/placeholder/rum_barrels.png"), anchor = Vector2(8, 7)},
+	"statue": {texture = preload("res://art/placeholder/statue.png"), anchor = Vector2(7, 23)},
 	"x_mark": {texture = preload("res://art/placeholder/x_mark.png"), anchor = Vector2(4, 4)},
 	"castaway": {texture = preload("res://art/placeholder/castaway.png"), anchor = Vector2(6, 12)},
 }
@@ -148,6 +149,8 @@ const BLANKET_WARMS := 15.0
 ## Tall things: they give shade, a lean-to leans on them, they turn see-through in front of
 ## the character.
 const TALL := ["tree", "palm", "pandanus"]
+## Special places added to the map later: old saved games get them too.
+const ADDED_LATER := ["statue"]
 ## Things built on a hex (docs/design/ui.md): walked through, used from the hex or next to it;
 ## nothing lies or is gathered on their hex.
 const CONSTRUCTIONS := ["fireplace", "lean_to", "rain_catcher"]
@@ -1081,7 +1084,8 @@ func observe(cell: Vector2i) -> String:
 	var d := Data.descriptions
 	var obj := object_at(cell)
 	if obj:
-		texts.append(d.objects.get(obj.type, ""))
+		# The statue without its papyrus.
+		texts.append(d.objects.get(obj.type + ("_empty" if obj.type == "statue" and obj.used else ""), ""))
 		if obj.type == "fireplace":
 			texts.append("The fire will burn about %d more hours." % ceili(obj.fuel / 60.0) if obj.fuel > 0.0 else "No fire burns in it.")
 		elif obj.type == "lean_to":
@@ -1898,6 +1902,12 @@ func _load_map(path: String, saved: Dictionary) -> void:
 	_find_flood_strip()
 	if not saved.is_empty():
 		_restore(saved)
+		# Special places added after the game was saved appear in it too.
+		for obj: Dictionary in data.objects:
+			var at := Vector2i(obj.cell[0], obj.cell[1])
+			if obj.type in ADDED_LATER and object_at(at) == null:
+				_spawn(obj.type, at)
+				_update_path_point(at)
 		return
 	for obj: Dictionary in data.objects:
 		var cell := Vector2i(obj.cell[0], obj.cell[1])

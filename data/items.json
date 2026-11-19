@@ -52,6 +52,8 @@
 	"pandanus_fruit": { "name": "Pandanus fruit", "description": "A big fruit of tough, wedge-shaped keys: chew the soft, sweet base of each. Keeps a few days.", "icon": "pandanus_fruit", "size": "medium", "stack": 3, "decay_days": 6, "eat": { "food": 12 } },
 	"rusty_blade": { "name": "Rusty skate blade", "description": "An ice-skate blade, of all things, rusted brown. Cleaned and sharpened on a stone, it would cut again.", "icon": "shard", "size": "small" },
 	"skate_blade": { "name": "Skate blade", "description": "A skate's steel blade, cleaned and sharpened on a stone: a fine knife.", "icon": "shard", "size": "small", "blade": true },
+	"papyrus": { "name": "Papyrus", "description": "A rolled-up sheet of papyrus, taken from the statue's fingers. Something is drawn on it.", "icon": "papyrus", "size": "small", "wets": true },
+	"coconut_telephone": { "name": "Coconut telephone", "description": "Two coconut shell halves joined by a long cord. 100% guaranteed.", "icon": "telephone", "size": "medium" },
 	"bottle_map": { "name": "Bottle with a map", "description": "A corked bottle with a rolled-up paper inside: a hand-drawn map with an X.", "icon": "bottle", "size": "small" },
 	"torch": { "name": "Torch", "description": "Dry palm leaves bound to a stick. Lit at a fire, it burns about an hour: light to see and walk by at night. Rain puts it out.", "icon": "torch", "size": "medium", "burns_minutes": 60 },
 	"phone": { "name": "Phone", "description": "Your phone. No signal here, and the battery won't last. Its flashlight lights the way at night, but drains the battery fast.", "icon": "phone", "size": "tiny", "battery_per_day": 50 },

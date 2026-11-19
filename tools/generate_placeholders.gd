@@ -223,6 +223,8 @@ const MORE_ICONS := {
 	small_fish = ["..........", "..........", "..lll.....", "llllkl....", "..lll.....", ".....lll..", "...llllkl.", ".....lll..", "..........", ".........."],
 	small_fish_cooked = ["..........", "..........", "..www.....", "wwwwkw....", "..www.....", ".....www..", "...wwwwkw.", ".....www..", "..........", ".........."],
 	gig = ["......W.W.", ".....W.W.W", ".....wwww.", "......kw..", ".....w....", "....w.....", "...w......", "..w.......", ".w........", "w........."],
+	papyrus = ["..........", "hh........", "hdddddddh.", "hdkkkdkdh.", ".hdddddddh", ".hdkdkkkdh", ".hdddddddh", ".hdkkdkddh", "..hhhhhhhh", ".........."],
+	telephone = ["..........", "TT......TT", "tTT....TTt", "ttT....Ttt", "tt.T..T.tt", "t...TT...t", "..........", "..........", "..........", ".........."],
 	poison = ["..........", "..WWWWW...", ".WWWWWWW..", ".WkkWkkW..", ".WkkWkkW..", ".WWWkWWW..", "..WWWWW...", "..W.W.W...", "..........", ".........."],
 }
 const ICON_COLORS := {
@@ -278,6 +280,7 @@ func _init() -> void:
 	_save(_hatch(), "hatch.png")
 	_save(_rum_barrels(), "rum_barrels.png")
 	_save(_x_mark(), "x_mark.png")
+	_save(_statue(), "statue.png")
 
 
 func _rnd() -> float:
@@ -482,6 +485,35 @@ func _rum_barrels() -> Image:
 		_px(img, p[0], p[1], Color("3a2a1c"), 3, 2)
 		_px(img, p[0], p[1], Color("6b4a2a"), 1, 1)
 	_px(img, 7, 5, Color("8a5a2c"), 2, 1)
+	return img
+
+
+## A stone statue of a young man mid-stride, one arm raised, a stone swallow on the shoulder,
+## a rolled papyrus in the other hand; cracks across the face.
+func _statue() -> Image:
+	var img := Image.create(14, 25, false, Image.FORMAT_RGBA8)
+	var stone := Color("a8a49a")
+	var dark := Color("7e7a72")
+	var crack := Color("4e4a44")
+	_shadow(img, 7, 23, 6)
+	_px(img, 3, 21, dark, 8, 3) # the base
+	_px(img, 4, 15, stone, 2, 6) # legs, mid-stride
+	_px(img, 8, 15, stone, 2, 6)
+	_px(img, 7, 17, stone, 1, 2)
+	_px(img, 4, 8, stone, 6, 8) # body
+	_px(img, 8, 8, dark, 2, 8)
+	_px(img, 10, 3, stone, 2, 6) # the raised arm
+	_px(img, 2, 9, stone, 2, 5) # the other arm, down
+	_px(img, 1, 13, Color("e8dcb0"), 2, 3) # the papyrus
+	_px(img, 5, 2, stone, 4, 5) # head
+	_px(img, 4, 1, dark, 6, 2) # spiky hair
+	_px(img, 5, 0, dark, 1, 1)
+	_px(img, 8, 0, dark, 1, 1)
+	_px(img, 6, 3, crack, 1, 1) # cracks
+	_px(img, 7, 4, crack, 1, 2)
+	_px(img, 6, 6, crack, 2, 1)
+	_px(img, 3, 6, dark, 2, 2) # the swallow on the shoulder
+	_px(img, 2, 6, crack, 1, 1)
 	return img
 
 
