@@ -131,7 +131,7 @@ Done 2026-10-16 ([design](docs/design/discoveries.md)). Its numbers are first gu
 - [ ] Two endings (details below): the hidden **bold rescue** and the guided **long raft escape**
 - [ ] Quest system (data-driven): objectives, steps, hints, quest log
 - [ ] Real stories in the codex, unlocked by related actions: Alexander Selkirk (4+ years, rescued by a passing ship in 1709), the Pikelot SOS rescues (2020 and 2024), Kon-Tiki (1947), Poon Lim (133 days adrift), Steven Callahan (76 days), José Salvador Alvarenga (about 14 months adrift)
-- [ ] 🔶 **How much story**: who the castaway is, the crash, notes or memories, a companion object like Wilson
+- [ ] The story, kept light ([story](docs/design/story.md)): no name or backstory; a black screen with a few lines at the start; the phone's messages from before the flight (a plain list of cards); an American football in the suitcase (its use decided later)
 - [ ] Days survived counter and an end screen per ending
 
 ### Ending 1: the bold rescue (hidden, quick, luck)
