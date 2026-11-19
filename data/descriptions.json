@@ -73,5 +73,11 @@
 		]
 	},
 	"mountain": "High up on the mountain. The view reaches far over the island.",
-	"slope": "A slope: the way up the mountain."
+	"slope": "A slope: the way up the mountain.",
+	"animals": {
+		"snake": "A banded sea snake rests on the rocks. Best left alone.",
+		"crab": "A coconut crab is out, clacking about with its huge claws.",
+		"fin": "A dark fin cuts through the water: a reef shark.",
+		"bird": "Seabirds wheel and cry above the cliffs."
+	}
 }

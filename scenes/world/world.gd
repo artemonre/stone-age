@@ -1104,6 +1104,8 @@ func observe(cell: Vector2i) -> String:
 	for kind: String in RESOURCES:
 		if resource_max(cell, kind) > 0:
 			texts.append(d.food[kind][0 if resource_left(cell, kind) > 0 else 1])
+	for kind in animals.seen_on(cell):
+		texts.append(d.animals.get(kind, ""))
 	var pile := pile_at(cell)
 	if pile:
 		var names: Array[String] = []
@@ -1122,6 +1124,12 @@ func codex_keys(cell: Vector2i) -> Array[String]:
 	for kind: String in RESOURCES:
 		if resource_max(cell, kind) > 0:
 			keys.append("resource:" + kind)
+	# The animals seen there: the dangerous ones have their codex entries.
+	var seen := animals.seen_on(cell)
+	if "snake" in seen:
+		keys.append("danger:sea_snake")
+	if "fin" in seen:
+		keys.append("danger:shark")
 	return keys
 
 

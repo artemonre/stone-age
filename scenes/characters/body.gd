@@ -19,6 +19,8 @@ const HOT_WARNING := 75.0
 
 ## Water empties in about 3 days, food in about a week, rest after about 40 hours awake.
 const WATER_PER_HOUR := 100.0 / 72.0
+## Asleep the body burns and loses less: hunger and thirst go this much slower.
+const SLEEP_NEEDS := 0.6
 ## Hunger (docs/design/health.md): the first half of the food bar empties in about a day,
 ## the second half in about three more. Then the days without food count: very hungry from
 ## the empty bar, starving STARVING_AFTER hours later, death after STARVE_DEATH hours (three
@@ -102,10 +104,11 @@ func tick(minutes: float, ctx: Dictionary) -> void:
 	needs.temperature = move_toward(needs.temperature, target, TEMPERATURE_RATE * hours)
 	_warn_temperature()
 	_warn_needs()
-	var work: float = HARD_WORK_WATER if ctx.get("hard", false) else (WALK_WATER if ctx.get("walking", false) else 1.0)
+	var asleep: float = SLEEP_NEEDS if ctx.get("sleeping", false) else 1.0
+	var work: float = HARD_WORK_WATER if ctx.get("hard", false) else (WALK_WATER if ctx.get("walking", false) else asleep)
 	needs.water = maxf(0.0, needs.water - WATER_PER_HOUR * work * _multiplier("water_multiplier") * _heat_factor() * hours)
 	var per_hour := 50.0 / (FOOD_FIRST_HALF_HOURS if needs.food > 50.0 else FOOD_SECOND_HALF_HOURS)
-	needs.food = maxf(0.0, needs.food - per_hour * hours)
+	needs.food = maxf(0.0, needs.food - per_hour * asleep * hours)
 	if needs.food <= 0.0:
 		starve_hours += hours
 	if hunger() != stage_before:

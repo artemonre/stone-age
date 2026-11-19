@@ -82,6 +82,16 @@ func _refresh_wild() -> void:
 			_wild[key] = sprite
 
 
+## The kinds of wild animals shown on a hex now ("snake", "crab", "fin", "bird").
+func seen_on(cell: Vector2i) -> Array[String]:
+	var kinds: Array[String] = []
+	for sprite: Sprite2D in _wild.values():
+		var info: Dictionary = sprite.get_meta("info")
+		if info.cell == cell and info.kind not in kinds:
+			kinds.append(info.kind)
+	return kinds
+
+
 ## Seabirds are out by day; at dusk they come home to the cliffs; at night they sleep there.
 func _birds_out() -> bool:
 	var hour := GameClock.hour()

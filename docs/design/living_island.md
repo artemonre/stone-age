@@ -30,6 +30,9 @@ infection, sun and heat, seasons) are the next topic.
 
 - Life changes with the time: coconut crabs come out at night, birds return to the cliffs at dusk,
   bats fly at dusk and night, lizards are out in the day.
+- **Observe** tells about the wild animals seen on the hex (a sea snake, a coconut crab, the
+  shark's fin, the seabirds); seeing a sea snake or the shark this way opens its codex entry (added
+  2026-11-19).
 
 ## Tides
 

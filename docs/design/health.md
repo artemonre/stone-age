@@ -38,6 +38,8 @@ Real-world background: hunger pangs are worst in the first 1–3 days, then fade
 
 - **Health** decides life and death. Need states and conditions damage it.
 - **Rest heals health**, but only when the other needs are fine and **no condition is active**.
+- **Asleep, hunger and thirst go slower**: 60% of the awake rate (added 2026-11-19; the body burns
+  about a third less in sleep).
 - **Sleeping halves every kind of health loss** (hunger, thirst, cold, heat, bleeding, illness...).
 - **Where you rest matters**: resting next to a tree recovers faster, in the shelter even faster.
 - **Death**: when health reaches zero the game is over, with the cause ("You died of thirst on day 3") and **Start again**. Below 15 health the player is warned.
