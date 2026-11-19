@@ -100,10 +100,9 @@ Done 2026-10-16 ([design](docs/design/discoveries.md)). Its numbers are first gu
 
 **Done when:** you can live on island food with home-made tools, and the first discoveries open one after another, each with a codex entry.
 
-## M4: World and dangers
+## M4: World and dangers ✅
 - [x] One designed island for Castaway, about 35 × 60 hexes (the generator stays for Part 2); its layout and special places are discussed later in M4 ([island](docs/design/island.md))
 - [x] A realistic small tropical island: beach and palms, coastal scrub, grass, dry forest, the rocky hill, pandanus; reef, lagoon and tide pools; no jungle, no bamboo; the thin stream from the pool is left for the art (M6) ([island](docs/design/island.md))
-- [ ] Clay (maybe): for pottery later
 - [x] Mountains: plateaus ringed by cliff hexes (impassable rock with a face towards the lower side), slopes to walk up; stones at cliffs ([design](docs/design/heights.md))
 - [x] Running out and growing back: branches and leaves per hex grow back over days, stones plenty, chopped trees stay gone ([living island](docs/design/living_island.md))
 - [x] Tides: two a day; low tide opens the reef and tide pools, high tide floods a strip of beach and takes things left there; caught on the reef, swim back to land ([living island](docs/design/living_island.md))
@@ -128,7 +127,7 @@ Done 2026-10-16 ([design](docs/design/discoveries.md)). Its numbers are first gu
 ## M5: Island content and ending
 - [ ] Full Castaway discovery tree (about 15–20 discoveries)
 - [ ] Shelter progression (lean-to → raised hut)
-- [ ] Water: collecting rain, coconuts, boiling (once a container exists), perhaps pottery
+- [ ] Water: collecting rain, coconuts, boiling (once a container exists); no clay or pottery on the island
 - [ ] Two endings (details below): the hidden **bold rescue** and the guided **long raft escape**
 - [ ] Quest system (data-driven): objectives, steps, hints, quest log
 - [ ] Real stories in the codex, unlocked by related actions: Alexander Selkirk (4+ years, rescued by a passing ship in 1709), the Pikelot SOS rescues (2020 and 2024), Kon-Tiki (1947), Poon Lim (133 days adrift), Steven Callahan (76 days), José Salvador Alvarenga (about 14 months adrift)

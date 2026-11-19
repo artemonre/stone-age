@@ -1,6 +1,6 @@
 # The island, moving and seeing
 
-Status: **M4, built 2026-10-22.** Waiting for play-testing. The Dr. Stone nod on the islet (the statue) built 2026-11-19.
+Status: **M4, built 2026-10-22, finished 2026-11-19.** The Dr. Stone nod on the islet (the statue) built 2026-11-19.
 
 ## The island
 
@@ -18,7 +18,7 @@ Status: **M4, built 2026-10-22.** Waiting for play-testing. The Dr. Stone nod on
   island's only fresh water source (see Layout).
 - A **stream** only as a picture: a thin trickle drawn through hexes down from the spring, not a
   water hex (art, M6).
-- **Clay**: maybe later (pottery).
+- **No clay** on the island (decided 2026-11-19): no pottery in Castaway.
 
 ## Layout (built 2026-10-22: `tools/generate_island.py`, places listed in the map's `places`)
 
