@@ -145,6 +145,7 @@ Inspired by real rescues: chances are highest in the first days, while people ar
 - 🔶 **Tuning**: window length, signal size, odds
 
 ### Ending 2: the long raft escape (guided, quest-driven)
+Agreed 2026-11-22 ([endings](docs/design/endings.md)): a raft site on the shore (logs, rope, a mast, a pandanus sail, a steering oar, a required roof; the aluminium sheet as roof catches rain at sea); days of water and food; leave at high tide with an offshore wind or be thrown on the reef; the voyage told by preparation; no water: 1% rescue.
 Inspired by *Cast Away* and Kon-Tiki: the raft takes you to where ships pass.
 - A **quest line with hints**: what to build, which supplies are needed, when to leave
 - Preparation: a raft from logs and cordage, a sail, water storage, preserved food (dried fish, coconuts)

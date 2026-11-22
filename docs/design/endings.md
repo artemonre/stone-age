@@ -62,3 +62,44 @@ Each pass checks what is signalling at any moment during it; several signals eac
 
 The plane turns, circles low and waggles its wings. The end screen: "The next morning a boat comes
 around the reef…", with the days survived.
+
+## Ending 2: the raft escape (guided)
+
+Agreed 2026-11-22. The quests show the way (see Quests).
+
+### The raft
+
+- A **site on the shore** (a beach hex next to the sea), filled trip by trip like the SOS sign.
+- **The deck**: about 8 logs lashed with about 6 ropes (more rope, sturdier).
+- **A mast** (a straight log) and **a sail woven from pandanus leaves** (real: Pacific voyagers
+  sailed on pandanus mats).
+- **A steering oar**: a branch and a split log.
+- **A roof against the sun: required** (we're smart: no open sea without shade). Palm leaves, or
+  the **aluminium sheet**, which also **catches rain at sea** (extra days of water; Steven Callahan
+  lived 76 days adrift partly on caught rain). The sheet is no sail: too small, heavy up high,
+  can't be lowered in a squall.
+
+### Supplies
+
+- Loaded into the raft's storage and counted as **days of water** and **days of food**.
+- Water: filled bottles, whole green coconuts (they keep for weeks). Food: smoked fish, coconuts,
+  pandanus fruit. A spear on board: fishing at sea counts a little.
+
+### Leaving: wind and tide
+
+- The trade wind blows from the south-east, onto the island. Now and then (more often around
+  storms) it turns and blows **off the shore** for a day or so. **Observe** on the sea tells the
+  wind.
+- Leave at **high tide** with the **wind off the shore**. At a wrong moment the surf throws the raft
+  onto the reef: it breaks (some logs and rope lost), you wash ashore bruised, and rebuild. Not the
+  end.
+- Start with the quest's hint and Observe; see in the play-test whether it's enough.
+
+### The voyage
+
+No sea phase: a few illustrated text screens; the story depends on what was prepared:
+- **well prepared** (10+ days of water, food, sail, roof): a short voyage, a container ship;
+- **barely**: weeks adrift, thirst and sunburn, a fishing boat just in time;
+- **no water at all**: allowed (the quest warns "You'd never make it without water"); about **1%**
+  of rescue (a few days without water is survivable, enough to get past the horizon and be seen),
+  otherwise lost at sea.
