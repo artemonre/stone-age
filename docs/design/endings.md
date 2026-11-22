@@ -103,3 +103,33 @@ No sea phase: a few illustrated text screens; the story depends on what was prep
 - **no water at all**: allowed (the quest warns "You'd never make it without water"); about **1%**
   of rescue (a few days without water is survivable, enough to get past the horizon and be seen),
   otherwise lost at sea.
+
+## Quests
+
+Agreed 2026-11-22. Only the raft line (and the tutorial); the bold rescue stays without hints.
+
+- **Starts when the tutorial ends** (the tutorial: onboarding, where to start and what's going on).
+  A thought card: "Not dying here is good. But if I want my life back, I'll have to leave this
+  place."
+- **Steps partly in order, partly in parallel**, each with a short hint; a step's hint may open
+  the discovery it needs:
+  1. **The raft deck** (logs and rope; opens the raft site in the Build window). Then, in parallel:
+     - **a mast and a sail** ("Pandanus leaves are long and tough: woven into a mat, they'd catch
+       the wind.");
+     - **a roof** ("Weeks under the open sun would kill me faster than thirst.");
+     - **a steering oar**;
+     - **supplies** ("Water: 4 of 10 days · Food: 6 of 7 days"; "You'd never make it without water.").
+  2. When all of those are done: **wind and tide** ("The wind blows onto the island. I need it to
+     blow out to sea, and a high tide to clear the reef."); **Set sail** on the raft.
+- A finished step: a log message ("Quest: the raft deck is ready.").
+- No arrows or markers on the map.
+- **Data-driven**: `quests.json`; each step has a condition (built, a stage reached, supplies
+  counted, wind and tide), a hint, what it opens, and the steps it waits for.
+
+### Where it shows
+
+- A **Quests tab** in the character window.
+- The character window changes a little: the **tabs on a row of their own**, and **Close as an icon
+  button**, maybe outside the window's frame.
+- **On the main screen**: the current steps in short, somewhere under the health; a tap opens the
+  Quests tab. Placement to be tried.
