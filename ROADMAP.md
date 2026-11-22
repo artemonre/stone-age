@@ -128,6 +128,7 @@ Done 2026-10-16 ([design](docs/design/discoveries.md)). Its numbers are first gu
 - [ ] Full Castaway discovery tree (about 15–20 discoveries)
 - [ ] Shelter progression (lean-to → raised hut)
 - [ ] Water: collecting rain, coconuts, boiling (once a container exists); no clay or pottery on the island
+- [ ] The tutorial (moved from M7): the first quest line, onboarding: look around, keep your water, your body, fire, tools, food, shelter; then the raft quest starts ([tutorial](docs/design/tutorial.md))
 - [ ] Two endings (details below): the hidden **bold rescue** and the guided **long raft escape**
 - [ ] Quest system (data-driven): steps partly in order, partly in parallel, hints; the raft quest starts when the tutorial ends; a Quests tab (the character window gets tabs on their own row and an icon Close) and the current steps on the main screen ([endings](docs/design/endings.md))
 - [ ] Real stories in the codex, unlocked by related actions: Alexander Selkirk (4+ years, rescued by a passing ship in 1709), the Pikelot SOS rescues (2020 and 2024), Kon-Tiki (1947), Poon Lim (133 days adrift), Steven Callahan (76 days), José Salvador Alvarenga (about 14 months adrift)
@@ -167,7 +168,6 @@ Inspired by *Cast Away* and Kon-Tiki: the raft takes you to where ships pass.
 **Done when:** no placeholder art or sound is left.
 
 ## M7: Onboarding and polish
-- [ ] 🔶 **Tutorial approach** (the first day after the crash as a guided tutorial?)
 - [ ] UX pass for one-handed portrait play
 - [ ] Idea: a small mark on hexes that have more actions than the main one (long press)
 - [ ] 🔶 **Hex menu type**: with categories the number of actions is fine, so this is a UI/UX choice, not a gameplay one: keep the current list, or a shortlist with More…, grouping by thing, or an icon grid ([suggestions](docs/design/ui.md)). The menu is still placed by hand next to its hex; rebuild it with a container (AnchorBox) as part of this
