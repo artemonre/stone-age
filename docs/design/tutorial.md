@@ -23,9 +23,11 @@ raft quest starts. It never mentions signals or the plane (the bold rescue stays
 5. **Tools**: make a sharp edge.
    "Bare hands won't get me far. Something that cuts would be a start."
    Hint: "Strike a stone with another stone: the flake that breaks off is sharp."
-6. **Food**: eat something, and keep some in reserve.
-   "No shop around the corner. The body lasts weeks without food, but grows weak long before."
-   Hint: "Coconuts, crabs on the shore, fish in the shallows. Keep something to eat for later."
+6. **Food**: find food on the island and eat it (the crate's snacks don't count).
+   "The snacks from the crate won't last, and there's no shop around the corner. I have to find
+   food here."
+   Hint: "Coconuts on the palms, crabs on the shore, fish in the shallows: the island feeds those
+   who look."
 7. **Shelter** (not needed on the first night: it's a tropical island): build a lean-to. Several
    steps in one: a stone axe, a log, then the lean-to.
    "Next, a shelter: now and then it rains, sometimes it pours, and the midday sun is merciless."
