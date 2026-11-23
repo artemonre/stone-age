@@ -67,8 +67,38 @@ Each pass checks what is signalling at any moment during it; several signals eac
 
 ### When it works
 
-The plane turns, circles low and waggles its wings. The end screen: "The next morning a boat comes
-around the reef…", with the days survived.
+Decided right at the pass, but **nothing shows then**: the player learns it only **the next
+morning**, when the boat has come (changed 2026-11-23). At sunrise (or on waking), the text
+screens: "At dawn, an engine. Not in the sky this time: a boat is coming around the reef, and the
+people on it are waving." Then the end screen.
+
+## The end screens (agreed 2026-11-23)
+
+Every ending: a few short text screens on black (tap to go on), then the end screen.
+
+| Ending | Text screens | End screen |
+|---|---|---|
+| Bold rescue | Dawn, a boat around the reef (above) | "Rescued" |
+| Raft, well prepared | Days at sea, the sail holding, a container ship's horn | "Rescued at sea" |
+| Raft, barely | Weeks adrift, thirst and sunburn, a fishing boat just in time | "Rescued, barely" |
+| Raft, no water | Either way, with the 1% | "Lost at sea" (or the rare rescue) |
+| Death on the island | Today's, reworked in the same style | "The island won" |
+
+- The end screen: the **days survived**, a few plain numbers (discoveries made, fish caught, the
+  share of the island explored), and **New game**. The saved game is deleted.
+- Maybe later: the endings found so far (to think about).
+- Texts are first drafts.
+
+## The days
+
+No counter on the screen. The **first line of the Codex**, without a title: **tally marks**, one
+per day, in groups of five (four strokes and a line across). A tap on them says it plainly: "12
+days on the island."
+
+## Balancing and debug tools
+
+After everything is built: full playthroughs to tune the numbers. **Debug tools**, only in debug
+builds: skip to day N, a storm now, turn the wind, a plane pass now, give items.
 
 ## Ending 2: the raft escape (guided)
 

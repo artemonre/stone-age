@@ -133,7 +133,8 @@ Done 2026-10-16 ([design](docs/design/discoveries.md)). Its numbers are first gu
 - [ ] Quest system (data-driven): steps partly in order, partly in parallel, hints; the raft quest starts when the tutorial ends; a Quests tab (the character window gets tabs on their own row and an icon Close) and the current steps on the main screen ([endings](docs/design/endings.md))
 - [ ] Real stories in the codex, unlocked by related actions (triggers agreed, [story](docs/design/story.md)): Alexander Selkirk (4+ years, rescued by a passing ship in 1709), the Pikelot SOS rescues (2020 and 2024), Kon-Tiki (1947), Poon Lim (133 days adrift), Steven Callahan (76 days), José Salvador Alvarenga (about 14 months adrift)
 - [ ] The story, kept light ([story](docs/design/story.md)): no name or backstory; a black screen with a few lines at the start; the phone's messages from before the flight (a plain list of cards); an American football in the suitcase (its use decided later)
-- [ ] Days survived counter and an end screen per ending
+- [ ] The days as tally marks on the Codex's first line (a tap: "12 days on the island"); text screens and an end screen per ending (days, a few numbers, New game); the bold rescue learned only the next morning ([endings](docs/design/endings.md))
+- [ ] Debug tools in debug builds: skip to day N, a storm now, turn the wind, a plane pass now, give items
 
 ### Ending 1: the bold rescue (hidden, quick, luck)
 Agreed 2026-11-22 ([endings](docs/design/endings.md)): search days 1–5, the plane heard by day (a card); the fire in three stages (fire → campfire → bonfire), green leaves for smoke; drawings in the sand (SOS, HELP, shapes) made bolder with stones or logs trip by trip; chances by time of day.
