@@ -35,3 +35,21 @@ For comparison: resting in the open ×1, in the shade of a tree ×1.25.
 - A raised bed and a raised hut (off the wet ground).
 - Storms that damage shelters (M4).
 - Choosing the place: tide line, coconut palms.
+
+## Raised hut (M5, agreed 2026-11-23, not built)
+
+A hut on posts: the floor off the ground (dry when it pours, out of the crabs' way, cooler in the
+breeze), walls of woven leaves, a thick thatched roof. Raised houses on posts are common all over
+the tropics.
+
+| | |
+|---|---|
+| Two ways | **A new building** anywhere on open, dry land (free-standing: no tree or cliff needed), with the full materials; or an **upgrade of a lean-to** in place, reusing its log, branches and roof |
+| Materials (new) | About 5 logs (4 posts and a ridge), 10 branches (the floor), 4 ropes, 12 palm leaves for the roof (or the aluminium sheet and 4 leaves), 8 palm or pandanus leaves for the walls |
+| Upgrade | The same minus what the lean-to already has |
+| Building | A site filled trip by trip, worked on in sessions (several hours in all) |
+| Storage | About twice the lean-to's; an upgrade **keeps everything that was stored** |
+| Gives | Rest faster than in a lean-to; warm and dry at night; **storms do only light damage**; nothing inside gets wet; its roof can feed a rain catcher next to it |
+| Wear | About half as fast as a lean-to |
+
+An optional comfort goal: the raft doesn't need it. Numbers to be set while balancing.

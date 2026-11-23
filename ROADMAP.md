@@ -126,7 +126,7 @@ Done 2026-10-16 ([design](docs/design/discoveries.md)). Its numbers are first gu
 
 ## M5: Island content and ending
 - [ ] Full Castaway discovery tree (about 15–20 discoveries)
-- [ ] Shelter progression (lean-to → raised hut)
+- [ ] Shelter progression: a raised hut on posts, built new (full materials) or as an upgrade of a lean-to (parts reused, storage kept); storms do only light damage ([shelter](docs/design/shelter.md))
 - [ ] Water: collecting rain, coconuts, boiling (once a container exists); no clay or pottery on the island
 - [ ] The tutorial (moved from M7): the first quest line, onboarding: look around, keep your water, your body, fire, tools, food, shelter; then the raft quest starts ([tutorial](docs/design/tutorial.md))
 - [ ] Two endings (details below): the hidden **bold rescue** and the guided **long raft escape**
