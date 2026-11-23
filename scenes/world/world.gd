@@ -5,6 +5,8 @@ extends Node2D
 
 ## The tide covered the reef the character stands on.
 signal reef_covered_under_player
+## The phone's messages are to be shown.
+signal messages_requested
 signal message(text: String)
 ## Items in a place changed (a pile, the crate...): open windows refresh.
 signal storage_changed
@@ -298,6 +300,8 @@ var _fog: TileMapLayer
 var animals: Animals
 ## Debug tools (debug builds only), shown in the Body tab: {label: Callable}. Steps add their own.
 var debug_tools := {}
+## A game just started (no save loaded).
+var new_game := false
 ## Half-done work (docs/design/interruptions.md): {work key: {minutes, at}}.
 var work_done := {}
 ## Half-done work is forgotten after this many game minutes.
@@ -1910,10 +1914,13 @@ func save_state() -> Dictionary:
 func _load_map(path: String, saved: Dictionary) -> void:
 	var text := FileAccess.get_file_as_string(path)
 	var data: Dictionary = JSON.parse_string(text)
-	# A save belongs to one version of the map; after the map changes, a new game starts.
-	_map_signature = str(text.hash())
+	# A save belongs to one shape of the island (its terrain and heights); when that changes, a new
+	# game starts. Things added on the map later don't count (old saves get the special places
+	# in ADDED_LATER).
+	_map_signature = str((JSON.stringify(data.get("terrain", [])) + JSON.stringify(data.get("heights", []))).hash())
 	if saved.get("map", "") != _map_signature:
 		saved = {}
+	new_game = saved.is_empty()
 	water_risk = float(data.get("water_risk", water_risk))
 	_places = data.get("places", {})
 	_update_tide.call_deferred()

@@ -109,7 +109,8 @@ func minutes_to_sunrise() -> float:
 
 func time_text() -> String:
 	var m := int(fmod(minutes, MINUTES_PER_DAY))
-	return "Day %d  ·  %02d:%02d" % [day(), m / 60, m % 60]
+	# The days are counted in the codex (tally marks), not on the clock.
+	return "%02d:%02d" % [m / 60, m % 60]
 
 
 func _notification(what: int) -> void:

@@ -78,6 +78,7 @@
 	"read_map": { "label": "Read the map", "icon": "look", "minutes": 0, "target": "item" },
 	"salvage_engine": { "hands": true, "hard": true, "label": "Salvage metal", "doing": "Salvaging the engine", "icon": "hand", "bubble": "sheet", "minutes": 60, "target": "object:engine", "costs": { "rest": 8 }, "injury": { "wound": 0.1 }, "special": "salvage" },
 	"take_papyrus": { "label": "Take the papyrus", "doing": "Taking the papyrus", "icon": "hand", "minutes": 1, "target": "object:statue", "special": "papyrus" },
+	"read_messages": { "label": "Messages", "icon": "phone", "minutes": 0, "target": "item" },
 	"read_papyrus": { "label": "Read", "icon": "look", "minutes": 0, "target": "item" },
 	"use_telephone": { "label": "Speak into it", "icon": "telephone", "minutes": 0, "target": "item" },
 	"make_coconut_telephone": { "label": "Make a coconut telephone", "doing": "Making a coconut telephone", "icon": "telephone", "bubble": "telephone", "minutes": 20, "target": "make", "costs": { "rest": 1 } },

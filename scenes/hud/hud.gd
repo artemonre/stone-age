@@ -48,6 +48,8 @@ var _bars := {}
 var _window: CharacterWindow
 ## Lays the settings out under the cog.
 var _settings_box: AnchorBox
+var _card_list: CardList
+var _story: StoryScreen
 var _event_action := Callable()
 ## Continue / Stop for an interruption; the inventory can be opened meanwhile (it hides the
 ## question, and doing anything there counts as Stop).
@@ -197,6 +199,13 @@ func setup(character: Character, world: World) -> void:
 	_settings_box.gap = px(4)
 	add_child(_settings_box)
 	_settings.reparent(_settings_box)
+	# Over everything: the list of cards (the phone's messages), and the story's text on black.
+	_card_list = CardList.new()
+	_card_list.setup(self)
+	add_child(_card_list)
+	_story = StoryScreen.new()
+	_story.setup(self)
+	add_child(_story)
 	column.add_child(_build_top)
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -652,6 +661,20 @@ func is_menu_open() -> bool:
 	return (_hint_layer != null and _hint_layer.visible) or _menu.visible or _event.visible or _settings.visible or (_window != null and _window.visible)
 
 
+## Text on black, a page at a time; `done` runs after the last page.
+func show_story(pages: Array, done := Callable()) -> void:
+	hide_actions()
+	if _window and _window.visible:
+		_window.close()
+	_story.show_pages(pages, done)
+
+
+## A plain list of cards: [{from, text}].
+func show_cards(title: String, subtitle: String, cards: Array) -> void:
+	hide_actions()
+	_card_list.show_cards(title, subtitle, cards)
+
+
 ## Settings drop down under their button at the top right; the game waits while they are open.
 func _toggle_settings() -> void:
 	if _settings.visible:
@@ -894,8 +917,8 @@ func _part_of_day() -> String:
 	var hour := GameClock.hour()
 	for part: Array in PARTS_OF_DAY:
 		if hour < part[0]:
-			return "Day %d  ·  %s" % [GameClock.day(), part[1]]
-	return "Day %d" % GameClock.day()
+			return part[1]
+	return PARTS_OF_DAY[-1][1]
 
 
 func _update_debug() -> void:

@@ -696,6 +696,11 @@ const STATE_LABELS := {Knowledge.State.IDEA: "idea", Knowledge.State.THEORY: "kn
 
 ## Technologies by topic (ideas, known, made), then the island's nature as observed.
 func _build_codex() -> void:
+	# The days on the island, as tally marks; a tap says it plainly.
+	var days := GameClock.day()
+	var tally := TallyMarks.new()
+	tally.setup(_hud, days)
+	_content.add_child(tally)
 	var k := _character.knowledge
 	var any := false
 	for topic: String in Data.codex.topics:

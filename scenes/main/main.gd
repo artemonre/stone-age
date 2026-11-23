@@ -70,6 +70,10 @@ func _ready() -> void:
 	# Opening a storage or a pile: the storage window.
 	_world.window_requested.connect(func(cell: Vector2i) -> void: _hud.open_window("storage", cell))
 	_world.observed.connect(func(title: String, text: String) -> void: _hud.show_event(title, text))
+	_world.messages_requested.connect(func() -> void:
+		_hud.show_cards("Messages", "No signal", Data.story.messages))
+	if _world.new_game:
+		_hud.show_story(Data.story.intro)
 	_hud.wait_pressed.connect(_on_wait_pressed)
 	_hud.restart_pressed.connect(restart)
 	_hud.action_chosen.connect(_on_action_chosen)

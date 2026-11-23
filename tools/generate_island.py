@@ -385,6 +385,7 @@ place("suitcase", suitcase_cell, storage=[
     {"id": "blanket", "count": 2, "data": {"wet": True}},
     {"id": "blanket"},
     {"id": "glasses"},
+    {"id": "football"},
 ])
 place("castaway", start,
       worn={"body": "shirt", "layer": "life_vest", "legs": "jeans", "feet": "sneakers", "wrist": "watch"},

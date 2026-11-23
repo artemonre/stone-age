@@ -40,6 +40,8 @@ const STONEFISH_CHANCE := 0.01
 const CORAL_CUT_CHANCE := 0.04
 const FOOTWEAR_ON_REEF := 0.25
 const SEA_SNAKE_BITE := 0.02
+## Reading the phone's messages costs this much battery (percent).
+const MESSAGES_BATTERY := 1.0
 ## What the statue's papyrus says (docs/design/island.md; the drawing comes with the art).
 const PAPYRUS_TEXT := "A sheet crammed with sketches, arrows and notes scribbled in the margins. Across the top, in big letters: COCONUT TELEPHONE!
 
@@ -1459,6 +1461,8 @@ func item_actions(ch: Character, sel: Dictionary) -> Array:
 				var on: bool = s.data.get("on", true)
 				result.append(_option("phone_off" if on else "phone_on", "Turn off" if on else "Turn on", "phone"))
 				if on:
+					result.append(_option("read_messages", "Messages", "phone",
+						[_need("condition", float(s.data.get("battery", 0.0)) > 0.0, "Battery", "the battery is flat")]))
 					var light: bool = s.data.get("light", false)
 					result.append(_option("flashlight_off" if light else "flashlight_on",
 						"Flashlight off" if light else "Flashlight on", "phone"))
@@ -1549,6 +1553,11 @@ func item_action(ch: Character, id: String, sel: Dictionary, amount := -1) -> Di
 			_read_map(ch, sel.stack)
 		"read_papyrus":
 			_read_papyrus(ch)
+		"read_messages":
+			# The screen on for a while: a little battery.
+			sel.stack.data.battery = maxf(0.0, float(sel.stack.data.get("battery", 0.0)) - MESSAGES_BATTERY)
+			ch.inventory.changed.emit()
+			world.messages_requested.emit()
 		"use_telephone":
 			world.message.emit("You speak into the shell. Nobody answers. The stone swallow on the statue tilts its head.")
 		"eat", "drink_item", "focus_sunlight", "open_coconut", "restore_blade", "wrap_blanket", "twist_rope", "knap_stone", "break_shard", "sharpen", "new_handle", "tear_strips", "tie_bag", "make_wraps", "weave_sandals":

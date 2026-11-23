@@ -1,0 +1,17 @@
+{
+	"_about": "The light story (docs/design/story.md): the opening lines (one page per entry, a tap goes on) and the phone's messages from before the flight.",
+	"intro": [
+		"The plane went down somewhere over the ocean. Of everyone on board, only you were lucky.",
+		"A life jacket kept you afloat through the night, and the current did the rest.",
+		"Now the sun is up. Warm sand under your cheek. The sound of waves.",
+		"You are alive."
+	],
+	"messages": [
+		{ "from": "Mom", "text": "Call me when you land! And eat something proper, not airport food." },
+		{ "from": "Airline", "text": "Your flight is delayed by 40 minutes. We apologise for the inconvenience." },
+		{ "from": "Work", "text": "The meeting moved to Monday 9:00. Please don't be late this time." },
+		{ "from": "Dentist", "text": "A reminder of your appointment on Thursday at 10:30." },
+		{ "from": "A friend", "text": "Did you pack sunscreen this time? Remember last year." },
+		{ "from": "Unknown number", "text": "Congratulations! You have won a FREE CRUISE! Reply YES to claim." }
+	]
+}
