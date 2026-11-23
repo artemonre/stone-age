@@ -173,7 +173,26 @@ const BIG_LOOKS := {
 }
 ## Where the small heap lies when it shares a hex with big things.
 const SIDE_HEAP_OFFSET := Vector2(9, 3)
-const MAX_FUEL := 720.0
+## The fire's stages (docs/design/endings.md): how much fuel it holds (minutes of burning at the
+## normal rate), how fast it burns, how much faster in rain, and its looks lit and out.
+const FIRE_STAGES := {
+	fire = {name = "Fire", out_name = "Fire spot", max_fuel = 180.0, burn = 1.0, rain = 4.0,
+		lit = [preload("res://art/placeholder/fire_small.png"), 2, Vector2(8, 10)],
+		out = [preload("res://art/placeholder/fire_spot.png"), 1, Vector2(8, 10)]},
+	campfire = {name = "Campfire", out_name = "Campfire", max_fuel = 720.0, burn = 1.0, rain = 2.0,
+		lit = [preload("res://art/placeholder/fire.png"), 2, Vector2(8, 10)],
+		out = [preload("res://art/placeholder/fireplace.png"), 1, Vector2(8, 10)]},
+	bonfire = {name = "Bonfire", out_name = "Campfire", max_fuel = 360.0, burn = 6.0, rain = 2.0,
+		lit = [preload("res://art/placeholder/bonfire.png"), 2, Vector2(12, 21)],
+		out = [preload("res://art/placeholder/fireplace.png"), 1, Vector2(8, 10)]},
+}
+## A fire counts as fed to the full from this share of what it holds.
+const FIRE_FULL := 0.9
+## A bonfire is seen at night from this much farther.
+const BONFIRE_SEEN_FROM := 12
+## Green leaves on a fire: thick white smoke for this long.
+const SMOKE_MINUTES := 20.0
+const SMOKE_TEXTURE := preload("res://art/placeholder/smoke.png")
 const LEAN_TO_METAL := preload("res://art/placeholder/lean_to_metal.png")
 ## A shelter loses this much condition per game day; three times as much in rain.
 const SHELTER_WEAR_PER_DAY := 4.0
@@ -401,7 +420,8 @@ func sight_from(from: Vector2i, lit: bool) -> Dictionary:
 	if not GameClock.is_daylight():
 		for cell: Vector2i in _objects:
 			var obj: MapObject = _objects[cell]
-			if obj.type == "fireplace" and obj.fuel > 0.0 and hex_distance(from, cell) <= FIRE_SEEN_FROM \
+			if obj.type == "fireplace" and obj.fuel > 0.0 \
+					and hex_distance(from, cell) <= (BONFIRE_SEEN_FROM if fire_stage(obj) == "bonfire" else FIRE_SEEN_FROM) \
 					and _in_line_of_sight(from, cell):
 				result[cell] = true
 				for n in neighbors(cell):
@@ -648,8 +668,8 @@ func reef_open() -> bool:
 ## What one sees of the tide looking at the sea.
 func tide_text() -> String:
 	var level := tide_level()
-	var state := "low tide" if level < -0.6 else ("high tide" if level > 0.6 else "the tide is " + ("coming in" if tide_rising() else "going out"))
-	return "It's %s.%s" % [state, " The reef shows above the water." if _reef_open else ""]
+	var state := "It's low tide." if level < -0.6 else ("It's high tide." if level > 0.6 else "The tide is " + ("coming in." if tide_rising() else "going out."))
+	return state + (" The reef shows above the water." if _reef_open else "")
 
 
 ## Follows the sea: the reef opens and closes, the high tide covers the strip of beach and
@@ -906,9 +926,7 @@ func _storm_hits() -> void:
 		var obj: MapObject = _objects[cell]
 		if obj.type == "fireplace" and obj.fuel > 0.0 \
 				and not neighbors(cell).any(func(n: Vector2i) -> bool: return shelter_at(n) != null):
-			obj.fuel = 0.0
-			obj.data.out_at = GameClock.minutes
-			_update_fire_look(obj)
+			fire_out(obj)
 	for cell: Vector2i in _piles.keys():
 		if _terrain.get(cell, "") == "sand" and neighbors(cell).any(func(n: Vector2i) -> bool: return _terrain.get(n, "") in ["shallow", "water"]):
 			_wash_away(cell)
@@ -1049,10 +1067,10 @@ func describe(cell: Vector2i, live := true) -> String:
 	if not is_seen(cell):
 		return "Unexplored"
 	var obj := object_at(cell)
-	if not live and obj and obj.type in ["fireplace", "rain_catcher", "lean_to"]:
-		return {fireplace = "Fireplace", rain_catcher = "Rain catcher", lean_to = "Lean-to"}[obj.type]
 	if obj and obj.type == "fireplace":
-		return "Fire  ·  %d h left" % ceili(obj.fuel / 60.0) if obj.fuel > 0.0 else "Fireplace"
+		return fire_name(obj, live)
+	if not live and obj and obj.type in ["rain_catcher", "lean_to"]:
+		return {rain_catcher = "Rain catcher", lean_to = "Lean-to"}[obj.type]
 	if obj and obj.type == "rain_catcher":
 		return "Rain catcher  ·  %s" % ("empty" if obj.water < 1.0 else "%d water" % floori(obj.water))
 	if obj and obj.type == "lean_to":
@@ -1087,9 +1105,20 @@ func observe(cell: Vector2i) -> String:
 	var obj := object_at(cell)
 	if obj:
 		# The statue without its papyrus.
-		texts.append(d.objects.get(obj.type + ("_empty" if obj.type == "statue" and obj.used else ""), ""))
+		var key := obj.type + ("_empty" if obj.type == "statue" and obj.used else "")
+		if obj.type == "fireplace" and fire_stage(obj) != "campfire":
+			key = {fire = "fire_spot", bonfire = "bonfire"}[fire_stage(obj)]
+		texts.append(d.objects.get(key, ""))
 		if obj.type == "fireplace":
-			texts.append("The fire will burn about %d more hours." % ceili(obj.fuel / 60.0) if obj.fuel > 0.0 else "No fire burns in it.")
+			var left := fire_minutes_left(obj)
+			if obj.fuel <= 0.0:
+				texts.append("No fire burns in it.")
+			elif left < 60.0:
+				texts.append("It will burn about %d more minutes." % ceili(left))
+			else:
+				texts.append("It will burn about %d more hours." % ceili(left / 60.0))
+			if has_smoke(obj):
+				texts.append("Thick white smoke rises high above it.")
 		elif obj.type == "lean_to":
 			texts.append("It is in %d%% condition." % roundi(obj.durability))
 		elif obj.type == "rain_catcher":
@@ -1524,7 +1553,7 @@ func storage_at(cell: Vector2i) -> Storage:
 
 
 func light_fire(obj: MapObject, minutes: float) -> void:
-	obj.fuel = minf(MAX_FUEL, obj.fuel + minutes)
+	obj.fuel = minf(max_fuel(obj), obj.fuel + minutes)
 	obj.data.burned = true
 	_update_fire_look(obj)
 
@@ -1595,11 +1624,13 @@ func _burn_fires(minutes: float) -> void:
 	for obj: MapObject in _objects.values():
 		if obj.type != "fireplace" or obj.fuel <= 0.0:
 			continue
-		obj.fuel = maxf(0.0, obj.fuel - minutes * (2.0 if Weather.raining else 1.0))
+		var stage: Dictionary = FIRE_STAGES[fire_stage(obj)]
+		obj.fuel = maxf(0.0, obj.fuel - minutes * float(stage.burn) * (float(stage.rain) if Weather.raining else 1.0))
 		if obj.fuel <= 0.0:
-			obj.data.out_at = GameClock.minutes
-			_update_fire_look(obj)
+			fire_out(obj)
 			message.emit("The fire went out.")
+		elif has_smoke(obj) != obj.has_node("Smoke"):
+			_update_fire_look(obj)
 
 
 func _catch_rain(minutes: float) -> void:
@@ -2089,11 +2120,76 @@ func _update_pile_look(cell: Vector2i) -> void:
 		side.queue_free()
 
 
+## Shows a fire as it is now (its stage, lit or out, smoke).
+func update_fire(obj: MapObject) -> void:
+	_update_fire_look(obj)
+
+
 func _update_fire_look(obj: MapObject) -> void:
-	if obj.fuel > 0.0:
-		obj.set_look(FIRE_TEXTURE, 2, FIRE_ANCHOR)
-	else:
-		obj.set_look(OBJECTS.fireplace.texture, 1, OBJECTS.fireplace.anchor)
+	var look: Array = FIRE_STAGES[fire_stage(obj)]["lit" if obj.fuel > 0.0 else "out"]
+	obj.set_look(look[0], look[1], look[2])
+	# Thick smoke above it while green leaves smoulder.
+	var smoke: MapObject = obj.get_node_or_null("Smoke")
+	if has_smoke(obj) and smoke == null:
+		smoke = MapObject.new()
+		smoke.name = "Smoke"
+		smoke.set_look(SMOKE_TEXTURE, 2, Vector2(7, 22) + Vector2(0, look[2].y - 4))
+		smoke.centered = obj.centered
+		obj.add_child(smoke)
+	elif not has_smoke(obj) and smoke != null:
+		smoke.queue_free()
+		obj.remove_child(smoke)
+
+
+# --- The fire's stages (docs/design/endings.md) ----------------------------------
+
+## "fire", "campfire" or "bonfire". Fireplaces from before the stages are campfires.
+func fire_stage(obj: MapObject) -> String:
+	return obj.data.get("stage", "campfire")
+
+
+func set_fire_stage(obj: MapObject, stage: String) -> void:
+	obj.data.stage = stage
+	obj.fuel = minf(obj.fuel, max_fuel(obj))
+	_update_fire_look(obj)
+
+
+func max_fuel(obj: MapObject) -> float:
+	return float(FIRE_STAGES[fire_stage(obj)].max_fuel)
+
+
+## Game minutes the fire burns on (in dry weather).
+func fire_minutes_left(obj: MapObject) -> float:
+	return obj.fuel / float(FIRE_STAGES[fire_stage(obj)].burn)
+
+
+func is_fire_full(obj: MapObject) -> bool:
+	return obj.fuel >= max_fuel(obj) * FIRE_FULL
+
+
+func has_smoke(obj: MapObject) -> bool:
+	return obj.fuel > 0.0 and GameClock.minutes < float(obj.data.get("smoke_until", -1.0))
+
+
+## The fire goes out: a bonfire leaves its campfire ring.
+func fire_out(obj: MapObject) -> void:
+	obj.fuel = 0.0
+	obj.data.out_at = GameClock.minutes
+	obj.data.erase("smoke_until")
+	if fire_stage(obj) == "bonfire":
+		obj.data.stage = "campfire"
+	_update_fire_look(obj)
+
+
+## What a fire is called now, with the time it has left.
+func fire_name(obj: MapObject, live := true) -> String:
+	var stage: Dictionary = FIRE_STAGES[fire_stage(obj)]
+	if obj.fuel <= 0.0:
+		return stage.out_name
+	if not live:
+		return stage.name
+	var left := fire_minutes_left(obj)
+	return "%s  ·  %s left" % [stage.name, ("%d min" % ceili(left)) if left < 60.0 else ("%d h" % ceili(left / 60.0))]
 
 
 func _build_paths() -> void:

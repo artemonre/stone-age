@@ -20,6 +20,8 @@
 		"rock": "A few stones on the ground, good for a fireplace.",
 		"crate": "A cargo crate from the plane.",
 		"suitcase": "A suitcase from the plane. Its wheels are broken: it has to be dragged.",
+		"fire_spot": "A small fire on bare ground. It holds little wood, and rain puts it out easily.",
+		"bonfire": "A huge fire on a ring of stones: bright, hot, and hungry for wood.",
 		"fireplace": "A ring of stones for a fire.",
 		"rain_catcher": "Palm leaves or a metal sheet propped on branches, draining into a hollow.",
 		"lean_to": "Your lean-to: shelter from rain and sun, and a dry place for your things.",

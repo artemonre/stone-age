@@ -281,6 +281,10 @@ func _init() -> void:
 	_save(_rum_barrels(), "rum_barrels.png")
 	_save(_x_mark(), "x_mark.png")
 	_save(_statue(), "statue.png")
+	_save(_fire_spot(), "fire_spot.png")
+	_save(_fire_small(), "fire_small.png")
+	_save(_bonfire(), "bonfire.png")
+	_save(_smoke(), "smoke.png")
 
 
 func _rnd() -> float:
@@ -514,6 +518,54 @@ func _statue() -> Image:
 	_px(img, 6, 6, crack, 2, 1)
 	_px(img, 3, 6, dark, 2, 2) # the swallow on the shoulder
 	_px(img, 2, 6, crack, 1, 1)
+	return img
+
+
+## The spot of a small fire on bare ground: ash and a few charred sticks.
+func _fire_spot() -> Image:
+	var img := Image.create(16, 14, false, Image.FORMAT_RGBA8)
+	_px(img, 4, 9, Color("4a4038"), 8, 3)
+	_px(img, 5, 8, Color("5e5650"), 6, 1)
+	_px(img, 3, 10, Color("2a2018"), 5, 1)
+	_px(img, 8, 9, Color("2a2018"), 5, 1)
+	return img
+
+
+## A small fire on the ground, no stones: two frames.
+func _fire_small() -> Image:
+	var img := Image.create(32, 14, false, Image.FORMAT_RGBA8)
+	for f in 2:
+		var x := f * 16 + 8
+		_px(img, x - 4, 10, Color("4a4038"), 8, 2)
+		_px(img, x - 3, 9, Color("5b3a1e"), 6, 1)
+		for fl in [["e8452c", -2, -4, 4, 4], ["f08a24", -1, -5, 2, 4], ["ffd23f", 0, -4, 1, 2]]:
+			_px(img, x + fl[1], 10 + fl[2] - f, Color(fl[0]), fl[3], fl[4])
+	return img
+
+
+## A bonfire: a wide ring of stones, logs and tall flames: two frames, 24x26 each.
+func _bonfire() -> Image:
+	var img := Image.create(48, 26, false, Image.FORMAT_RGBA8)
+	for f in 2:
+		var x := f * 24 + 12
+		var y := 21
+		for st in [[-9, 0], [-6, 3], [-2, 4], [2, 4], [6, 3], [9, 0], [6, -3], [-6, -3], [0, -4]]:
+			_px(img, x + st[0] - 1, y + st[1] - 1, Color("7d7d7d") if st[1] < 0 else Color("9a9a9a"), 3, 2)
+		_px(img, x - 6, y - 1, Color("5b3a1e"), 12, 2)
+		_px(img, x - 4, y - 2, Color("8a5a2c"), 8, 1)
+		for fl in [["e8452c", -5, -12, 10, 11], ["f08a24", -3, -16, 6, 13], ["ffd23f", -1, -13, 2, 8]]:
+			_px(img, x + fl[1] + (f if fl[0] == "f08a24" else 0), y + fl[2] - f, Color(fl[0]), fl[3], fl[4])
+	return img
+
+
+## Thick white smoke rising: two frames, 14x22 each.
+func _smoke() -> Image:
+	var img := Image.create(28, 22, false, Image.FORMAT_RGBA8)
+	for f in 2:
+		var x := f * 14 + 7
+		for p in [[0, 18, 4], [-1 + f, 14, 5], [1 - f, 9, 6], [f, 4, 5], [-1, 0, 4]]:
+			var c := Color("e8e8e4") if p[1] > 8 else Color("cfcfcb")
+			_px(img, x + p[0] - p[2] / 2, p[1], c, p[2], 4)
 	return img
 
 

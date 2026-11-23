@@ -10,7 +10,14 @@ const FIRE_MAX_CHANCE := 0.6
 const FIRST_FIRE_MINUTES := 60.0
 const SUN_FIRE_CHANCE := 0.7
 const RAW_FOOD_RISK := 0.5
-const FIREPLACE_STONES := 4
+## The fire's stages (docs/design/endings.md): a campfire takes stones and firewood, a bonfire
+## logs; both only from a fire fed to the full.
+const CAMPFIRE_STONES := 4
+const CAMPFIRE_FIREWOOD := 2
+const BONFIRE_LOGS := 3
+## Green leaves on a fire: how many, and how fresh (gathered less than this many minutes ago).
+const SMOKE_LEAVES := 3
+const GREEN_LEAVES_AGE := 1440.0
 const FIREWOOD_PER_LOG := 6
 ## Damp wood burns this much as long as dry wood.
 const DAMP_FUEL := 0.7
@@ -190,6 +197,11 @@ func cell_actions(cell: Vector2i) -> Array[String]:
 		# The papyrus is taken only once.
 		if ok and id == "take_papyrus" and obj.used:
 			ok = false
+		# A fire grows one stage at a time.
+		if ok and id == "upgrade_campfire":
+			ok = world.fire_stage(obj) == "fire"
+		if ok and id == "upgrade_bonfire":
+			ok = world.fire_stage(obj) == "campfire"
 		if ok and _known(world.player, id):
 			result.append(id)
 	return result
@@ -446,8 +458,15 @@ func requirements(ch: Character, id: String, cell: Vector2i, food := "") -> Arra
 		"drink":
 			if world.terrain_at(cell) == "fresh_water":
 				_condition(r, world.pool_water >= World.POOL_DRINK, "Water in the pool", "the pool is nearly dry")
-		"build_fireplace":
-			_items(r, ch, cell, "stones", FIREPLACE_STONES)
+		"upgrade_campfire":
+			_items(r, ch, cell, "stones", CAMPFIRE_STONES)
+			_items(r, ch, cell, "firewood", CAMPFIRE_FIREWOOD, is_burnable)
+			_condition(r, _fire_full(cell), "The fire fed to the full", "feed the fire to the full first")
+		"upgrade_bonfire":
+			_items(r, ch, cell, "logs", BONFIRE_LOGS)
+			_condition(r, _fire_full(cell), "The fire fed to the full", "feed the fire to the full first")
+		"add_green_leaves":
+			_items(r, ch, cell, "leaves", SMOKE_LEAVES, is_green, "Fresh palm leaves", "needs %d fresh palm leaves" % SMOKE_LEAVES)
 		"light_fire":
 			_items(r, ch, cell, "tinder", 1, is_dry, "Dry tinder", "needs tinder and 2 branches")
 			_items(r, ch, cell, "branches", 2, is_dry, "Dry branches", "needs tinder and 2 branches")
@@ -823,7 +842,17 @@ func _fire_room(cell: Vector2i, fuel: String) -> int:
 	var fire := world.object_at(cell)
 	if fire == null or fire.type != "fireplace":
 		return 0
-	return floori((World.MAX_FUEL - fire.fuel) / float(Data.item(fuel).fuel_minutes))
+	return floori((world.max_fuel(fire) - fire.fuel) / float(Data.item(fuel).fuel_minutes))
+
+
+func _fire_full(cell: Vector2i) -> bool:
+	var fire := world.object_at(cell)
+	return fire != null and fire.type == "fireplace" and world.is_fire_full(fire)
+
+
+## Palm leaves gathered less than about a day ago: green enough to smoke.
+static func is_green(s: Dictionary) -> bool:
+	return float(s.get("data", {}).get("_age", 0.0)) < GREEN_LEAVES_AGE
 
 
 ## How many portions of `step` fill a need that is at `value` (at least one).
@@ -958,11 +987,11 @@ func interruption(ch: Character, task: Dictionary, progress: float) -> Dictionar
 			return {ask = false, text = "The fire went out: %s stopped." % doing}
 		var key := "fire:%d,%d" % [task.target.x, task.target.y]
 		var left := float(task.minutes) - progress
-		if fire.fuel < left:
+		if world.fire_minutes_left(fire) < left:
 			if not ch.asked.has(key):
 				ch.asked[key] = true
 				return {title = "The fire is low", text = "The fire won't last until you're done: it has about %d min left, the work %d min. %s" % [
-					ceili(fire.fuel), ceili(left), go_on]}
+					ceili(world.fire_minutes_left(fire)), ceili(left), go_on]}
 		else:
 			ch.asked.erase(key)
 	var out_there: bool = world.terrain_at(ch.cell) == "reef" or (world.place("islet") is Array and ch.cell in world.place("islet"))
@@ -1218,9 +1247,28 @@ func _finish(ch: Character, task: Dictionary) -> void:
 		"drag_object":
 			_drag_object(ch, task.target)
 		"build_fireplace":
-			_consume(ch, task.target, "stones", FIREPLACE_STONES)
-			world.add_object("fireplace", task.target)
-			world.message.emit("A ring of stones: a safe place for a fire.")
+			world.set_fire_stage(world.add_object("fireplace", task.target), "fire")
+			world.message.emit("A spot cleared down to bare ground. Now light a fire there.")
+		"upgrade_campfire":
+			var fire := world.object_at(task.target)
+			if fire and _consume(ch, task.target, "stones", CAMPFIRE_STONES):
+				_consume(ch, task.target, "firewood", CAMPFIRE_FIREWOOD, is_burnable)
+				world.set_fire_stage(fire, "campfire")
+				world.light_fire(fire, CAMPFIRE_FIREWOOD * float(Data.item("firewood").fuel_minutes))
+				world.message.emit("A ring of stones and more wood: a proper campfire. It holds much more now.")
+		"upgrade_bonfire":
+			var fire := world.object_at(task.target)
+			if fire and _consume(ch, task.target, "logs", BONFIRE_LOGS):
+				world.set_fire_stage(fire, "bonfire")
+				fire.fuel = world.max_fuel(fire)
+				world.update_fire(fire)
+				world.message.emit("The logs catch with a roar: a huge bonfire, bright and hot. It eats wood fast.")
+		"green_leaves":
+			var fire := world.object_at(task.target)
+			if fire and _consume(ch, task.target, "leaves", SMOKE_LEAVES, is_green):
+				fire.data.smoke_until = GameClock.minutes + World.SMOKE_MINUTES
+				world.update_fire(fire)
+				world.message.emit("The green leaves smoulder: thick white smoke rises high into the sky.")
 		"build_lean_to":
 			var roof := "leaves" if _available(ch, task.target, "leaves") >= LEAN_TO_LEAVES else "aluminium_sheet"
 			_consume(ch, task.target, "logs", 1)
