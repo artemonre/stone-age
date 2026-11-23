@@ -277,6 +277,8 @@ var _seen := {}
 var _visible := {}
 var _fog: TileMapLayer
 var animals: Animals
+## Debug tools (debug builds only), shown in the Body tab: {label: Callable}. Steps add their own.
+var debug_tools := {}
 ## Half-done work (docs/design/interruptions.md): {work key: {minutes, at}}.
 var work_done := {}
 ## Half-done work is forgotten after this many game minutes.

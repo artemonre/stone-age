@@ -305,7 +305,9 @@ func _build_body() -> void:
 	row.add_child(_wear_column(WEAR_RIGHT))
 
 	var health := "Immortal" if body.immortal else "Health %d" % roundi(body.health)
-	_content.add_child(_label("%s   ·   Feeling %s" % [health, body.temperature_name()]))
+	var state := _label("%s   ·   Feeling %s" % [health, body.temperature_name()])
+	state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_content.add_child(state)
 	_content.add_child(_title("Conditions"))
 	var stage := body.hunger()
 	var thirst := body.thirst()
@@ -319,9 +321,13 @@ func _build_body() -> void:
 	for i in body.conditions.size():
 		_care_row(_condition_row(body.conditions[i]), "c%d" % i, body.conditions[i])
 
+	if not OS.is_debug_build():
+		return
 	_content.add_child(_title("Debug"))
-	var grid := GridContainer.new()
-	grid.columns = 3
+	# As many buttons per row as fit.
+	var grid := HFlowContainer.new()
+	grid.add_theme_constant_override("h_separation", _hud.px(4))
+	grid.add_theme_constant_override("v_separation", _hud.px(4))
 	_content.add_child(grid)
 	for type: String in DEBUG_CONDITIONS:
 		var button := _button("+ " + Data.conditions[type].name, "")
@@ -331,8 +337,18 @@ func _build_body() -> void:
 	var extras := {
 		"Raw fish": func() -> void: _give("raw_fish"),
 		"4 stones": func() -> void: _give("stones", 4),
+		"4 logs": func() -> void: _give("logs", 4),
+		"2 rope": func() -> void: _give("rope", 2),
+		"8 leaves": func() -> void: _give("leaves", 8),
+		"4 firewood": func() -> void: _give("firewood", 4),
+		"4 coconuts": func() -> void: _give("coconut", 4),
+		"Sharp stone": func() -> void: _give("sharp_stone"),
 		"Rain on/off": func() -> void: Weather.set_raining(not Weather.raining),
+		"Storm now": func() -> void: Weather.start_storm_warning(),
+		# A day later, the body and the island untouched.
+		"Day +1": func() -> void: GameClock.minutes += GameClock.MINUTES_PER_DAY,
 	}
+	extras.merge(_world.debug_tools)
 	for text: String in extras:
 		var button := _button(text, "")
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
