@@ -81,9 +81,18 @@ func from_save(data: Dictionary) -> void:
 
 ## One trigger condition: "hold:<item or rope>", "near:<object>", "feet_worn" (barefoot, or
 ## footwear half worn out).
+## Whether a condition holds now (discoveries' and quests' conditions).
+func holds(condition: String, ch: Character, world: World) -> bool:
+	return _holds(condition, ch, world)
+
+
 func _holds(condition: String, ch: Character, world: World) -> bool:
 	var parts := condition.split(":")
 	match parts[0]:
+		"made":
+			return state(parts[1]) == State.MADE
+		"built":
+			return world.has_object_of(parts[1])
 		"hold":
 			if parts[1] == "rope":
 				return not ch.inventory.find(ActionRules.is_rope).is_empty()

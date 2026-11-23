@@ -2150,6 +2150,11 @@ func _update_fire_look(obj: MapObject) -> void:
 
 # --- The fire's stages (docs/design/endings.md) ----------------------------------
 
+## Whether something of this type stands anywhere on the island (a lean-to built...).
+func has_object_of(type: String) -> bool:
+	return _objects.values().any(func(obj: MapObject) -> bool: return obj.type == type)
+
+
 ## "fire", "campfire" or "bonfire". Fireplaces from before the stages are campfires.
 func fire_stage(obj: MapObject) -> String:
 	return obj.data.get("stage", "campfire")

@@ -36,6 +36,8 @@ var fire_practice := 0
 ## Other things that get easier with practice: {skill: tries}.
 var practice := {}
 var knowledge := Knowledge.new()
+## The quests going on (docs/design/endings.md#quests).
+var quests := Quests.new()
 
 var _world: World
 var _queue: Array[Dictionary] = []
@@ -90,6 +92,7 @@ func to_save() -> Dictionary:
 		fire_practice = fire_practice,
 		practice = practice,
 		knowledge = knowledge.to_save(),
+		quests = quests.to_save(),
 	}
 
 
@@ -104,6 +107,7 @@ func from_save(data: Dictionary) -> void:
 	fire_practice = int(data.get("fire_practice", 0))
 	practice = data.get("practice", {})
 	knowledge.from_save(data.get("knowledge", {}))
+	quests.from_save(data.get("quests", {}))
 	inventory.changed.emit()
 
 
@@ -205,6 +209,13 @@ func knows_time() -> bool:
 func _check_knowledge() -> void:
 	if _world:
 		knowledge.check(self, _world)
+		quests.check(self, _world)
+
+
+## Counts something done, for the quests ("opened_crate", "lit_fire"...), and checks them.
+func note(counter: String) -> void:
+	practice[counter] = int(practice.get(counter, 0)) + 1
+	_check_knowledge()
 
 
 func _on_discovery(id: String, state: Knowledge.State) -> void:
@@ -357,6 +368,7 @@ func _finish() -> void:
 	else:
 		_world.rules.finish(self, task)
 		stats_changed.emit()
+		_check_knowledge()
 	if _queue.is_empty():
 		task_changed.emit("")
 

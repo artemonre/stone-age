@@ -68,6 +68,10 @@ func _process(_d: float) -> bool:
 			win._toggle_codex("pronged_spear")
 		19:
 			_check("codex entry")
+			p.quests.start("tutorial")
+			hud.open_window("quests", p.cell)
+		20:
+			_check("quests")
 			win.close()
 			var opts = []
 			for id in ["gather_leaves", "climb_palm", "chop_palm", "catch_crabs", "pick_up", "look_pile", "observe"]:

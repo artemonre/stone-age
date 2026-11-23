@@ -1,0 +1,68 @@
+{
+	"_about": "Quests (docs/design/endings.md#quests, tutorial.md). start: new_game, or after:<quest>. intro: a card when it starts. Each step: id, name, thought (the castaway's), hint, after (steps it waits for), when (alternatives, each a list of conditions that must all hold, as in discoveries.json), or parts ({label, when}, done one by one), opens (discoveries it makes known when it opens), done (a message when done). Conditions: hold:<item>, hold_water, knows:<discovery>, made:<discovery>, built:<object>, done:<counter>:<n> (opened_crate, opened_suitcase, looked_body, lit_fire, ate_island...).",
+	"tutorial": {
+		"name": "The first day",
+		"start": "new_game",
+		"steps": [
+			{
+				"id": "look",
+				"name": "Look around",
+				"thought": "Maybe something useful survived the crash.",
+				"hint": "Open the crate and the suitcase on the beach.",
+				"when": [["done:opened_crate:1", "done:opened_suitcase:1"]]
+			},
+			{
+				"id": "water",
+				"name": "Keep your water",
+				"after": ["look"],
+				"thought": "Keep the water I have: there's no vending machine around, and who knows when I'll find drinkable water here.",
+				"hint": "Thirst kills faster than anything. Keep some water with you at all times.",
+				"when": [["hold_water"]]
+			},
+			{
+				"id": "body",
+				"name": "How am I?",
+				"after": ["water"],
+				"thought": "How am I, actually? Thirsty, hungry, tired, cold, hurt?",
+				"hint": "The bars at the top show what the body needs. Tap them, or open Character, for the details.",
+				"when": [["done:looked_body:1"]]
+			},
+			{
+				"id": "fire",
+				"name": "Fire",
+				"after": ["body"],
+				"thought": "There's no stove here either. Fire gives warmth and light, cooks food and makes water safe.",
+				"hint": "Raw fish and unboiled water can make you sick. Fire makes them safe. Clear a spot (Build), then light a fire with tinder and branches.",
+				"when": [["done:lit_fire:1"]]
+			},
+			{
+				"id": "tools",
+				"name": "Something that cuts",
+				"after": ["fire"],
+				"thought": "Bare hands won't get me far. Something that cuts would be a start.",
+				"hint": "Strike a stone with another stone: the flake that breaks off is sharp.",
+				"when": [["made:sharp_edge"], ["hold:sharp_stone"], ["hold:aluminium_shard"]]
+			},
+			{
+				"id": "food",
+				"name": "Food from the island",
+				"after": ["tools"],
+				"thought": "The snacks from the crate won't last, and there's no shop around the corner. I have to find food here.",
+				"hint": "Coconuts on the palms, crabs on the shore, fish in the shallows: the island feeds those who look.",
+				"when": [["done:ate_island:1"]]
+			},
+			{
+				"id": "shelter",
+				"name": "A shelter",
+				"after": ["food"],
+				"thought": "Next, a shelter: now and then it rains, sometimes it pours, and the midday sun is merciless.",
+				"hint": "A lean-to needs a log as its ridge: chop a tree with a stone axe, or find one washed up.",
+				"parts": [
+					{ "label": "A stone axe", "when": [["made:stone_axe"], ["hold:stone_axe"]] },
+					{ "label": "A log", "when": [["hold:logs"], ["built:lean_to"]] },
+					{ "label": "The lean-to", "when": [["built:lean_to"]] }
+				]
+			}
+		]
+	}
+}

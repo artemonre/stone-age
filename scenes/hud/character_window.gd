@@ -52,6 +52,13 @@ var _paused: Label
 ## An item action or crafting started from the window is under way: the window stays open and the clock
 ## runs until the character is done, then holds again.
 var _working := false
+## The character window's tabs, and the title each shows.
+const TABS := ["body", "inventory", "make", "codex", "quests"]
+## Short names on the tab buttons, so five fit on a narrow phone.
+const TAB_NAMES := {body = "Body", inventory = "Items", make = "Make", codex = "Codex", quests = "Quests"}
+const TAB_TITLES := {body = "Character", inventory = "Inventory", make = "Make", codex = "Codex", quests = "Quests"}
+var _tab_row: HBoxContainer
+
 ## The codex entry shown open (its texts below its name).
 var _codex_open := ""
 ## The codex entries on screen: {id: {id, button, title, details, e}}.
@@ -93,19 +100,26 @@ func setup(hud: Hud, character: Character, world: World) -> void:
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", hud.px(8))
 	add_child(root)
+	# The title row: the window's name, "Paused", and Close as an icon.
 	var header := HBoxContainer.new()
 	root.add_child(header)
-	for tab in ["body", "inventory", "make", "codex"]:
-		var button := _button(tab.capitalize(), "")
+	# The tabs on a row of their own, sharing its width.
+	_tab_row = HBoxContainer.new()
+	_tab_row.add_theme_constant_override("separation", hud.px(2))
+	root.add_child(_tab_row)
+	for tab in TABS:
+		var button := _button(TAB_NAMES[tab], "")
 		button.autowrap_mode = TextServer.AUTOWRAP_OFF
-		# Tabs share the header's width; on a narrow screen their names shorten with "…".
+		# Tabs share the row's width, each at least as wide as its (short) name.
 		button.custom_minimum_size.x = 0
+		button.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+		button.add_theme_font_size_override("font_size", hud.px(12))
+		button.theme_type_variation = "TabButton"
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.toggle_mode = true
 		button.pressed.connect(func() -> void: _show_tab(tab))
-		header.add_child(button)
+		_tab_row.add_child(button)
 		_tab_buttons[tab] = button
-	# The Build window is a window of its own: its title instead of the character tabs.
 	_build_title = _title("Build")
 	_build_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_build_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -116,8 +130,11 @@ func setup(hud: Hud, character: Character, world: World) -> void:
 	_paused.add_theme_color_override("font_color", Palette.TITLE)
 	_paused.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	header.add_child(_paused)
-	var close_button := _button("Close", "")
-	close_button.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var close_button := Button.new()
+	close_button.icon = hud.vector_icon(Hud.CLOSE_SVG, 20.0)
+	close_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	close_button.tooltip_text = "Close"
+	close_button.custom_minimum_size = Vector2(hud.px(44), hud.px(44))
 	close_button.pressed.connect(close)
 	header.add_child(close_button)
 
@@ -235,10 +252,11 @@ func _show_tab(tab: String) -> void:
 	_popup.hide()
 	for t: String in _tab_buttons:
 		_tab_buttons[t].button_pressed = t == tab
-		_tab_buttons[t].visible = tab not in ["build", "storage"]
-	# The Build and storage windows are windows of their own: a title instead of the tabs.
-	_build_title.visible = tab in ["build", "storage"]
-	if tab == "build":
+	# The Build and storage windows are windows of their own: no tabs.
+	_tab_row.visible = tab not in ["build", "storage"]
+	if tab in TABS:
+		_build_title.text = TAB_TITLES[tab]
+	elif tab == "build":
 		_build_title.text = "Build"
 	elif tab == "storage":
 		var obj := _world.object_at(_cell)
@@ -274,6 +292,8 @@ func _rebuild() -> void:
 			_build_make()
 		"codex":
 			_build_codex()
+		"quests":
+			_build_quests()
 		"build":
 			_build_buildings()
 		"storage":
@@ -735,6 +755,52 @@ func _build_codex() -> void:
 	_content.add_child(hint)
 
 
+# --- Quests tab -----------------------------------------------------------------
+
+## The quests going on: the steps open now (name, thought, hint, parts), then the steps done;
+## the quests done at the end. Steps not open yet stay hidden.
+func _build_quests() -> void:
+	var quests := _character.quests
+	if quests.active.is_empty() and quests.done.is_empty():
+		_content.add_child(_label("Nothing to do but survive."))
+		return
+	for quest: String in quests.active:
+		var q: Dictionary = Data.quests[quest]
+		_content.add_child(_title(q.name))
+		for step: Dictionary in q.steps:
+			if not quests.is_step_open(quest, step):
+				continue
+			var card := _section()
+			var box := VBoxContainer.new()
+			box.add_theme_constant_override("separation", _hud.px(4))
+			card.add_child(box)
+			box.add_child(_label(step.name, 15))
+			var thought := _label(step.get("thought", ""), 13)
+			thought.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			box.add_child(thought)
+			var hint := _label(step.get("hint", ""), 12)
+			hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			hint.add_theme_color_override("font_color", Palette.INK_SOFT)
+			hint.visible = not hint.text.is_empty()
+			box.add_child(hint)
+			var parts: Array = step.get("parts", [])
+			for i in parts.size():
+				var part := _label(("✓  " if quests.is_part_done(quest, step.id, i) else "○  ") + parts[i].label, 13)
+				box.add_child(part)
+			_content.add_child(card)
+		var finished: Array = q.steps.filter(func(s: Dictionary) -> bool: return quests.is_step_done(quest, s.id))
+		for step: Dictionary in finished:
+			var line := _label("✓  " + step.name, 13)
+			line.add_theme_color_override("font_color", Palette.INK_SOFT)
+			_content.add_child(line)
+	if not quests.done.is_empty():
+		_content.add_child(_title("Done"))
+		for quest: String in quests.done:
+			var line := _label("✓  " + Data.quests[quest].name, 13)
+			line.add_theme_color_override("font_color", Palette.INK_SOFT)
+			_content.add_child(line)
+
+
 ## An entry's name; tapping it shows or hides its texts in place (no rebuild, so it opens at
 ## once). One entry is open at a time.
 func _codex_entry(e: Dictionary) -> void:
@@ -1034,26 +1100,31 @@ func _build_split(box: VBoxContainer) -> void:
 	row.add_theme_constant_override("separation", _hud.px(6))
 	box.add_child(row)
 	row.add_child(_part_cell(s, total - _split_count))
+	row.add_child(_part_cell(s, _split_count))
+	# The counter on a row of its own under the two parts, so it fits a narrow phone.
+	var counter := HBoxContainer.new()
+	counter.alignment = BoxContainer.ALIGNMENT_CENTER
+	counter.add_theme_constant_override("separation", _hud.px(6))
+	box.add_child(counter)
 	var minus := _button("-", "")
 	minus.custom_minimum_size.x = _hud.px(40)
 	minus.disabled = _split_count <= 1
 	minus.pressed.connect(func() -> void:
 		_split_count -= 1
 		_update_popup())
-	row.add_child(minus)
+	counter.add_child(minus)
 	var count := _label(str(_split_count), 16)
 	count.custom_minimum_size.x = _hud.px(28)
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(count)
+	counter.add_child(count)
 	var plus := _button("+", "")
 	plus.custom_minimum_size.x = _hud.px(40)
 	plus.disabled = _split_count >= total - 1
 	plus.pressed.connect(func() -> void:
 		_split_count += 1
 		_update_popup())
-	row.add_child(plus)
-	row.add_child(_part_cell(s, _split_count))
+	counter.add_child(plus)
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", _hud.px(8))
 	box.add_child(buttons)

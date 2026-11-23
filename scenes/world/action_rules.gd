@@ -1243,6 +1243,9 @@ func _finish(ch: Character, task: Dictionary) -> void:
 					entry.stack.data.water = task.water
 			ch.inventory.changed.emit()
 		"open_window":
+			var obj := world.object_at(task.target)
+			if obj:
+				ch.note("opened_" + obj.type)
 			world.window_requested.emit(task.target)
 		"pick_up":
 			_pick_up(ch, task.target)
@@ -1906,6 +1909,9 @@ func _eat(ch: Character, stack: Dictionary) -> void:
 		return
 	var def := Data.item(stack.id)
 	ch.body.eat(float(def.eat.food))
+	# Food the island gave (not the crate's snacks).
+	if stack.id not in ["snack", "drink_can"]:
+		ch.note("ate_island")
 	if def.get("raw", false):
 		_risk(ch, float(def.get("raw_risk", RAW_FOOD_RISK)), "stomach", "Raw food... your stomach doesn't like it.")
 	_use_one(ch, stack, storage)
@@ -2400,6 +2406,7 @@ func _light_fire(ch: Character, cell: Vector2i) -> void:
 
 func _start_fire(ch: Character, cell: Vector2i) -> void:
 	_made(ch, "light_fire")
+	ch.note("lit_fire")
 	_consume(ch, cell, "tinder", 1, is_dry)
 	_consume(ch, cell, "branches", 1, is_dry)
 	world.light_fire(world.object_at(cell), FIRST_FIRE_MINUTES)

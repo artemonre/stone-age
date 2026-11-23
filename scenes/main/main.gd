@@ -72,8 +72,21 @@ func _ready() -> void:
 	_world.observed.connect(func(title: String, text: String) -> void: _hud.show_event(title, text))
 	_world.messages_requested.connect(func() -> void:
 		_hud.show_cards("Messages", "No signal", Data.story.messages))
+	var quests := _world.player.quests
+	quests.started.connect(func(quest: String) -> void:
+		var intro: Dictionary = Data.quests[quest].get("intro", {})
+		if not intro.is_empty():
+			_hud.show_event(intro.title, intro.text))
+	quests.step_opened.connect(func(quest: String, step: String) -> void:
+		# Short in the log; the thought and the hint are in the Quests tab (a tap opens it).
+		_hud.show_message("New: %s." % _quest_step(quest, step).name, "quests"))
+	quests.step_done.connect(func(quest: String, step: String) -> void:
+		_hud.show_message("Done: %s." % _quest_step(quest, step).name, "quests"))
 	if _world.new_game:
-		_hud.show_story(Data.story.intro)
+		_hud.show_story(Data.story.intro, func() -> void: _start_quests())
+	elif quests.active.is_empty() and quests.done.is_empty():
+		# A game saved before the quests: they start now.
+		_start_quests.call_deferred()
 	_hud.wait_pressed.connect(_on_wait_pressed)
 	_hud.restart_pressed.connect(restart)
 	_hud.action_chosen.connect(_on_action_chosen)
@@ -102,6 +115,22 @@ func _autosave_tick(minutes: float) -> void:
 	if _since_save >= AUTOSAVE_MINUTES:
 		_since_save = 0.0
 		save()
+
+
+## The quests that start with a new game.
+func _start_quests() -> void:
+	var player := _world.player
+	for quest: String in Data.quests:
+		if Data.quests[quest].get("start", "") == "new_game":
+			player.quests.start(quest)
+	player.quests.check(player, _world)
+
+
+func _quest_step(quest: String, step: String) -> Dictionary:
+	for s: Dictionary in Data.quests[quest].steps:
+		if s.id == step:
+			return s
+	return {}
 
 
 func save() -> void:

@@ -15,6 +15,10 @@ signal build_cancelled
 
 ## The settings gear (generated: 8 teeth, a hole in the middle), drawn smooth by vector_icon().
 const COG_SVG := '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="#3a2a1c" fill-rule="evenodd" stroke="#3a2a1c" stroke-width="1.2" stroke-linejoin="round" d="M 20.008 8.866 L 22.744 9.643 L 22.744 14.357 L 20.008 15.134 L 19.879 15.446 L 21.264 17.931 L 17.931 21.264 L 15.446 19.879 L 15.134 20.008 L 14.357 22.744 L 9.643 22.744 L 8.866 20.008 L 8.554 19.879 L 6.069 21.264 L 2.736 17.931 L 4.121 15.446 L 3.992 15.134 L 1.256 14.357 L 1.256 9.643 L 3.992 8.866 L 4.121 8.554 L 2.736 6.069 L 6.069 2.736 L 8.554 4.121 L 8.866 3.992 L 9.643 1.256 L 14.357 1.256 L 15.134 3.992 L 15.446 4.121 L 17.931 2.736 L 21.264 6.069 L 19.879 8.554 Z M 15.600 12.000 A 3.600 3.600 0 1 0 8.400 12.000 A 3.600 3.600 0 1 0 15.600 12.000 Z"/></svg>'
+## Close: an X, drawn smooth by vector_icon().
+const CLOSE_SVG := '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path stroke="#3a2a1c" stroke-width="2.6" stroke-linecap="round" d="M 6 6 L 18 18 M 18 6 L 6 18"/></svg>'
+## The quest steps shown under the bars, at most.
+const QUEST_LINES := 2
 ## Lines in the message log at the bottom of the screen.
 const MESSAGE_LINES := 3
 ## Desktop monitors report a low dpi; keep the HUD readable there when testing.
@@ -49,6 +53,7 @@ var _window: CharacterWindow
 ## Lays the settings out under the cog.
 var _settings_box: AnchorBox
 var _card_list: CardList
+var _quest_lines: VBoxContainer
 var _story: StoryScreen
 var _event_action := Callable()
 ## Continue / Stop for an interruption; the inventory can be opened meanwhile (it hides the
@@ -134,6 +139,16 @@ func setup(character: Character, world: World) -> void:
 	for need: String in NEEDS:
 		_bars[need] = _make_bar(need if need != "water" else "drink", NEED_COLORS.get(need, Color.WHITE), _needs)
 	character.stats_changed.connect(_update_bars)
+	# The quest steps open now, under the bars; a tap opens the Quests tab.
+	_quest_lines = VBoxContainer.new()
+	_quest_lines.mouse_filter = Control.MOUSE_FILTER_STOP
+	_quest_lines.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+			open_window("quests", _character.cell))
+	_needs.add_sibling(_quest_lines)
+	for signal_name in ["started", "step_opened", "step_done", "finished"]:
+		character.quests.connect(signal_name, func(_a = null, _b = null) -> void: update_quest_lines())
+	update_quest_lines()
 	character.body.conditions_changed.connect(_update_condition_icons)
 	character.task_changed.connect(func(text: String) -> void: _task.text = text)
 	character.message.connect(show_message)
@@ -149,7 +164,8 @@ func setup(character: Character, world: World) -> void:
 	_window.hide()
 	_window.visibility_changed.connect(func() -> void:
 		for part: Control in [spacer, _needs, _task, _debug]:
-			part.visible = not _window.visible)
+			part.visible = not _window.visible
+		_quest_lines.visible = not _window.visible and not _character.quests.open_steps().is_empty())
 	_window.task_requested.connect(task_requested.emit)
 	_choices = HBoxContainer.new()
 	_choices.add_theme_constant_override("separation", px(8))
@@ -316,6 +332,12 @@ func _paper_buttons(theme: Theme) -> void:
 		if state == "focus":
 			box.draw_center = false
 		theme.set_stylebox(state, "Button", box)
+		# Tabs: the same, narrower at the sides, so five fit on a small phone.
+		var tab_box: StyleBoxFlat = box.duplicate()
+		tab_box.content_margin_left = px(1)
+		tab_box.content_margin_right = px(1)
+		theme.set_stylebox(state, "TabButton", tab_box)
+	theme.set_type_variation("TabButton", "Button")
 	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 		theme.set_color(key, "Button", Palette.INK)
 	theme.set_color("font_disabled_color", "Button", Color(Palette.INK_SOFT, 0.7))
@@ -348,7 +370,10 @@ func _newest_link() -> String:
 func _on_message_input(event: InputEvent) -> void:
 	var link := _newest_link()
 	if event is InputEventMouseButton and event.pressed and not link.is_empty():
-		_window.open_codex(link)
+		if link == "quests":
+			open_window("quests", _character.cell)
+		else:
+			_window.open_codex(link)
 		get_viewport().set_input_as_handled()
 
 
@@ -362,6 +387,9 @@ func toggle_window(tab: String) -> void:
 
 
 func open_window(tab: String, cell: Vector2i) -> void:
+	# Looking at oneself counts for the tutorial.
+	if tab == "body":
+		_character.note("looked_body")
 	hide_actions()
 	# A question waiting (Continue / Stop) hides while the window is open.
 	if _choices and _choices.visible and _event.visible:
@@ -659,6 +687,22 @@ func is_action_menu_open() -> bool:
 ## True while the action menu, the character window, settings or an event covers part of the screen.
 func is_menu_open() -> bool:
 	return (_hint_layer != null and _hint_layer.visible) or _menu.visible or _event.visible or _settings.visible or (_window != null and _window.visible)
+
+
+## The quest steps open now, in short, under the bars.
+func update_quest_lines() -> void:
+	for child in _quest_lines.get_children():
+		_quest_lines.remove_child(child)
+		child.queue_free()
+	var steps := _character.quests.open_steps()
+	for i in mini(QUEST_LINES, steps.size()):
+		var line := Label.new()
+		line.text = "▸ " + steps[i].step.name + ("  …" if i == QUEST_LINES - 1 and steps.size() > QUEST_LINES else "")
+		line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		line.add_theme_font_size_override("font_size", px(13))
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_quest_lines.add_child(line)
+	_quest_lines.visible = not steps.is_empty()
 
 
 ## Text on black, a page at a time; `done` runs after the last page.

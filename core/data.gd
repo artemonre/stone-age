@@ -29,6 +29,8 @@ var recipes := {}
 var codex := {}
 ## The light story: the opening lines and the phone's messages (data/story.json).
 var story := {}
+## Quests and their steps (data/quests.json).
+var quests := {}
 ## Categories in the hex menu (data/menus.json): {id: {label, icon, actions}}.
 var menu_groups := {}
 ## A hex's main action (one tap) is the first of these it offers (data/menus.json).
@@ -44,6 +46,8 @@ func _init() -> void:
 	descriptions = _load("res://data/descriptions.json")
 	codex = _load("res://data/codex.json")
 	story = _load("res://data/story.json")
+	quests = _load("res://data/quests.json")
+	quests.erase("_about")
 	var menus := _load("res://data/menus.json")
 	menu_groups = menus.groups
 	main_actions.assign(menus.main)
