@@ -50,3 +50,10 @@ People in the Stone Age didn't know that boiling makes water safe (germs were di
 1. **How a source becomes "known safe"**: after drinking from it without getting sick? After a number of times?
 2. **Failure chances** for plastic, bamboo and coconut over heat: decided while balancing.
 3. **SODIS**: how the player learns it (crash knowledge from day one, or a discovery?).
+
+## Water for the raft (M5, agreed 2026-11-23)
+
+Nothing new to build (no clay, no pottery): the raft counts the drinkable water loaded into it, at
+about 33 units a day: a bottle (50) about 1.5 days, a whole coconut (15) about half a day, a can
+(20). Rainwater, boiled water, coconuts, sealed bottles and soda cans count. Ten days is roughly the
+four bottles and about nine coconuts. The aluminium sheet as the raft's roof adds rain at sea.

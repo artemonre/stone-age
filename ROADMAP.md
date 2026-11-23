@@ -127,11 +127,11 @@ Done 2026-10-16 ([design](docs/design/discoveries.md)). Its numbers are first gu
 ## M5: Island content and ending
 - [ ] Full Castaway discovery tree (about 15–20 discoveries)
 - [ ] Shelter progression: a raised hut on posts, built new (full materials) or as an upgrade of a lean-to (parts reused, storage kept); storms do only light damage ([shelter](docs/design/shelter.md))
-- [ ] Water: collecting rain, coconuts, boiling (once a container exists); no clay or pottery on the island
+- [ ] Water: already built (rain, coconuts, boiling, bottles, cans, shells); the raft counts the water loaded in days; no clay or pottery ([water](docs/design/water.md))
 - [ ] The tutorial (moved from M7): the first quest line, onboarding: look around, keep your water, your body, fire, tools, food, shelter; then the raft quest starts ([tutorial](docs/design/tutorial.md))
 - [ ] Two endings (details below): the hidden **bold rescue** and the guided **long raft escape**
 - [ ] Quest system (data-driven): steps partly in order, partly in parallel, hints; the raft quest starts when the tutorial ends; a Quests tab (the character window gets tabs on their own row and an icon Close) and the current steps on the main screen ([endings](docs/design/endings.md))
-- [ ] Real stories in the codex, unlocked by related actions: Alexander Selkirk (4+ years, rescued by a passing ship in 1709), the Pikelot SOS rescues (2020 and 2024), Kon-Tiki (1947), Poon Lim (133 days adrift), Steven Callahan (76 days), José Salvador Alvarenga (about 14 months adrift)
+- [ ] Real stories in the codex, unlocked by related actions (triggers agreed, [story](docs/design/story.md)): Alexander Selkirk (4+ years, rescued by a passing ship in 1709), the Pikelot SOS rescues (2020 and 2024), Kon-Tiki (1947), Poon Lim (133 days adrift), Steven Callahan (76 days), José Salvador Alvarenga (about 14 months adrift)
 - [ ] The story, kept light ([story](docs/design/story.md)): no name or backstory; a black screen with a few lines at the start; the phone's messages from before the flight (a plain list of cards); an American football in the suitcase (its use decided later)
 - [ ] Days survived counter and an end screen per ending
 

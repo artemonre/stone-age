@@ -42,3 +42,16 @@ A tap (or a button) starts the game.
 
 - An **American football** in the suitcase. What it does is decided later (the parked idea: draw
   a face on it, a companion like *Cast Away*'s Wilson).
+
+## Real stories in the codex
+
+Agreed 2026-11-23. Each opens in the codex when the player does something that connects to it:
+
+| Story | What it is | Opens when |
+|---|---|---|
+| **Alexander Selkirk** | Over four years alone on an island; rescued by a passing ship in 1709; *Robinson Crusoe* grew from his story | Surviving 10 days |
+| **The Pikelot rescues** | 2020: castaways wrote SOS on the beach, a plane saw it. 2024: three men spelled HELP with palm leaves, a Navy plane saw it | Making an SOS or HELP drawing bolder (it reveals nothing before it is found) |
+| **Kon-Tiki** | 1947: a balsa raft across the Pacific, 101 days | The raft deck finished |
+| **Poon Lim** | 133 days alone on a raft, 1942–43: fish, rain and patience | 10 fish caught |
+| **Steven Callahan** | 76 days adrift, 1982, on caught rain and speared fish | The first rain catcher built |
+| **José Salvador Alvarenga** | About 14 months adrift across the Pacific, 2012–2014 | Setting sail |
