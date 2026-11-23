@@ -20,10 +20,11 @@ Agreed 2026-11-22. No hints anywhere (quests, tips, codex): only the world itsel
 |---|---|---|---|
 | **Fire** | Lit right on the ground, no stones | Small: holds little fuel, rain puts it out easily; cooks and boils | Can be lit again |
 | **Campfire** | A fire fed to the full → **Upgrade**: a ring of stones and a few firewood | Today's fireplace: holds more, steadier, keeps warm embers | Can be lit again |
-| **Signal fire** | A campfire fed to the full → **Upgrade**: a few logs (about 3), about 10 min | Huge and bright, eats firewood fast (a full load lasts about an hour) | Only the campfire ring is left: lit again as a campfire |
+| **Bonfire** | A campfire fed to the full → **Upgrade**: a few logs (about 3), about 10 min | Huge and bright, eats firewood fast (a full load lasts about an hour) | Only the campfire ring is left: lit again as a campfire |
 
 - The empty stone ring built first goes: one makes a fire, then makes it better.
-- A bonfire is the same thing as the signal fire: no separate stage.
+- Called **Bonfire** (2026-11-23): a natural name, just a bigger fire; it doesn't say "be seen".
+  The upgrade is always there, unexplained. How the codex explains signal fires: decided later.
 
 ### Smoke: green leaves
 
@@ -31,14 +32,19 @@ Agreed 2026-11-22. No hints anywhere (quests, tips, codex): only the world itsel
   palm leaves smoke (gathered less than about a day ago); dry ones just burn.
 - Real: by day a fire is seen by its smoke, not its flames. Useful later too (signals in Part 2).
 
-### The SOS sign
+### Signs in the sand (instead of an "SOS sign")
 
-- **Build window → SOS sign**, placed on an open hex (sand, grass, bare rock; no trees).
-- A **site filled trip by trip**: "Add stones" / "Add logs" lays what is carried. Complete at about
-  30 stones, or 6 logs, or a mix (a log counts as 5 stones).
-- Can be **taken apart** again for its logs and stones.
-- A storm scatters part of it, and so does the high tide on the flooded strip of beach: then it
-  needs topping up.
+Agreed 2026-11-23: hidden, but natural. Nothing in the Build window says SOS.
+
+1. **Draw in the sand**: a new action in an open sand hex's menu (with a stick, a few minutes).
+   One picks what to draw: **SOS**, **HELP**, a heart, a smiley, tally marks of the days. The
+   tide or rain washes it away; from the air it can't be seen (a stick line is too faint).
+2. **Make it bolder**: an action only on a drawing: a site filled trip by trip with stones or logs
+   (about 30 stones, or 6 logs, or a mix; a log counts as 5 stones). Done, it is a big lasting
+   sign. It can be **taken apart** again for its logs and stones. A storm scatters part of it,
+   and so does the high tide on the flooded strip of beach: then it needs topping up.
+3. From the air: **SOS or HELP** in stones about **25%** per pass; **any other big shape** about
+   **10%** (a large regular shape looks man-made from above); a drawing without stones **0%**.
 
 ### The chances
 
@@ -46,12 +52,13 @@ Each pass checks what is signalling at any moment during it; several signals eac
 
 | Signal | Morning | Midday and afternoon (sun glare) | Last 2 h before sunset |
 |---|---|---|---|
-| Signal fire | 50% | 35% | 70% |
-| Signal fire with smoke | 70% | 55% | 85% |
+| Bonfire | 50% | 35% | 70% |
+| Bonfire with smoke | 70% | 55% | 85% |
 | Smoke from a campfire | 20% | 20% | 20% |
-| SOS sign (complete) | 25% | 25% | 25% |
+| SOS or HELP in stones | 25% | 25% | 25% |
+| Another shape in stones | 10% | 10% | 10% |
 
-- **At night** there are no passes, but a signal fire burning after sunset on a search day has
+- **At night** there are no passes, but a bonfire burning after sunset on a search day has
   about **25%**, once per night ("someone late on duty").
 - **In the open**: a fire under or next to trees has half the chance (the smoke spreads under
   the canopy).
@@ -69,7 +76,7 @@ Agreed 2026-11-22. The quests show the way (see Quests).
 
 ### The raft
 
-- A **site on the shore** (a beach hex next to the sea), filled trip by trip like the SOS sign.
+- A **site on the shore** (a beach hex next to the sea), filled trip by trip like a sign in the sand.
 - **The deck**: about 8 logs lashed with about 6 ropes (more rope, sturdier).
 - **A mast** (a straight log) and **a sail woven from pandanus leaves** (real: Pacific voyagers
   sailed on pandanus mats).

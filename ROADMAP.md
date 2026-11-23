@@ -136,7 +136,7 @@ Done 2026-10-16 ([design](docs/design/discoveries.md)). Its numbers are first gu
 - [ ] Days survived counter and an end screen per ending
 
 ### Ending 1: the bold rescue (hidden, quick, luck)
-Agreed 2026-11-22 ([endings](docs/design/endings.md)): search days 1–5, the plane heard by day (a card); the fire in three stages (fire → campfire → signal fire), green leaves for smoke; the SOS sign filled trip by trip; chances by time of day.
+Agreed 2026-11-22 ([endings](docs/design/endings.md)): search days 1–5, the plane heard by day (a card); the fire in three stages (fire → campfire → bonfire), green leaves for smoke; drawings in the sand (SOS, HELP, shapes) made bolder with stones or logs trip by trip; chances by time of day.
 Inspired by real rescues: chances are highest in the first days, while people are still searching.
 - Possible only during a **search window** of the first few in-game days
 - Needs a huge signal that costs **most or all** of the player's resources (for example a large signal fire on high ground, an SOS on the beach)
