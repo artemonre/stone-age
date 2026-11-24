@@ -204,6 +204,13 @@ func cell_actions(cell: Vector2i) -> Array[String]:
 			ok = world.fire_stage(obj) == "fire"
 		if ok and id == "upgrade_bonfire":
 			ok = world.fire_stage(obj) == "campfire"
+		# A sign: made bolder until done; taken apart if it has stones, smoothed away if not.
+		if ok and id == "make_bolder":
+			ok = not world.is_sign_bold(obj)
+		if ok and id == "take_apart_sign":
+			ok = world.sign_fill(obj) > 0
+		if ok and id == "wipe_drawing":
+			ok = world.sign_fill(obj) == 0
 		if ok and _known(world.player, id):
 			result.append(id)
 	return result
@@ -469,6 +476,8 @@ func requirements(ch: Character, id: String, cell: Vector2i, food := "") -> Arra
 			_condition(r, _fire_full(cell), "The fire fed to the full", "feed the fire to the full first")
 		"add_green_leaves":
 			_items(r, ch, cell, "leaves", SMOKE_LEAVES, is_green, "Fresh palm leaves", "needs %d fresh palm leaves" % SMOKE_LEAVES)
+		"make_bolder":
+			_resource(r, _available(ch, cell, "stones") + _available(ch, cell, "logs") > 0, "Stones or logs", "needs stones or logs")
 		"light_fire":
 			_items(r, ch, cell, "tinder", 1, is_dry, "Dry tinder", "needs tinder and 2 branches")
 			_items(r, ch, cell, "branches", 2, is_dry, "Dry branches", "needs tinder and 2 branches")
@@ -1268,6 +1277,23 @@ func _finish(ch: Character, task: Dictionary) -> void:
 				fire.fuel = world.max_fuel(fire)
 				world.update_fire(fire)
 				world.message.emit("The logs catch with a roar: a huge bonfire, bright and hot. It eats wood fast.")
+		"draw":
+			world.add_drawing(task.target, Data.action(id).shape)
+			world.message.emit("Lines in the sand, drawn with a stick. Faint, but there.")
+		"make_bolder":
+			_make_bolder(ch, task.target)
+		"take_apart_sign":
+			var sign := world.object_at(task.target)
+			if sign:
+				var stones := int(sign.data.get("stones", 0))
+				var logs := int(sign.data.get("logs", 0))
+				world.remove_object(task.target)
+				world.drop(task.target, Data.stack("stones", stones))
+				for i in logs:
+					world.drop(task.target, Data.stack("logs", 1))
+				world.message.emit("The sign is taken apart: its stones and logs lie on the sand.")
+		"wipe_drawing":
+			world.remove_object(task.target)
 		"green_leaves":
 			var fire := world.object_at(task.target)
 			if fire and _consume(ch, task.target, "leaves", SMOKE_LEAVES, is_green):
@@ -2402,6 +2428,26 @@ func _light_fire(ch: Character, cell: Vector2i) -> void:
 	else:
 		ch.fire_practice += 1
 		world.message.emit("Only smoke this time. It gets easier with practice.")
+
+
+## Lays what is at hand into the sign: stones first, then logs, until it is done.
+func _make_bolder(ch: Character, cell: Vector2i) -> void:
+	var sign := world.object_at(cell)
+	if sign == null or sign.type != "sand_drawing":
+		return
+	var need := World.SIGN_FULL - world.sign_fill(sign)
+	var stones := mini(need, _available(ch, cell, "stones"))
+	if stones > 0 and _consume(ch, cell, "stones", stones):
+		sign.data.stones = int(sign.data.get("stones", 0)) + stones
+		need -= stones
+	while need > 0 and _consume(ch, cell, "logs", 1):
+		sign.data.logs = int(sign.data.get("logs", 0)) + 1
+		need -= World.LOG_AS_STONES
+	world.update_sign_look(sign)
+	if world.is_sign_bold(sign):
+		world.message.emit("The sign is done: big and bold, laid out to last.")
+	else:
+		world.message.emit("The sign is about %d%% laid out. More stones or logs will finish it." % roundi(100.0 * world.sign_fill(sign) / World.SIGN_FULL))
 
 
 func _start_fire(ch: Character, cell: Vector2i) -> void:

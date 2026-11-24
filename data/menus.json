@@ -51,6 +51,17 @@
 				"climb_palm",
 				"gather_pandanus_fruit"
 			]
+		},
+		"draw": {
+			"label": "Draw in the sand",
+			"icon": "hand",
+			"actions": [
+				"draw_sos",
+				"draw_help",
+				"draw_heart",
+				"draw_smiley",
+				"draw_tally"
+			]
 		}
 	},
 	"_main": "One tap on a hex does its main action: the first of these the hex offers. Only what is plainly there counts (a tree, stones, the pool, a pile, a fire...); small things on a hex (crabs, fish, ginger...) are extra actions in the long-press menu. A lit fire is smart (code): it cooks if there is raw food, boils if there is water to boil, else it is fed.",

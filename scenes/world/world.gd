@@ -8,6 +8,11 @@ signal reef_covered_under_player
 ## The phone's messages are to be shown.
 signal messages_requested
 signal message(text: String)
+## The search plane (docs/design/endings.md): heard coming, gone; someone saw a signal and the
+## boat has come (the morning after).
+signal plane_heard
+signal plane_gone
+signal rescued
 ## Items in a place changed (a pile, the crate...): open windows refresh.
 signal storage_changed
 ## An action asks to show what is kept on a hex (the crate, a pile).
@@ -74,7 +79,23 @@ const OBJECTS := {
 	"rum_barrels": {texture = preload("res://art/placeholder/rum_barrels.png"), anchor = Vector2(8, 7)},
 	"statue": {texture = preload("res://art/placeholder/statue.png"), anchor = Vector2(7, 23)},
 	"x_mark": {texture = preload("res://art/placeholder/x_mark.png"), anchor = Vector2(4, 4)},
+	# A drawing in the sand (its look set by its shape and how bold it is).
+	"sand_drawing": {texture = preload("res://art/placeholder/sign_sos_faint.png"), anchor = Vector2(14, 6)},
 	"castaway": {texture = preload("res://art/placeholder/castaway.png"), anchor = Vector2(6, 12)},
+}
+## Signs in the sand (docs/design/endings.md#signs-in-the-sand): what can be drawn, how much
+## makes a sign bold (in stones; a log counts as LOG_AS_STONES), and the share the sea or a storm
+## scatters.
+const SIGN_SHAPES := {sos = "SOS", help = "HELP", heart = "A heart", smiley = "A smiley", tally = "Tally marks"}
+const SIGN_FULL := 30
+const LOG_AS_STONES := 5
+const SIGN_SCATTER := 0.3
+const SIGN_LOOKS := {
+	sos = [preload("res://art/placeholder/sign_sos_faint.png"), preload("res://art/placeholder/sign_sos_bold.png")],
+	help = [preload("res://art/placeholder/sign_help_faint.png"), preload("res://art/placeholder/sign_help_bold.png")],
+	heart = [preload("res://art/placeholder/sign_heart_faint.png"), preload("res://art/placeholder/sign_heart_bold.png")],
+	smiley = [preload("res://art/placeholder/sign_smiley_faint.png"), preload("res://art/placeholder/sign_smiley_bold.png")],
+	tally = [preload("res://art/placeholder/sign_tally_faint.png"), preload("res://art/placeholder/sign_tally_bold.png")],
 }
 ## Seeing (docs/design/island.md): how far, in hexes, by day, at night with light, at night
 ## without; extra range per half-level of height (looking down from high ground); how far a lit
@@ -708,6 +729,7 @@ func _update_tide() -> void:
 			if flooded:
 				_flooded[cell] = true
 				_wash_away(cell)
+				_flood_sign(cell)
 			else:
 				_flooded.erase(cell)
 			_ground.set_cell(cell, 0, TERRAIN[terrain_at(cell)])
@@ -1096,6 +1118,8 @@ func describe(cell: Vector2i, live := true) -> String:
 		return text
 	if obj and obj.type == "palm":
 		return "Coconut palm"
+	if obj and obj.type == "sand_drawing":
+		return sign_name(obj)
 	var key: String = obj.type if obj else terrain_at(cell)
 	if key == "water":
 		key = "sea"
@@ -1137,6 +1161,8 @@ func observe(cell: Vector2i) -> String:
 				texts.append("Thick white smoke rises high above it.")
 		elif obj.type == "lean_to":
 			texts.append("It is in %d%% condition." % roundi(obj.durability))
+		elif obj.type == "sand_drawing":
+			texts.append(_sign_text(obj))
 		elif obj.type == "rain_catcher":
 			texts.append("It holds no water right now." if obj.water < 1.0 else "It holds about %d units of rainwater (a bottle takes 50)." % floori(obj.water))
 		elif obj.type == "palm":
@@ -1631,6 +1657,8 @@ func _on_ticked(minutes: float) -> void:
 	_grow_coconuts(minutes)
 	_catch_rain(minutes)
 	_spoil_kept(minutes)
+	_weather_on_signs()
+	plane.tick(self)
 	if player:
 		_weather_on_character(player, minutes)
 	_check_washups()
@@ -1906,6 +1934,7 @@ func save_state() -> Dictionary:
 		map = _map_signature,
 		clock = GameClock.to_save(),
 		weather = Weather.to_save(),
+		plane = plane.to_save(),
 		objects = objects,
 		piles = piles,
 		washups = _washups,
@@ -1997,6 +2026,7 @@ func obj_cell(obj: Node2D) -> Vector2i:
 func _restore(saved: Dictionary) -> void:
 	GameClock.from_save(saved.clock)
 	Weather.from_save(saved.weather)
+	plane.from_save(saved.get("plane", {}))
 	for o: Dictionary in saved.objects:
 		var obj := _spawn(o.type, Vector2i(o.cell[0], o.cell[1]))
 		obj.fuel = float(o.get("fuel", 0.0))
@@ -2011,8 +2041,10 @@ func _restore(saved: Dictionary) -> void:
 		obj.data = o.get("data", {})
 		for s: Dictionary in o.get("storage", []):
 			drop(obj_cell(obj), obj.storage.add(s))
-		if obj.type == "fireplace" and obj.fuel > 0.0:
+		if obj.type == "fireplace":
 			_update_fire_look(obj)
+		if obj.type == "sand_drawing":
+			update_sign_look(obj)
 		if obj.roof == "aluminium_sheet":
 			obj.texture = LEAN_TO_METAL
 	for p: Dictionary in saved.piles:
@@ -2161,6 +2193,122 @@ func _update_fire_look(obj: MapObject) -> void:
 
 
 # --- The fire's stages (docs/design/endings.md) ----------------------------------
+
+# --- Signs in the sand and the search plane (docs/design/endings.md) -------------------
+
+## The search plane: its passes and whether anyone saw a signal.
+var plane := SearchPlane.new()
+
+
+## A drawing in the sand, faint: only lines drawn with a stick.
+func add_drawing(cell: Vector2i, shape: String) -> MapObject:
+	var obj := add_object("sand_drawing", cell)
+	obj.data = {shape = shape, stones = 0, logs = 0}
+	update_sign_look(obj)
+	return obj
+
+
+## How much of the sign is laid in stones (a log counts as LOG_AS_STONES).
+func sign_fill(obj: MapObject) -> int:
+	return int(obj.data.get("stones", 0)) + int(obj.data.get("logs", 0)) * LOG_AS_STONES
+
+
+func is_sign_bold(obj: MapObject) -> bool:
+	return sign_fill(obj) >= SIGN_FULL
+
+
+## Faint lines, or stones: fainter while the sign is half done.
+func update_sign_look(obj: MapObject) -> void:
+	var fill := sign_fill(obj)
+	obj.set_look(SIGN_LOOKS[obj.data.shape][1 if fill > 0 else 0], 1, OBJECTS.sand_drawing.anchor)
+	obj.self_modulate.a = 1.0 if fill == 0 else 0.45 + 0.55 * minf(1.0, float(fill) / SIGN_FULL)
+
+
+func sign_name(obj: MapObject) -> String:
+	var shape: String = SIGN_SHAPES[obj.data.shape]
+	var fill := sign_fill(obj)
+	if fill == 0:
+		return "%s in the sand" % shape
+	if fill >= SIGN_FULL:
+		return "%s in stones" % shape
+	return "%s in stones  ·  %d%%" % [shape, roundi(100.0 * fill / SIGN_FULL)]
+
+
+func _sign_text(obj: MapObject) -> String:
+	var fill := sign_fill(obj)
+	if fill == 0:
+		return "Lines drawn in the sand with a stick. The tide or the rain will wash them away."
+	if fill >= SIGN_FULL:
+		return "Laid out big and bold in stones and logs, made to last. It could be taken apart again."
+	return "Partly laid out in stones and logs: about %d%% done." % roundi(100.0 * fill / SIGN_FULL)
+
+
+## A faint drawing goes with the rain; a storm scatters part of a sign of stones (once a storm).
+func _weather_on_signs() -> void:
+	for obj: MapObject in _objects.values().duplicate():
+		if obj.type != "sand_drawing":
+			continue
+		var cell := obj_cell(obj)
+		if sign_fill(obj) == 0 and Weather.raining:
+			remove_object(cell)
+			if in_sight(cell):
+				message.emit("The rain washed the drawing in the sand away.")
+		elif Weather.storm and int(obj.data.get("storm", 0)) != Weather.storm_count:
+			obj.data.storm = Weather.storm_count
+			_scatter_sign(obj, "The storm scattered part of the sign.")
+
+
+## The sea over the beach: a faint drawing is gone, a sign of stones partly scattered.
+func _flood_sign(cell: Vector2i) -> void:
+	var obj := object_at(cell)
+	if obj == null or obj.type != "sand_drawing":
+		return
+	if sign_fill(obj) == 0:
+		remove_object(cell)
+		if in_sight(cell):
+			message.emit("The tide washed the drawing in the sand away.")
+	else:
+		_scatter_sign(obj, "The tide scattered part of the sign.")
+
+
+func _scatter_sign(obj: MapObject, text: String) -> void:
+	var stones := int(obj.data.get("stones", 0))
+	var logs := int(obj.data.get("logs", 0))
+	obj.data.stones = stones - ceili(stones * SIGN_SCATTER)
+	obj.data.logs = logs - int(logs * SIGN_SCATTER + _rng.randf())
+	update_sign_look(obj)
+	if in_sight(obj_cell(obj)):
+		message.emit(text)
+
+
+## What could be seen from the air now: [{kind, cell}]; kinds as in SearchPlane.CHANCES.
+func signals() -> Array:
+	var result := []
+	for obj: MapObject in _objects.values():
+		var cell := obj_cell(obj)
+		if obj.type == "fireplace" and obj.fuel > 0.0:
+			if fire_stage(obj) == "bonfire":
+				result.append({kind = "bonfire_smoke" if has_smoke(obj) else "bonfire", cell = cell})
+			elif has_smoke(obj):
+				result.append({kind = "smoke", cell = cell})
+		elif obj.type == "sand_drawing" and is_sign_bold(obj):
+			result.append({kind = "sign_words" if obj.data.shape in ["sos", "help"] else "sign_shape", cell = cell})
+	return result
+
+
+## Trees on or next to the hex (a fire there is half as easy to see from the air).
+func trees_near(cell: Vector2i) -> bool:
+	for c: Vector2i in [cell] + neighbors(cell):
+		var obj := object_at(c)
+		if obj and obj.type in ["tree", "palm", "pandanus"]:
+			return true
+	return false
+
+
+## Next to the open sea (the plane is seen there, not only heard).
+func by_the_sea(cell: Vector2i) -> bool:
+	return ([cell] + neighbors(cell)).any(func(c: Vector2i) -> bool: return terrain_at(c) in ["water", "shallow", "lagoon", "reef"])
+
 
 ## Whether something of this type stands anywhere on the island (a lean-to built...).
 func has_object_of(type: String) -> bool:

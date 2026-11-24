@@ -108,6 +108,10 @@ func _ready() -> void:
 	player.interruption_over.connect(_hud.end_question)
 	_world.reef_covered_under_player.connect(_on_reef_covered)
 	_world.player.body.died.connect(_on_player_died)
+	_world.plane_heard.connect(_on_plane_heard)
+	_world.plane_gone.connect(func() -> void: _hud.show_message("The drone fades away."))
+	_world.rescued.connect(func() -> void: end_game("rescue"))
+	_world.debug_tools["Plane now"] = func() -> void: _world.plane.pass_now()
 	GameClock.ticked.connect(_autosave_tick)
 
 
@@ -149,6 +153,19 @@ func _notification(what: int) -> void:
 		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST:
 			if _world:
 				save()
+
+
+## A distant engine: the work stops, and a card says only what is heard (and, by the sea, seen).
+func _on_plane_heard() -> void:
+	var player := _world.player
+	if player.body.dead or _ended:
+		return
+	_fog_walk = {}
+	player.stop_work()
+	var text := "A faint hum from far away, rising and falling."
+	if _world.by_the_sea(player.cell):
+		text += " Far out over the sea, a tiny dot crawls across the sky."
+	_hud.show_event("A distant drone… an engine?", text)
 
 
 func _on_player_died(cause: String) -> void:

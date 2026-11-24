@@ -1,6 +1,6 @@
 # The endings (M5)
 
-Status: **being discussed** (2026-11-22). Not built.
+Status: **being built** (M5). Built: the fire stages and smoke, the search plane, signs in the sand, the bold rescue, the end screens (steps 2, 6, 7). Still to build: the wind, the raft and its quest.
 
 ## Ending 1: the bold rescue (hidden)
 
