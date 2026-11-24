@@ -146,6 +146,12 @@ func setup(character: Character, world: World) -> void:
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
 			open_window("quests", _character.cell))
 	_needs.add_sibling(_quest_lines)
+	# A tap on the bars opens the Body tab (the details of what the body needs).
+	for bars: Control in [_health_row, _needs]:
+		bars.mouse_filter = Control.MOUSE_FILTER_STOP
+		bars.gui_input.connect(func(event: InputEvent) -> void:
+			if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+				open_window("body", _character.cell))
 	for signal_name in ["started", "step_opened", "step_done", "finished"]:
 		character.quests.connect(signal_name, func(_a = null, _b = null) -> void: update_quest_lines())
 	update_quest_lines()

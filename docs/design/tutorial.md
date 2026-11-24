@@ -1,6 +1,7 @@
 # The tutorial (M5)
 
-Status: **being discussed** (moved from M7 into M5, 2026-11-22). Not built.
+Status: **built** (M5 step 5, 2026-11-23); the steps are data in `data/quests.json`. Moved from M7
+into M5 on 2026-11-22.
 
 The first quest line, on the quest system ([endings](endings.md#quests)): onboarding, where to
 start and what's going on. Each step is a thought of the castaway, plus a hint. When it ends, the

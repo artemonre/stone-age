@@ -82,6 +82,8 @@ func _ready() -> void:
 		_hud.show_message("New: %s." % _quest_step(quest, step).name, "quests"))
 	quests.step_done.connect(func(quest: String, step: String) -> void:
 		_hud.show_message("Done: %s." % _quest_step(quest, step).name, "quests"))
+	quests.finished.connect(func(quest: String) -> void:
+		_hud.show_message("Done: %s." % Data.quests[quest].name, "quests"))
 	if _world.new_game:
 		_hud.show_story(Data.story.intro, func() -> void: _start_quests())
 	elif quests.active.is_empty() and quests.done.is_empty():
