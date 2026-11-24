@@ -36,7 +36,7 @@ For comparison: resting in the open ×1, in the shade of a tree ×1.25.
 - Storms that damage shelters (M4).
 - Choosing the place: tide line, coconut palms.
 
-## Raised hut (M5, agreed 2026-11-23, not built)
+## Raised hut (M5, agreed 2026-11-23, built in M5 step 10)
 
 A hut on posts: the floor off the ground (dry when it pours, out of the crabs' way, cooler in the
 breeze), walls of woven leaves, a thick thatched roof. Raised houses on posts are common all over
@@ -53,3 +53,10 @@ the tropics.
 | Wear | About half as fast as a lean-to |
 
 An optional comfort goal: the raft doesn't need it. Numbers to be set while balancing.
+
+As built: opens once a lean-to stands. New: 5 logs, 10 branches, 4 ropes, 20 leaves (up to 8 of
+them pandanus, for the walls), or the metal sheet and 12 leaves; materials from all around the
+site, worked on in sessions (8 hours). Upgrade of a lean-to: 4 logs, 4 branches, 4 ropes, 12
+leaves (6 hours); its storage and bedding stay. Rest ×1.2 over the lean-to (bedding too), 6
+degrees warmer at night, wears half as fast, a storm wears it only like rain, a rain catcher next
+to it fills twice as fast.

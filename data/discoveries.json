@@ -526,5 +526,22 @@
 				"pandanus_sail": 1
 			}
 		}
+	},
+	"raised_hut": {
+		"name": "Raised hut",
+		"topic": "shelter",
+		"start": "unknown",
+		"actions": [
+			"build_hut",
+			"upgrade_hut"
+		],
+		"opens_when": [
+			[
+				"built:lean_to"
+			]
+		],
+		"idea": "A real home: off the wet ground, out of the crabs' way.",
+		"how": "Four log posts and a ridge, a floor of branches lashed with rope, walls of woven leaves, a thick roof of palm leaves (or the metal sheet). A lean-to can be raised into one, reusing its log, branches and roof.",
+		"reality": "Houses on posts are built all over the tropics, from Polynesia to Southeast Asia: the floor stays dry in the rains, the breeze cools it from below, and crawling things stay out."
 	}
 }

@@ -73,6 +73,8 @@ const OBJECTS := {
 	"suitcase": {texture = preload("res://art/placeholder/suitcase.png"), anchor = Vector2(7, 11), storage = {big = 0, items = 10}},
 	"fireplace": {texture = preload("res://art/placeholder/fireplace.png"), anchor = Vector2(8, 10)},
 	"lean_to": {texture = preload("res://art/placeholder/lean_to.png"), anchor = Vector2(15, 21), storage = {big = 4, items = 20}},
+	# The raised hut (docs/design/shelter.md#raised-hut): about twice the lean-to's storage.
+	"hut": {texture = preload("res://art/placeholder/raised_hut.png"), anchor = Vector2(15, 27), storage = {big = 8, items = 40}},
 	"rain_catcher": {texture = preload("res://art/placeholder/rain_catcher.png"), anchor = Vector2(9, 12)},
 	# Special places (docs/design/island.md).
 	"cave": {texture = preload("res://art/placeholder/cave.png"), anchor = Vector2(10, 12), storage = {big = 2, items = 12}},
@@ -195,7 +197,11 @@ const TALL := ["tree", "palm", "pandanus"]
 const ADDED_LATER := ["statue"]
 ## Things built on a hex (docs/design/ui.md): walked through, used from the hex or next to it;
 ## nothing lies or is gathered on their hex.
-const CONSTRUCTIONS := ["fireplace", "lean_to", "rain_catcher", "raft"]
+const CONSTRUCTIONS := ["fireplace", "lean_to", "hut", "rain_catcher", "raft"]
+## Shelters: rest, roof and dry storage. Built ones wear and can be repaired.
+const SHELTERS := ["lean_to", "hut", "cave"]
+const BUILT_SHELTERS := ["lean_to", "hut"]
+const SHELTER_NAMES := {lean_to = "Lean-to", hut = "Raised hut", cave = "Cave"}
 ## A construction someone stands on (not inside it) is drawn see-through.
 const CONSTRUCTION_SEE_THROUGH := 0.45
 const FIRE_TEXTURE := preload("res://art/placeholder/fire.png")
@@ -242,6 +248,11 @@ const SHELTER_RAIN_WEAR := 3.0
 ## Rest recovers faster in shade, more in a shelter, most on bedding (docs/design/actions.md).
 const SHADE_REST_BONUS := 1.25
 const SHELTER_REST_BONUS := 1.5
+## The raised hut: rest better still (bedding too), warmer at night, wears half as fast, and a
+## storm wears it only like rain.
+const HUT_REST := 1.2
+const HUT_NIGHT_WARMTH := 6.0
+const HUT_WEAR := 0.5
 ## Bedding: how comfortable it is, how fast it wears (percent per day), and what it takes.
 const BEDDING := {
 	"grass": {name = "grass bedding", rest_bonus = 2.0, wear_per_day = 25.0, item = "tinder", count = 5},
@@ -415,7 +426,7 @@ func is_construction(cell: Vector2i) -> bool:
 
 ## Inside a construction: resting or sleeping in the lean-to.
 func is_inside(character: Character, obj: MapObject) -> bool:
-	return obj.type in ["lean_to", "cave"] and character.cell == position_to_cell(obj.position) 		and character.current_action() in ["rest", "sleep"]
+	return obj.type in SHELTERS and character.cell == position_to_cell(obj.position) 		and character.current_action() in ["rest", "sleep"]
 
 
 func _draw() -> void:
@@ -1055,7 +1066,7 @@ func take_resource(cell: Vector2i, kind: String, amount: int) -> int:
 ## A shelter on the hex: a lean-to, or the cave.
 func shelter_at(cell: Vector2i) -> MapObject:
 	var obj := object_at(cell)
-	return obj if obj and obj.type in ["lean_to", "cave"] else null
+	return obj if obj and obj.type in SHELTERS else null
 
 
 ## A lean-to leans on a tree, or on the face of a cliff: at its foot, below it.
@@ -1126,12 +1137,12 @@ func describe(cell: Vector2i, live := true) -> String:
 	var obj := object_at(cell)
 	if obj and obj.type == "fireplace":
 		return fire_name(obj, live)
-	if not live and obj and obj.type in ["rain_catcher", "lean_to"]:
-		return {rain_catcher = "Rain catcher", lean_to = "Lean-to"}[obj.type]
+	if not live and obj and obj.type in ["rain_catcher", "lean_to", "hut"]:
+		return {rain_catcher = "Rain catcher", lean_to = "Lean-to", hut = "Raised hut"}[obj.type]
 	if obj and obj.type == "rain_catcher":
 		return "Rain catcher  ·  %s" % ("empty" if obj.water < 1.0 else "%d water" % floori(obj.water))
-	if obj and obj.type == "lean_to":
-		var text := "Lean-to  ·  %d%%" % roundi(obj.durability)
+	if obj and obj.type in BUILT_SHELTERS:
+		var text := "%s  ·  %d%%" % [SHELTER_NAMES[obj.type], roundi(obj.durability)]
 		if not obj.bedding.is_empty():
 			text += "  ·  %s" % BEDDING[obj.bedding].name
 		return text
@@ -1180,7 +1191,7 @@ func observe(cell: Vector2i) -> String:
 				texts.append("It will burn about %d more hours." % ceili(left / 60.0))
 			if has_smoke(obj):
 				texts.append("Thick white smoke rises high above it.")
-		elif obj.type == "lean_to":
+		elif obj.type in BUILT_SHELTERS:
 			texts.append("It is in %d%% condition." % roundi(obj.durability))
 		elif obj.type == "sand_drawing":
 			texts.append(_sign_text(obj))
@@ -1644,6 +1655,9 @@ func body_context(character: Character) -> Dictionary:
 		target += BLANKET_WARMS if blanket.is_empty() or Data.wetness(blanket) == 0 else BLANKET_WARMS / 3.0
 	if not GameClock.is_daylight():
 		target -= 12.0
+		# Off the ground, behind walls.
+		if shelter and shelter.type == "hut":
+			target += HUT_NIGHT_WARMTH
 	if Weather.raining and shelter == null:
 		target -= 12.0
 	if character.wears_wet_clothes() and (Weather.raining or not GameClock.is_daylight()):
@@ -1664,7 +1678,8 @@ func body_context(character: Character) -> Dictionary:
 
 func _rest_bonus(shelter: MapObject, shade: bool) -> float:
 	if shelter:
-		return BEDDING[shelter.bedding].rest_bonus if not shelter.bedding.is_empty() else SHELTER_REST_BONUS
+		var bonus: float = BEDDING[shelter.bedding].rest_bonus if not shelter.bedding.is_empty() else SHELTER_REST_BONUS
+		return bonus * (HUT_REST if shelter.type == "hut" else 1.0)
 	return SHADE_REST_BONUS if shade else 1.0
 
 
@@ -1708,7 +1723,9 @@ func _catch_rain(minutes: float) -> void:
 		if obj.type != "rain_catcher":
 			continue
 		if Weather.raining:
-			obj.water = minf(CATCHER_MAX, obj.water + CATCHER_RAIN * hours)
+			# A hut's roof next to it feeds it too.
+			var fed := 2.0 if neighbors(obj_cell(obj)).any(func(n: Vector2i) -> bool: return object_at(n) != null and object_at(n).type == "hut") else 1.0
+			obj.water = minf(CATCHER_MAX, obj.water + CATCHER_RAIN * hours * fed)
 		elif sunny:
 			obj.water = maxf(0.0, obj.water - CATCHER_SUN * hours)
 
@@ -1789,21 +1806,44 @@ func _fall_delay() -> float:
 func _wear_shelters(minutes: float) -> void:
 	var days := minutes / GameClock.MINUTES_PER_DAY
 	for obj: MapObject in _objects.values():
-		if obj.type != "lean_to":
+		if obj.type not in BUILT_SHELTERS:
 			continue
 		var wear := SHELTER_STORM_WEAR if Weather.storm else (SHELTER_RAIN_WEAR if Weather.raining else 1.0)
+		if obj.type == "hut":
+			wear = (SHELTER_RAIN_WEAR if Weather.raining else 1.0) * HUT_WEAR
 		obj.durability -= SHELTER_WEAR_PER_DAY * days * wear
 		if not obj.bedding.is_empty():
 			obj.bedding_left -= BEDDING[obj.bedding].wear_per_day * days
 			if obj.bedding_left <= 0.0:
 				obj.bedding = ""
-				message.emit("The bedding in the lean-to is worn out.")
+				message.emit("The bedding in the %s is worn out." % SHELTER_NAMES[obj.type].to_lower())
 		if obj.durability <= 0.0:
 			var cell := position_to_cell(obj.position)
 			var contents := obj.storage.stacks.duplicate()
 			remove_object(cell)
 			drop_all(cell, contents)
-			message.emit("The lean-to collapsed.")
+			message.emit("The %s collapsed." % SHELTER_NAMES[obj.type].to_lower())
+
+
+## Puts up a raised hut, new or from a lean-to (which keeps everything stored in it).
+func build_hut(cell: Vector2i, roof: String) -> void:
+	var old := object_at(cell)
+	var kept: Array = []
+	var bedding := ""
+	var bedding_left := 0.0
+	if old and old.type == "lean_to":
+		kept = old.storage.stacks.duplicate()
+		old.storage.stacks.clear()
+		bedding = old.bedding
+		bedding_left = old.bedding_left
+		remove_object(cell)
+	var obj := add_object("hut", cell)
+	obj.roof = roof
+	obj.bedding = bedding
+	obj.bedding_left = bedding_left
+	for s: Dictionary in kept:
+		drop(cell, obj.storage.add(s))
+	obj.storage.changed.emit()
 
 
 ## Puts up a lean-to; an aluminium roof looks different.
@@ -1844,7 +1884,7 @@ func _weather_on_character(character: Character, minutes: float) -> void:
 func _weather_in_shelters(minutes: float) -> void:
 	for cell: Vector2i in _objects:
 		var obj: MapObject = _objects[cell]
-		if obj.type != "lean_to":
+		if obj.type not in BUILT_SHELTERS:
 			continue
 		var where := _weather_at(cell, true)
 		var changed := false

@@ -577,6 +577,16 @@ func requirements(ch: Character, id: String, cell: Vector2i, food := "") -> Arra
 			_items(r, ch, cell, "logs", 1)
 			_items(r, ch, cell, "branches", LEAN_TO_BRANCHES)
 			_roof(r, ch, cell, LEAN_TO_LEAVES)
+		"build_hut":
+			_items(r, ch, cell, "logs", HUT_LOGS)
+			_items(r, ch, cell, "branches", HUT_BRANCHES)
+			_resource(r, _ropes_at_hand(ch, cell) >= HUT_ROPES, "Rope %d/%d" % [mini(_ropes_at_hand(ch, cell), HUT_ROPES), HUT_ROPES], "needs %d ropes" % HUT_ROPES)
+			_hut_leaves(r, ch, cell, HUT_LEAVES, HUT_LEAVES_WITH_SHEET)
+		"upgrade_hut":
+			_items(r, ch, cell, "logs", HUT_LOGS - 1)
+			_items(r, ch, cell, "branches", HUT_BRANCHES - LEAN_TO_BRANCHES)
+			_resource(r, _ropes_at_hand(ch, cell) >= HUT_ROPES, "Rope %d/%d" % [mini(_ropes_at_hand(ch, cell), HUT_ROPES), HUT_ROPES], "needs %d ropes" % HUT_ROPES)
+			_hut_leaves(r, ch, cell, HUT_UPGRADE_LEAVES, HUT_UPGRADE_LEAVES)
 		"repair_shelter":
 			var shelter := world.shelter_at(cell)
 			_condition(r, shelter == null or shelter.durability < 99.0, "Needs repair", "it's in good shape")
@@ -617,7 +627,10 @@ func _items(r: Array, ch: Character, cell: Vector2i, id: String, count: int, fil
 	if label.is_empty():
 		label = item_name
 	if why.is_empty():
-		why = "needs %d %s" % [count, item_name.to_lower()] if count > 1 else "needs a %s" % item_name.to_lower()
+		var lower := item_name.to_lower()
+		# "needs 4 logs", "needs an aluminium sheet" (names like Stones or Firewood stay as they are).
+		var plural := lower if lower.ends_with("s") or lower in ["firewood", "tinder"] else lower + "s"
+		why = "needs %d %s" % [count, plural] if count > 1 else ("needs an %s" if lower[0] in "aeiou" else "needs a %s") % lower
 	_resource(r, have >= count, "%s %d/%d" % [label, mini(have, count), count], why)
 	r[-1].icon = Data.item(id).get("icon", "hand")
 
@@ -1366,12 +1379,33 @@ func _finish(ch: Character, task: Dictionary) -> void:
 			world.build_lean_to(task.target, roof)
 			_made(ch, id)
 			world.message.emit("A lean-to! Shelter from rain and sun, and a dry place for your things.")
+		"build_hut":
+			var roof := _hut_roof(ch, task.target)
+			_consume(ch, task.target, "logs", HUT_LOGS)
+			_consume(ch, task.target, "branches", HUT_BRANCHES)
+			_consume_ropes(ch, task.target, HUT_ROPES)
+			_consume_hut_leaves(ch, task.target, HUT_LEAVES if roof == "leaves" else HUT_LEAVES_WITH_SHEET)
+			if roof == "aluminium_sheet":
+				_consume(ch, task.target, "aluminium_sheet", 1)
+			world.build_hut(task.target, roof)
+			_made(ch, id)
+			world.message.emit("A raised hut! A dry floor off the ground, walls and a thick roof.")
+		"upgrade_hut":
+			var shelter := world.object_at(task.target)
+			if shelter and shelter.type == "lean_to":
+				_consume(ch, task.target, "logs", HUT_LOGS - 1)
+				_consume(ch, task.target, "branches", HUT_BRANCHES - LEAN_TO_BRANCHES)
+				_consume_ropes(ch, task.target, HUT_ROPES)
+				_consume_hut_leaves(ch, task.target, HUT_UPGRADE_LEAVES)
+				world.build_hut(task.target, shelter.roof)
+				_made(ch, "build_hut")
+				world.message.emit("The lean-to is now a raised hut, and everything in it is still there.")
 		"repair":
 			var shelter := world.shelter_at(task.target)
 			var material := "leaves" if _available(ch, task.target, "leaves") >= REPAIR_ITEMS else "branches"
 			if shelter and _consume(ch, task.target, material, REPAIR_ITEMS):
 				shelter.durability = minf(100.0, shelter.durability + REPAIR_AMOUNT)
-				world.message.emit("The lean-to is in better shape.")
+				world.message.emit("The %s is in better shape." % World.SHELTER_NAMES[shelter.type].to_lower())
 		"bedding":
 			var shelter := world.shelter_at(task.target)
 			var bed: Dictionary = World.BEDDING[task.bedding]
@@ -2486,6 +2520,46 @@ func _light_fire(ch: Character, cell: Vector2i) -> void:
 	else:
 		ch.fire_practice += 1
 		world.message.emit("Only smoke this time. It gets easier with practice.")
+
+
+## The raised hut (docs/design/shelter.md#raised-hut): logs (4 posts and a ridge), branches (the
+## floor), ropes; leaves for the roof (12) and the walls (8; pandanus leaves do for walls), or
+## the metal sheet as roof and 4 leaves on it. A lean-to raised into a hut already has a log,
+## its branches and its roof: the walls and 4 more leaves on the roof.
+const HUT_LOGS := 5
+const HUT_BRANCHES := 10
+const HUT_ROPES := 4
+const HUT_LEAVES := 20
+const HUT_LEAVES_WITH_SHEET := 12
+const HUT_UPGRADE_LEAVES := 12
+
+
+## Palm leaves, and pandanus leaves for the walls: how many are at hand of both.
+func _hut_leaves_at_hand(ch: Character, cell: Vector2i) -> int:
+	return _available(ch, cell, "leaves") + mini(8, _available(ch, cell, "pandanus_leaves"))
+
+
+func _hut_roof(ch: Character, cell: Vector2i) -> String:
+	return "leaves" if _hut_leaves_at_hand(ch, cell) >= HUT_LEAVES else "aluminium_sheet"
+
+
+## Leaves for the roof and the walls (or the sheet as roof, with fewer leaves).
+func _hut_leaves(r: Array, ch: Character, cell: Vector2i, leaves: int, with_sheet: int) -> void:
+	var have := _hut_leaves_at_hand(ch, cell)
+	var ok := have >= leaves or (have >= with_sheet and _available(ch, cell, "aluminium_sheet") >= 1)
+	if leaves == with_sheet:
+		_resource(r, have >= leaves, "Leaves %d/%d" % [mini(have, leaves), leaves], "needs %d leaves" % leaves)
+	else:
+		_resource(r, ok, "Leaves %d/%d, or %d and a metal sheet" % [mini(have, leaves), leaves, with_sheet],
+			"needs %d leaves, or %d and a metal sheet" % [leaves, with_sheet])
+
+
+## Takes the wall leaves from pandanus leaves first (up to 8), the rest palm leaves.
+func _consume_hut_leaves(ch: Character, cell: Vector2i, n: int) -> void:
+	var pandanus := mini(mini(8, n), _available(ch, cell, "pandanus_leaves"))
+	if pandanus > 0:
+		_consume(ch, cell, "pandanus_leaves", pandanus)
+	_consume(ch, cell, "leaves", n - pandanus)
 
 
 ## The raft (docs/design/endings.md): branches for its roof frame; high tide to clear the reef;

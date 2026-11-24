@@ -126,7 +126,7 @@ Done 2026-10-16 ([design](docs/design/discoveries.md)). Its numbers are first gu
 
 ## M5: Island content and ending
 - [x] Discovery tree: 23 already; new for the endings: the pandanus sail (gathering pandanus leaves) and the raft site with its parts (mast, steering oar, roof); the bonfire upgrade and drawing in the sand are plain actions, always there and never explained
-- [ ] Shelter progression: a raised hut on posts, built new (full materials) or as an upgrade of a lean-to (parts reused, storage kept); storms do only light damage ([shelter](docs/design/shelter.md))
+- [x] Shelter progression: a raised hut on posts, built new (full materials) or as an upgrade of a lean-to (parts reused, storage kept); storms do only light damage ([shelter](docs/design/shelter.md))
 - [x] Water: already built (rain, coconuts, boiling, bottles, cans, shells); the raft counts the water loaded in days; no clay or pottery ([water](docs/design/water.md))
 - [x] The tutorial (moved from M7): the first quest line, onboarding: look around, keep your water, your body, fire, tools, food, shelter; then the raft quest starts ([tutorial](docs/design/tutorial.md))
 - [x] Two endings (details below): the hidden **bold rescue** and the guided **long raft escape**

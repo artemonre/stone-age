@@ -34,7 +34,8 @@
 		"rum_barrels": "Charred barrel staves around an old fire ring. Someone burned a lot of barrels here, all at once. The sand still smells faintly of rum.",
 		"x_mark": "An X, right where the map said. Something must be buried here.",
 		"sand_drawing": "A drawing in the sand.",
-		"raft": "A raft taking shape on the beach, right by the sea."
+		"raft": "A raft taking shape on the beach, right by the sea.",
+		"hut": "A hut on posts: a dry floor off the ground, walls of woven leaves, a thick roof."
 	},
 	"food": {
 		"crabs": [

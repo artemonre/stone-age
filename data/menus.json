@@ -40,7 +40,8 @@
 			"actions": [
 				"repair_shelter",
 				"bedding_grass",
-				"bedding_leaves"
+				"bedding_leaves",
+				"upgrade_hut"
 			]
 		},
 		"gather_palm": {
