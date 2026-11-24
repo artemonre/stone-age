@@ -55,6 +55,7 @@ var _settings_box: AnchorBox
 var _card_list: CardList
 var _quest_lines: VBoxContainer
 var _story: StoryScreen
+var _end: EndScreen
 var _event_action := Callable()
 ## Continue / Stop for an interruption; the inventory can be opened meanwhile (it hides the
 ## question, and doing anything there counts as Stop).
@@ -228,6 +229,9 @@ func setup(character: Character, world: World) -> void:
 	_story = StoryScreen.new()
 	_story.setup(self)
 	add_child(_story)
+	_end = EndScreen.new()
+	_end.setup(self)
+	add_child(_end)
 	column.add_child(_build_top)
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -717,6 +721,11 @@ func show_story(pages: Array, done := Callable()) -> void:
 	if _window and _window.visible:
 		_window.close()
 	_story.show_pages(pages, done)
+
+
+## The end of the game: the ending's pages on black, then the end screen.
+func show_ending(pages: Array, title: String, days: int, numbers: Array, new_game: Callable) -> void:
+	show_story(pages, func() -> void: _end.show_end(title, days, numbers, new_game))
 
 
 ## A plain list of cards: [{from, text}].

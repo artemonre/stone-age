@@ -112,6 +112,9 @@ func _process(_d: float) -> bool:
 			for i in 4: hud.show_message("A long message number %d that goes on to see whether the log wraps on a narrow phone." % i)
 		36:
 			_check("messages")
+			hud._end.show_end("Rescued, against all odds", 123, [["Discoveries made", "26 of 26"], ["Fish caught", "1234"], ["Island explored", "100%"]], func() -> void: pass)
+		38:
+			_check("end screen")
 			print("TOTAL ", bad_total)
 			quit()
 	return false

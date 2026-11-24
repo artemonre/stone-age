@@ -384,6 +384,18 @@ func _draw() -> void:
 
 # --- Seeing ---------------------------------------------------------------------
 
+## The share of the land seen so far, 0..1 (for the end screen).
+func explored_share() -> float:
+	var land := 0
+	var seen := 0
+	for cell: Vector2i in _terrain:
+		if not _is_sea(cell):
+			land += 1
+			if _seen.has(cell):
+				seen += 1
+	return float(seen) / maxf(1.0, float(land))
+
+
 func is_seen(cell: Vector2i) -> bool:
 	return _seen.has(cell)
 

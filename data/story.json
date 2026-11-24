@@ -1,5 +1,5 @@
 {
-	"_about": "The light story (docs/design/story.md): the opening lines (one page per entry, a tap goes on) and the phone's messages from before the flight.",
+	"_about": "The light story (docs/design/story.md, endings.md): the opening lines (one page per entry, a tap goes on), the phone's messages from before the flight, and the endings: text pages, then the end screen with the title. In a death's pages, {cause} is the line for what killed you (causes).",
 	"intro": [
 		"The plane went down somewhere over the ocean. Of everyone on board, only you were lucky.",
 		"A life jacket kept you afloat through the night, and the current did the rest.",
@@ -7,11 +7,91 @@
 		"You are alive."
 	],
 	"messages": [
-		{ "from": "Mom", "text": "Call me when you land! And eat something proper, not airport food." },
-		{ "from": "Airline", "text": "Your flight is delayed by 40 minutes. We apologise for the inconvenience." },
-		{ "from": "Work", "text": "The meeting moved to Monday 9:00. Please don't be late this time." },
-		{ "from": "Dentist", "text": "A reminder of your appointment on Thursday at 10:30." },
-		{ "from": "A friend", "text": "Did you pack sunscreen this time? Remember last year." },
-		{ "from": "Unknown number", "text": "Congratulations! You have won a FREE CRUISE! Reply YES to claim." }
-	]
+		{
+			"from": "Mom",
+			"text": "Call me when you land! And eat something proper, not airport food."
+		},
+		{
+			"from": "Airline",
+			"text": "Your flight is delayed by 40 minutes. We apologise for the inconvenience."
+		},
+		{
+			"from": "Work",
+			"text": "The meeting moved to Monday 9:00. Please don't be late this time."
+		},
+		{
+			"from": "Dentist",
+			"text": "A reminder of your appointment on Thursday at 10:30."
+		},
+		{
+			"from": "A friend",
+			"text": "Did you pack sunscreen this time? Remember last year."
+		},
+		{
+			"from": "Unknown number",
+			"text": "Congratulations! You have won a FREE CRUISE! Reply YES to claim."
+		}
+	],
+	"endings": {
+		"death": {
+			"title": "The island won",
+			"pages": [
+				"{cause}",
+				"The waves go on rolling in. The palms go on swaying.",
+				"The island keeps its secrets a while longer."
+			],
+			"causes": {
+				"thirst": "The last of the water ran out. Thirst came first, and it came fast.",
+				"hunger": "Day after day with too little to eat. In the end the body had nothing left.",
+				"exhaustion": "Too long without real rest. You lay down for a moment, and did not get up.",
+				"the cold": "The night was wet and the wind would not stop. The cold took the rest.",
+				"heatstroke": "The sun was merciless, and there was no shade close enough.",
+				"your wounds": "The wounds were too many, and there was no one to tend them.",
+				"blood loss": "The bleeding would not stop.",
+				"infection": "The wound turned hot and red. The fever did the rest.",
+				"illness": "Something you ate or drank turned against you, and the body gave up.",
+				"poisoning": "It looked edible. It was not."
+			}
+		},
+		"rescue": {
+			"title": "Rescued",
+			"pages": [
+				"At dawn, an engine.",
+				"Not in the sky this time: a boat is coming around the reef, and the people on it are waving.",
+				"Someone saw your signal."
+			]
+		},
+		"raft_well": {
+			"title": "Rescued at sea",
+			"pages": [
+				"The reef falls behind, then the island, then even the birds.",
+				"Days at sea. The sail holds, the roof keeps the sun off, and the water lasts.",
+				"On the ninth morning, a deep horn: a container ship turns towards you."
+			]
+		},
+		"raft_barely": {
+			"title": "Rescued, barely",
+			"pages": [
+				"The reef falls behind, then the island.",
+				"Weeks adrift. The water runs low, the sun burns, the days blur together.",
+				"A fishing boat finds you just in time. The crew can hardly believe you are alive."
+			]
+		},
+		"raft_lost": {
+			"title": "Lost at sea",
+			"pages": [
+				"The reef falls behind, then the island.",
+				"Without water, the ocean is a desert.",
+				"The raft drifts on, empty, far from any shipping lane."
+			]
+		},
+		"raft_lucky": {
+			"title": "Rescued, against all odds",
+			"pages": [
+				"The reef falls behind, then the island.",
+				"Without water, the ocean is a desert. Three days. Four.",
+				"Then a shadow on the horizon: a ship, and someone on deck pointing at you. Pure luck."
+			]
+		}
+	}
 }

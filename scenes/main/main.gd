@@ -135,8 +135,12 @@ func _quest_step(quest: String, step: String) -> Dictionary:
 	return {}
 
 
+## The game has ended (an end screen): nothing is saved any more.
+var _ended := false
+
+
 func save() -> void:
-	if not _world.player.body.dead:
+	if not _world.player.body.dead and not _ended:
 		SaveGame.write(_world.save_state())
 
 
@@ -148,8 +152,27 @@ func _notification(what: int) -> void:
 
 
 func _on_player_died(cause: String) -> void:
+	end_game("death", cause)
+
+
+## The end of the game (docs/design/endings.md#the-end-screens): the ending's pages, then the
+## end screen with the days and a few numbers. The saved game is gone.
+func end_game(ending: String, cause := "") -> void:
+	_ended = true
 	SaveGame.delete()
-	_hud.show_event("You died", "You died of %s on day %d." % [cause, GameClock.day()], "Start again", restart)
+	var e: Dictionary = Data.story.endings[ending]
+	var pages: Array = []
+	for page: String in e.pages:
+		pages.append(page.replace("{cause}", e.get("causes", {}).get(cause, "It was too much, in the end.")))
+	var player := _world.player
+	var made := Data.discoveries.keys().filter(func(id: String) -> bool:
+		return player.knowledge.state(id) == Knowledge.State.MADE).size()
+	var numbers := [
+		["Discoveries made", "%d of %d" % [made, Data.discoveries.size()]],
+		["Fish caught", str(int(player.practice.get("fishing_hits", 0)))],
+		["Island explored", "%d%%" % roundi(_world.explored_share() * 100.0)],
+	]
+	_hud.show_ending(pages, e.title, GameClock.day(), numbers, restart)
 
 
 ## A new game from the start of the map.
