@@ -10,6 +10,7 @@ signal changed(raining: bool)
 ## "warning", "storm" or "over".
 signal storm_changed(state: String)
 signal season_changed(season: String)
+signal wind_changed(offshore: bool)
 
 const WET_SEASON_DAY := 12
 ## Chance per game hour that rain starts, and how long it lasts, by season.
@@ -20,7 +21,17 @@ const STORM_CHANCE := 0.008
 const STORM_WARNING_HOURS := [3, 4]
 const STORM_HOURS := [4, 8]
 
+## The wind (docs/design/endings.md#leaving-wind-and-tide): the trade wind blows from the
+## south-east, onto the island. Now and then it turns and blows off the shore for about a day;
+## more likely right after a storm.
+const OFFSHORE_CHANCE := 0.015
+const OFFSHORE_AFTER_STORM := 0.6
+const OFFSHORE_HOURS := [12, 30]
+
 var raining := false
+## The wind blows off the island, out to sea (the raft can get past the reef).
+var offshore := false
+var _wind_hours := 0
 var storm_warning := false
 var storm := false
 ## Storms so far (each one is asked about once).
@@ -45,12 +56,15 @@ func reset() -> void:
 	storm_count = 0
 	_storm_hours = 0
 	_season = "dry"
+	offshore = false
+	_wind_hours = 0
 	set_raining(false)
 
 
 func to_save() -> Dictionary:
 	return {raining = raining, hours_left = _hours_left, minutes = _minutes, storm_warning = storm_warning,
-		storm = storm, storm_hours = _storm_hours, storm_count = storm_count}
+		storm = storm, storm_hours = _storm_hours, storm_count = storm_count,
+		offshore = offshore, wind_hours = _wind_hours}
 
 
 func from_save(data: Dictionary) -> void:
@@ -59,6 +73,8 @@ func from_save(data: Dictionary) -> void:
 	storm = bool(data.get("storm", false))
 	_storm_hours = int(data.get("storm_hours", 0))
 	storm_count = int(data.get("storm_count", 0))
+	offshore = bool(data.get("offshore", false))
+	_wind_hours = int(data.get("wind_hours", 0))
 	_season = season()
 	set_raining(bool(data.raining), int(data.get("hours_left", 0)))
 
@@ -74,6 +90,22 @@ func set_raining(value: bool, hours := 3) -> void:
 	changed.emit(raining)
 
 
+## For testing, and the weather: the wind off the shore (for `hours`) or back onto it.
+func set_offshore(value: bool, hours := 24) -> void:
+	offshore = value
+	_wind_hours = hours if value else 0
+	wind_changed.emit(offshore)
+
+
+## What one feels of the wind, looking at the sea.
+func wind_text() -> String:
+	if storm:
+		return "A gale howls in from the sea."
+	if offshore:
+		return "The wind has turned: it blows off the island, out to sea."
+	return "The trade wind blows in from the south-east, onto the island."
+
+
 ## For testing: a storm brewing right now.
 func start_storm_warning() -> void:
 	storm_warning = true
@@ -87,6 +119,18 @@ func _on_ticked(minutes: float) -> void:
 	while _minutes >= 60.0:
 		_minutes -= 60.0
 		_next_hour()
+
+
+func _next_wind_hour() -> void:
+	if storm or storm_warning:
+		if offshore:
+			set_offshore(false)
+	elif offshore:
+		_wind_hours -= 1
+		if _wind_hours <= 0:
+			set_offshore(false)
+	elif _rng.randf() < OFFSHORE_CHANCE:
+		set_offshore(true, _rng.randi_range(OFFSHORE_HOURS[0], OFFSHORE_HOURS[1]))
 
 
 func _next_hour() -> void:
@@ -106,8 +150,12 @@ func _next_hour() -> void:
 			else:
 				storm = false
 				storm_changed.emit("over")
+				# Behind a storm the wind often turns.
+				if _rng.randf() < OFFSHORE_AFTER_STORM:
+					set_offshore(true, _rng.randi_range(OFFSHORE_HOURS[0], OFFSHORE_HOURS[1]))
 	elif now == "wet" and _rng.randf() < STORM_CHANCE:
 		start_storm_warning()
+	_next_wind_hour()
 	if raining:
 		_hours_left -= 1
 		if _hours_left <= 0 and not storm:

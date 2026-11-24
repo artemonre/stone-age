@@ -112,6 +112,7 @@ func _ready() -> void:
 	_world.plane_gone.connect(func() -> void: _hud.show_message("The drone fades away."))
 	_world.rescued.connect(func() -> void: end_game("rescue"))
 	_world.debug_tools["Plane now"] = func() -> void: _world.plane.pass_now()
+	_world.debug_tools["Turn the wind"] = func() -> void: Weather.set_offshore(not Weather.offshore)
 	GameClock.ticked.connect(_autosave_tick)
 
 

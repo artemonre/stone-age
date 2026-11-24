@@ -1170,6 +1170,7 @@ func observe(cell: Vector2i) -> String:
 	texts.append(d.terrain.get(terrain_at(cell), ""))
 	if terrain_at(cell) in ["water", "shallow", "reef", "lagoon"] or cell in _flood_strip:
 		texts.append(tide_text())
+		texts.append(Weather.wind_text())
 	if terrain_at(cell) == "fresh_water":
 		texts.append("The pool is nearly dry." if pool_water < POOL_DRINK else ("There is water for a few drinks." if pool_water < 120.0 else "The pool is full of rainwater."))
 	if Weather.storm_warning:
