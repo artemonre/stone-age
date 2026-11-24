@@ -778,6 +778,10 @@ func _build_quests() -> void:
 			var thought := _label(step.get("thought", ""), 13)
 			thought.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			box.add_child(thought)
+			if step.get("status", "") == "raft_supplies" and not _world.raft_supplies_text().is_empty():
+				var status := _label(_world.raft_supplies_text(), 13)
+				status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				box.add_child(status)
 			var hint := _label(step.get("hint", ""), 12)
 			hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			hint.add_theme_color_override("font_color", Palette.INK_SOFT)

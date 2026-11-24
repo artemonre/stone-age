@@ -70,6 +70,8 @@ func check(ch: Character, world: World) -> void:
 				var key: String = quest + "/" + step.id
 				if not _opened.has(key):
 					_opened[key] = true
+					for discovery: String in step.get("opens", []):
+						ch.knowledge.advance(discovery, Knowledge.State.THEORY)
 					step_opened.emit(quest, step.id)
 				if _step_holds(quest, step, ch, world):
 					_done_steps[key] = true

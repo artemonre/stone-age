@@ -13,6 +13,8 @@ signal message(text: String)
 signal plane_heard
 signal plane_gone
 signal rescued
+## The raft left (an ending: raft_well, raft_barely, raft_lost, raft_lucky).
+signal sailed(ending: String)
 ## Items in a place changed (a pile, the crate...): open windows refresh.
 signal storage_changed
 ## An action asks to show what is kept on a hex (the crate, a pile).
@@ -79,6 +81,8 @@ const OBJECTS := {
 	"rum_barrels": {texture = preload("res://art/placeholder/rum_barrels.png"), anchor = Vector2(8, 7)},
 	"statue": {texture = preload("res://art/placeholder/statue.png"), anchor = Vector2(7, 23)},
 	"x_mark": {texture = preload("res://art/placeholder/x_mark.png"), anchor = Vector2(4, 4)},
+	# The raft (docs/design/endings.md#the-raft): its supplies are its storage.
+	"raft": {texture = preload("res://art/placeholder/raft_deck.png"), anchor = Vector2(13, 9), storage = {big = 2, items = 24}},
 	# A drawing in the sand (its look set by its shape and how bold it is).
 	"sand_drawing": {texture = preload("res://art/placeholder/sign_sos_faint.png"), anchor = Vector2(14, 6)},
 	"castaway": {texture = preload("res://art/placeholder/castaway.png"), anchor = Vector2(6, 12)},
@@ -86,6 +90,21 @@ const OBJECTS := {
 ## Signs in the sand (docs/design/endings.md#signs-in-the-sand): what can be drawn, how much
 ## makes a sign bold (in stones; a log counts as LOG_AS_STONES), and the share the sea or a storm
 ## scatters.
+## The raft: logs and ropes in its deck; water and food in days (33 water units a day, rations
+## of 25 food); extra days at sea from a metal roof (rain) and a spear (fishing); a well-stocked
+## raft carries this many days of each.
+const RAFT_LOGS := 8
+const RAFT_ROPES := 6
+const RAFT_WATER_PER_DAY := 33.0
+const RAFT_FOOD_PER_DAY := 25.0
+const RAFT_METAL_ROOF_DAYS := 4.0
+const RAFT_SPEAR_DAYS := 2.0
+const RAFT_WATER_DAYS := 10
+const RAFT_FOOD_DAYS := 7
+const RAFT_PARTS := {
+	sail = preload("res://art/placeholder/raft_sail.png"), oar = preload("res://art/placeholder/raft_oar.png"),
+	leaves = preload("res://art/placeholder/raft_roof_leaves.png"), aluminium_sheet = preload("res://art/placeholder/raft_roof_metal.png"),
+}
 const SIGN_SHAPES := {sos = "SOS", help = "HELP", heart = "A heart", smiley = "A smiley", tally = "Tally marks"}
 const SIGN_FULL := 30
 const LOG_AS_STONES := 5
@@ -176,7 +195,7 @@ const TALL := ["tree", "palm", "pandanus"]
 const ADDED_LATER := ["statue"]
 ## Things built on a hex (docs/design/ui.md): walked through, used from the hex or next to it;
 ## nothing lies or is gathered on their hex.
-const CONSTRUCTIONS := ["fireplace", "lean_to", "rain_catcher"]
+const CONSTRUCTIONS := ["fireplace", "lean_to", "rain_catcher", "raft"]
 ## A construction someone stands on (not inside it) is drawn see-through.
 const CONSTRUCTION_SEE_THROUGH := 0.45
 const FIRE_TEXTURE := preload("res://art/placeholder/fire.png")
@@ -1120,6 +1139,8 @@ func describe(cell: Vector2i, live := true) -> String:
 		return "Coconut palm"
 	if obj and obj.type == "sand_drawing":
 		return sign_name(obj)
+	if obj and obj.type == "raft":
+		return "Raft" if raft_part(obj, "deck") else "Raft  ·  deck %d%%" % roundi(100.0 * _deck_share(obj))
 	var key: String = obj.type if obj else terrain_at(cell)
 	if key == "water":
 		key = "sea"
@@ -1163,6 +1184,8 @@ func observe(cell: Vector2i) -> String:
 			texts.append("It is in %d%% condition." % roundi(obj.durability))
 		elif obj.type == "sand_drawing":
 			texts.append(_sign_text(obj))
+		elif obj.type == "raft":
+			texts.append(_raft_text(obj))
 		elif obj.type == "rain_catcher":
 			texts.append("It holds no water right now." if obj.water < 1.0 else "It holds about %d units of rainwater (a bottle takes 50)." % floori(obj.water))
 		elif obj.type == "palm":
@@ -2046,6 +2069,8 @@ func _restore(saved: Dictionary) -> void:
 			_update_fire_look(obj)
 		if obj.type == "sand_drawing":
 			update_sign_look(obj)
+		if obj.type == "raft":
+			update_raft_look(obj)
 		if obj.roof == "aluminium_sheet":
 			obj.texture = LEAN_TO_METAL
 	for p: Dictionary in saved.piles:
@@ -2280,6 +2305,117 @@ func _scatter_sign(obj: MapObject, text: String) -> void:
 	update_sign_look(obj)
 	if in_sight(obj_cell(obj)):
 		message.emit(text)
+
+
+# --- The raft (docs/design/endings.md#ending-2-the-raft-escape-guided) -----------------
+
+func add_raft(cell: Vector2i) -> MapObject:
+	var obj := add_object("raft", cell)
+	obj.data = {logs = 0, ropes = 0, sail = false, oar = false}
+	update_raft_look(obj)
+	return obj
+
+
+## The raft on the island (one at a time), or null.
+func find_raft() -> MapObject:
+	for obj: MapObject in _objects.values():
+		if obj.type == "raft":
+			return obj
+	return null
+
+
+## "deck", "sail", "oar", "roof" or "supplies" (enough water and food for a good voyage).
+func raft_part(obj: MapObject, part: String) -> bool:
+	match part:
+		"deck":
+			return int(obj.data.get("logs", 0)) >= RAFT_LOGS and int(obj.data.get("ropes", 0)) >= RAFT_ROPES
+		"sail", "oar":
+			return bool(obj.data.get(part, false))
+		"roof":
+			return not obj.roof.is_empty()
+		"supplies":
+			var days := raft_supplies(obj)
+			return days.water >= RAFT_WATER_DAYS and days.food >= RAFT_FOOD_DAYS
+	return false
+
+
+func raft_has(part: String) -> bool:
+	var raft := find_raft()
+	return raft != null and raft_part(raft, part)
+
+
+func _deck_share(obj: MapObject) -> float:
+	return (minf(1.0, float(obj.data.get("logs", 0)) / RAFT_LOGS) + minf(1.0, float(obj.data.get("ropes", 0)) / RAFT_ROPES)) / 2.0
+
+
+## Days of water and of food loaded (rations at sea): {water, food}.
+func raft_supplies(obj: MapObject) -> Dictionary:
+	var water := 0.0
+	var food := 0.0
+	var spear := false
+	for s: Dictionary in obj.storage.stacks:
+		var def := Data.item(s.id)
+		var n := float(s.count)
+		if ActionRules.has_water(s) and s.data.water != "sea":
+			water += float(def.capacity) * n
+		water += float(def.get("drink", {}).get("water", 0.0)) * n + float(def.get("open_water", 0.0)) * n
+		# Food that keeps for the voyage (not raw or cooked fish, which spoil in a day or two).
+		if def.has("eat") and float(def.get("decay_days", 99)) >= 3.0:
+			food += float(def.eat.food) * n
+		for opened: String in def.get("opens_to", {}):
+			food += float(Data.item(opened).get("eat", {}).get("food", 0.0)) * n
+		spear = spear or s.id in ["spear", "gig"]
+	var days := {water = water / RAFT_WATER_PER_DAY, food = food / RAFT_FOOD_PER_DAY}
+	if obj.roof == "aluminium_sheet":
+		days.water += RAFT_METAL_ROOF_DAYS
+	if spear:
+		days.food += RAFT_SPEAR_DAYS
+	return days
+
+
+## "Water: 4 of 10 days  ·  Food: 6 of 7 days" ("" with no raft).
+func raft_supplies_text() -> String:
+	var raft := find_raft()
+	if raft == null:
+		return ""
+	var days := raft_supplies(raft)
+	return "Water: %d of %d days  ·  Food: %d of %d days" % [floori(days.water), RAFT_WATER_DAYS, floori(days.food), RAFT_FOOD_DAYS]
+
+
+func _raft_text(obj: MapObject) -> String:
+	var texts: Array[String] = []
+	if not raft_part(obj, "deck"):
+		texts.append("The deck has %d of %d logs and %d of %d ropes." % [mini(int(obj.data.logs), RAFT_LOGS), RAFT_LOGS, mini(int(obj.data.ropes), RAFT_ROPES), RAFT_ROPES])
+	else:
+		texts.append("The deck is lashed tight.")
+		var missing: Array[String] = []
+		for part: String in ["sail", "oar", "roof"]:
+			if not raft_part(obj, part):
+				missing.append({sail = "a mast and a sail", oar = "a steering oar", roof = "a roof"}[part])
+		if not missing.is_empty():
+			texts.append("Still to come: %s." % ", ".join(missing))
+	texts.append(raft_supplies_text() + ".")
+	return " ".join(texts)
+
+
+## The deck, fainter while it is a site; the mast and sail, the oar and the roof on it.
+func update_raft_look(obj: MapObject) -> void:
+	obj.self_modulate.a = 0.35 + 0.65 * _deck_share(obj)
+	var parts := {Sail = "sail" if obj.data.get("sail", false) else "", Oar = "oar" if obj.data.get("oar", false) else "", Roof = obj.roof}
+	var offsets := {Sail = Vector2(5, 24), Oar = Vector2(19, 1), Roof = Vector2(10, 9)}
+	for node_name: String in parts:
+		var child: MapObject = obj.get_node_or_null(node_name)
+		if parts[node_name] == "":
+			if child:
+				obj.remove_child(child)
+				child.queue_free()
+			continue
+		if child == null:
+			child = MapObject.new()
+			child.name = node_name
+			child.centered = false
+			obj.add_child(child)
+		child.set_look(RAFT_PARTS[parts[node_name]], 1, offsets[node_name] + OBJECTS.raft.anchor - Vector2(13, 9))
 
 
 ## What could be seen from the air now: [{kind, cell}]; kinds as in SearchPlane.CHANCES.

@@ -6,7 +6,19 @@
 		"start": "unknown",
 		"idea": "Talking along a cord.",
 		"how": "Make a small hole in the middle of two coconut shell halves with a sharp edge, thread a long cord through and knot it inside. Pull the cord tight and speak into one shell: the other one talks. 100% guaranteed.",
-		"make": { "action": "make_coconut_telephone", "uses": { "coconut_shell": 2 }, "lashing": true, "tools": ["blade"], "gives": { "coconut_telephone": 1 } },
+		"make": {
+			"action": "make_coconut_telephone",
+			"uses": {
+				"coconut_shell": 2
+			},
+			"lashing": true,
+			"tools": [
+				"blade"
+			],
+			"gives": {
+				"coconut_telephone": 1
+			}
+		},
 		"reality": "Sound is a vibration: the shell gathers your voice and shakes the tight cord, the cord shakes the other shell, and that one shakes the air again. Tin-can and string telephones work for tens of metres, as long as the cord stays tight and touches nothing. Who would anyone call from here, though?"
 	},
 	"fire": {
@@ -478,5 +490,41 @@
 		"idea": "Something hot to drink, and good for the stomach.",
 		"how": "At a fire, boil water in a container with a piece of wild ginger root in it.",
 		"reality": "Ginger has been used against nausea and an upset stomach for thousands of years, from China and India to the Pacific, and studies back it up. Wild ginger came to the Pacific islands with the first settlers, who carried it in their canoes."
+	},
+	"raft": {
+		"name": "Raft",
+		"topic": "tools",
+		"start": "unknown",
+		"actions": [
+			"build_raft",
+			"raft_deck",
+			"raft_sail",
+			"raft_oar",
+			"raft_roof",
+			"set_sail"
+		],
+		"idea": "A way off the island.",
+		"how": "Logs lashed side by side with rope make a deck; a mast and a sail, a steering oar, a roof against the sun. Load water and food, then push off at high tide with the wind blowing out to sea.",
+		"reality": "In 1947 Thor Heyerdahl and five others crossed 7,000 km of the Pacific on Kon-Tiki, a raft of nine balsa logs lashed with rope, in 101 days."
+	},
+	"pandanus_sail": {
+		"name": "Pandanus sail",
+		"topic": "tools",
+		"start": "unknown",
+		"actions": [
+			"gather_pandanus_leaves"
+		],
+		"idea": "A sail to catch the wind.",
+		"how": "Cut the long leaves of the pandanus, strip the spiny edges and weave them into a big mat.",
+		"reality": "Pacific voyagers sailed their canoes across thousands of kilometres of ocean on sails woven from pandanus leaves.",
+		"make": {
+			"action": "weave_sail",
+			"uses": {
+				"pandanus_leaves": 12
+			},
+			"gives": {
+				"pandanus_sail": 1
+			}
+		}
 	}
 }

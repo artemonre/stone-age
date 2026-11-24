@@ -93,6 +93,10 @@ func _holds(condition: String, ch: Character, world: World) -> bool:
 			return state(parts[1]) == State.MADE
 		"built":
 			return world.has_object_of(parts[1])
+		"raft":
+			return world.raft_has(parts[1])
+		"sailed":
+			return false
 		"hold":
 			if parts[1] == "rope":
 				return not ch.inventory.find(ActionRules.is_rope).is_empty()

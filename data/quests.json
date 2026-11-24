@@ -1,5 +1,5 @@
 {
-	"_about": "Quests (docs/design/endings.md#quests, tutorial.md). start: new_game, or after:<quest>. intro: a card when it starts. Each step: id, name, thought (the castaway's), hint, after (steps it waits for), when (alternatives, each a list of conditions that must all hold, as in discoveries.json), or parts ({label, when}, done one by one), opens (discoveries it makes known when it opens), done (a message when done). Conditions: hold:<item>, hold_water, knows:<discovery>, made:<discovery>, built:<object>, done:<counter>:<n> (opened_crate, opened_suitcase, looked_body, lit_fire, ate_island...).",
+	"_about": "Quests (docs/design/endings.md#quests, tutorial.md). start: new_game, or after:<quest>. intro: a card when it starts. Each step: id, name, thought (the castaway's), hint, after (steps it waits for), when (alternatives, each a list of conditions that must all hold, as in discoveries.json), or parts ({label, when}, done one by one), opens (discoveries it makes known when it opens), done (a message when done). status: a line of live numbers in the Quests tab (raft_supplies). Conditions: raft:<deck|sail|oar|roof|supplies>, hold:<item>, hold_water, knows:<discovery>, made:<discovery>, built:<object>, done:<counter>:<n> (opened_crate, opened_suitcase, looked_body, lit_fire, ate_island...).",
 	"tutorial": {
 		"name": "The first day",
 		"start": "new_game",
@@ -9,58 +9,229 @@
 				"name": "Look around",
 				"thought": "Maybe something useful survived the crash.",
 				"hint": "Open the crate and the suitcase on the beach.",
-				"when": [["done:opened_crate:1", "done:opened_suitcase:1"]]
+				"when": [
+					[
+						"done:opened_crate:1",
+						"done:opened_suitcase:1"
+					]
+				]
 			},
 			{
 				"id": "water",
 				"name": "Keep your water",
-				"after": ["look"],
+				"after": [
+					"look"
+				],
 				"thought": "Keep the water I have: there's no vending machine around, and who knows when I'll find drinkable water here.",
 				"hint": "Thirst kills faster than anything. Keep some water with you at all times.",
-				"when": [["hold_water"]]
+				"when": [
+					[
+						"hold_water"
+					]
+				]
 			},
 			{
 				"id": "body",
 				"name": "How am I?",
-				"after": ["water"],
+				"after": [
+					"water"
+				],
 				"thought": "How am I, actually? Thirsty, hungry, tired, cold, hurt?",
 				"hint": "The bars at the top show what the body needs. Tap them, or open Character, for the details.",
-				"when": [["done:looked_body:1"]]
+				"when": [
+					[
+						"done:looked_body:1"
+					]
+				]
 			},
 			{
 				"id": "fire",
 				"name": "Fire",
-				"after": ["body"],
+				"after": [
+					"body"
+				],
 				"thought": "There's no stove here either. Fire gives warmth and light, cooks food and makes water safe.",
 				"hint": "Raw fish and unboiled water can make you sick. Fire makes them safe. Clear a spot (Build), then light a fire with tinder and branches.",
-				"when": [["done:lit_fire:1"]]
+				"when": [
+					[
+						"done:lit_fire:1"
+					]
+				]
 			},
 			{
 				"id": "tools",
 				"name": "Something that cuts",
-				"after": ["fire"],
+				"after": [
+					"fire"
+				],
 				"thought": "Bare hands won't get me far. Something that cuts would be a start.",
 				"hint": "Strike a stone with another stone: the flake that breaks off is sharp.",
-				"when": [["made:sharp_edge"], ["hold:sharp_stone"], ["hold:aluminium_shard"]]
+				"when": [
+					[
+						"made:sharp_edge"
+					],
+					[
+						"hold:sharp_stone"
+					],
+					[
+						"hold:aluminium_shard"
+					]
+				]
 			},
 			{
 				"id": "food",
 				"name": "Food from the island",
-				"after": ["tools"],
+				"after": [
+					"tools"
+				],
 				"thought": "The snacks from the crate won't last, and there's no shop around the corner. I have to find food here.",
 				"hint": "Coconuts on the palms, crabs on the shore, fish in the shallows: the island feeds those who look.",
-				"when": [["done:ate_island:1"]]
+				"when": [
+					[
+						"done:ate_island:1"
+					]
+				]
 			},
 			{
 				"id": "shelter",
 				"name": "A shelter",
-				"after": ["food"],
+				"after": [
+					"food"
+				],
 				"thought": "Next, a shelter: now and then it rains, sometimes it pours, and the midday sun is merciless.",
 				"hint": "A lean-to needs a log as its ridge: chop a tree with a stone axe, or find one washed up.",
 				"parts": [
-					{ "label": "A stone axe", "when": [["made:stone_axe"], ["hold:stone_axe"]] },
-					{ "label": "A log", "when": [["hold:logs"], ["built:lean_to"]] },
-					{ "label": "The lean-to", "when": [["built:lean_to"]] }
+					{
+						"label": "A stone axe",
+						"when": [
+							[
+								"made:stone_axe"
+							],
+							[
+								"hold:stone_axe"
+							]
+						]
+					},
+					{
+						"label": "A log",
+						"when": [
+							[
+								"hold:logs"
+							],
+							[
+								"built:lean_to"
+							]
+						]
+					},
+					{
+						"label": "The lean-to",
+						"when": [
+							[
+								"built:lean_to"
+							]
+						]
+					}
+				]
+			}
+		]
+	},
+	"raft": {
+		"name": "Leave the island",
+		"start": "after:tutorial",
+		"intro": {
+			"title": "Time to leave",
+			"text": "Not dying here is good. But if I want my life back, I'll have to leave this place."
+		},
+		"steps": [
+			{
+				"id": "deck",
+				"name": "The raft deck",
+				"opens": [
+					"raft"
+				],
+				"thought": "Logs float. Enough of them lashed together would carry me.",
+				"hint": "Lay out a raft site on the beach right by the sea (Build), then lash logs to it with rope, trip by trip: about 8 logs and 6 ropes.",
+				"when": [
+					[
+						"raft:deck"
+					]
+				]
+			},
+			{
+				"id": "sail",
+				"name": "A mast and a sail",
+				"after": [
+					"deck"
+				],
+				"opens": [
+					"pandanus_sail"
+				],
+				"thought": "Drifting won't get me far. I need to catch the wind.",
+				"hint": "Pandanus leaves are long and tough: woven into a mat, they'd catch the wind. A log makes the mast.",
+				"when": [
+					[
+						"raft:sail"
+					]
+				]
+			},
+			{
+				"id": "roof",
+				"name": "A roof",
+				"after": [
+					"deck"
+				],
+				"thought": "Weeks under the open sun would kill me faster than thirst.",
+				"hint": "Palm leaves on a frame of branches, or the aluminium sheet: the metal one would catch rain at sea, too.",
+				"when": [
+					[
+						"raft:roof"
+					]
+				]
+			},
+			{
+				"id": "oar",
+				"name": "A steering oar",
+				"after": [
+					"deck"
+				],
+				"thought": "Something to steer with, or the sea decides where I go.",
+				"hint": "A branch and some split wood, lashed with rope.",
+				"when": [
+					[
+						"raft:oar"
+					]
+				]
+			},
+			{
+				"id": "supplies",
+				"name": "Supplies",
+				"after": [
+					"deck"
+				],
+				"status": "raft_supplies",
+				"thought": "You'd never make it without water.",
+				"hint": "Put water and food into the raft: filled bottles, whole coconuts, smoked fish, pandanus fruit. A spear on board helps a little.",
+				"when": [
+					[
+						"raft:supplies"
+					]
+				]
+			},
+			{
+				"id": "leave",
+				"name": "Wind and tide",
+				"after": [
+					"sail",
+					"roof",
+					"oar",
+					"supplies"
+				],
+				"thought": "The wind blows onto the island. I need it to blow out to sea, and a high tide to clear the reef.",
+				"hint": "Observe the sea for the wind and the tide. When both are right, Set sail on the raft.",
+				"when": [
+					[
+						"sailed"
+					]
 				]
 			}
 		]

@@ -48,6 +48,7 @@
 			"icon": "leaves",
 			"actions": [
 				"gather_leaves",
+				"gather_pandanus_leaves",
 				"climb_palm",
 				"gather_pandanus_fruit"
 			]
@@ -61,6 +62,16 @@
 				"draw_heart",
 				"draw_smiley",
 				"draw_tally"
+			]
+		},
+		"raft": {
+			"label": "Build the raft",
+			"icon": "raft",
+			"actions": [
+				"raft_deck",
+				"raft_sail",
+				"raft_oar",
+				"raft_roof"
 			]
 		}
 	},

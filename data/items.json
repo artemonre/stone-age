@@ -50,6 +50,8 @@
 	"glasses": { "name": "Glasses", "description": "Your reading glasses.", "icon": "glasses", "size": "tiny", "wear": "head" },
 	"ginger": { "name": "Wild ginger", "description": "A knobbly root with a sharp, warm smell. Brewed into tea, it settles an upset stomach.", "icon": "ginger", "size": "small", "stack": 6, "decay_days": 14 },
 	"pandanus_fruit": { "name": "Pandanus fruit", "description": "A big fruit of tough, wedge-shaped keys: chew the soft, sweet base of each. Keeps a few days.", "icon": "pandanus_fruit", "size": "medium", "stack": 3, "decay_days": 6, "eat": { "food": 12 } },
+	"pandanus_leaves": { "name": "Pandanus leaves", "description": "Long, tough, spiny-edged leaves of the pandanus: the Pacific's weaving material.", "icon": "pandanus_leaves", "size": "medium", "bulky": true, "stack": 12, "decay_days": 20 },
+	"pandanus_sail": { "name": "Pandanus sail", "description": "A big mat woven from pandanus leaves, tough enough to catch the wind.", "icon": "pandanus_sail", "size": "large" },
 	"rusty_blade": { "name": "Rusty skate blade", "description": "An ice-skate blade, of all things, rusted brown. Cleaned and sharpened on a stone, it would cut again.", "icon": "shard", "size": "small" },
 	"skate_blade": { "name": "Skate blade", "description": "A skate's steel blade, cleaned and sharpened on a stone: a fine knife.", "icon": "shard", "size": "small", "blade": true },
 	"football": { "name": "American football", "description": "An American football, a little scuffed. Somebody's souvenir.", "icon": "football", "size": "medium" },

@@ -211,6 +211,13 @@ func cell_actions(cell: Vector2i) -> Array[String]:
 			ok = world.sign_fill(obj) > 0
 		if ok and id == "wipe_drawing":
 			ok = world.sign_fill(obj) == 0
+		# The raft: the deck first, then its parts one by one; Set sail once the deck holds.
+		if ok and id == "raft_deck":
+			ok = not world.raft_part(obj, "deck")
+		if ok and id in ["raft_sail", "raft_oar", "raft_roof"]:
+			ok = world.raft_part(obj, "deck") and not world.raft_part(obj, id.substr(5))
+		if ok and id == "set_sail":
+			ok = world.raft_part(obj, "deck")
 		if ok and _known(world.player, id):
 			result.append(id)
 	return result
@@ -478,6 +485,28 @@ func requirements(ch: Character, id: String, cell: Vector2i, food := "") -> Arra
 			_items(r, ch, cell, "leaves", SMOKE_LEAVES, is_green, "Fresh palm leaves", "needs %d fresh palm leaves" % SMOKE_LEAVES)
 		"make_bolder":
 			_resource(r, _available(ch, cell, "stones") + _available(ch, cell, "logs") > 0, "Stones or logs", "needs stones or logs")
+		"build_raft":
+			_condition(r, world.terrain_at(cell) == "sand" and world.neighbors(cell).any(func(n: Vector2i) -> bool: return world.terrain_at(n) in ["shallow", "water", "lagoon"]),
+				"A beach right by the sea", "needs a beach right by the sea")
+			_condition(r, world.find_raft() == null, "No other raft", "there is a raft already")
+		"raft_deck":
+			_resource(r, _available(ch, cell, "logs") + _ropes_at_hand(ch, cell) > 0, "Logs or rope", "needs logs or rope")
+		"raft_sail":
+			_items(r, ch, cell, "logs", 1)
+			_items(r, ch, cell, "pandanus_sail", 1)
+			_resource(r, _ropes_at_hand(ch, cell) >= 1, "Rope", "needs rope")
+		"raft_oar":
+			_items(r, ch, cell, "branches", 1)
+			_items(r, ch, cell, "firewood", 1)
+			_resource(r, _ropes_at_hand(ch, cell) >= 1, "Rope", "needs rope")
+		"raft_roof":
+			_items(r, ch, cell, "branches", RAFT_ROOF_BRANCHES)
+			_roof(r, ch, cell, LEAN_TO_LEAVES)
+		"set_sail":
+			var raft := world.object_at(cell)
+			for part: String in ["sail", "oar", "roof"]:
+				var label: String = {sail = "A mast and a sail", oar = "A steering oar", roof = "A roof against the sun"}[part]
+				_condition(r, raft != null and world.raft_part(raft, part), label, "needs " + label.to_lower())
 		"light_fire":
 			_items(r, ch, cell, "tinder", 1, is_dry, "Dry tinder", "needs tinder and 2 branches")
 			_items(r, ch, cell, "branches", 2, is_dry, "Dry branches", "needs tinder and 2 branches")
@@ -1282,6 +1311,35 @@ func _finish(ch: Character, task: Dictionary) -> void:
 			world.message.emit("Lines in the sand, drawn with a stick. Faint, but there.")
 		"make_bolder":
 			_make_bolder(ch, task.target)
+		"build_raft":
+			world.add_raft(task.target)
+			world.message.emit("A raft site, right by the sea. Now logs and rope for the deck.")
+		"raft_deck":
+			_raft_deck(ch, task.target)
+		"raft_sail":
+			var raft := world.object_at(task.target)
+			if raft and _consume(ch, task.target, "logs", 1) and _consume(ch, task.target, "pandanus_sail", 1):
+				_consume_ropes(ch, task.target, 1)
+				raft.data.sail = true
+				world.update_raft_look(raft)
+				world.message.emit("The mast stands, and the sail is lashed to it.")
+		"raft_oar":
+			var raft := world.object_at(task.target)
+			if raft and _consume(ch, task.target, "branches", 1) and _consume(ch, task.target, "firewood", 1):
+				_consume_ropes(ch, task.target, 1)
+				raft.data.oar = true
+				world.update_raft_look(raft)
+				world.message.emit("A steering oar, lashed at the stern.")
+		"raft_roof":
+			var raft := world.object_at(task.target)
+			var roof := "leaves" if _available(ch, task.target, "leaves") >= LEAN_TO_LEAVES else "aluminium_sheet"
+			if raft and _consume(ch, task.target, "branches", RAFT_ROOF_BRANCHES) \
+					and _consume(ch, task.target, roof, LEAN_TO_LEAVES if roof == "leaves" else 1):
+				raft.roof = roof
+				world.update_raft_look(raft)
+				world.message.emit("A roof against the sun." + (" The metal will catch rain at sea, too." if roof == "aluminium_sheet" else ""))
+		"set_sail":
+			_set_sail(ch, task.target)
 		"take_apart_sign":
 			var sign := world.object_at(task.target)
 			if sign:
@@ -2428,6 +2486,72 @@ func _light_fire(ch: Character, cell: Vector2i) -> void:
 	else:
 		ch.fire_practice += 1
 		world.message.emit("Only smoke this time. It gets easier with practice.")
+
+
+## The raft (docs/design/endings.md): branches for its roof frame; high tide to clear the reef;
+## what a wreck on the reef costs; the chance of rescue with no water at all.
+const RAFT_ROOF_BRANCHES := 4
+const RAFT_HIGH_TIDE := 0.6
+const RAFT_WRECK_LOGS := 3
+const RAFT_WRECK_ROPES := 2
+const RAFT_NO_WATER_LUCK := 0.01
+const ROPES := ["rope", "cable", "seat_belt"]
+
+
+func _ropes_at_hand(ch: Character, cell: Vector2i) -> int:
+	var n := 0
+	for id: String in ROPES:
+		n += _available(ch, cell, id)
+	return n
+
+
+## Takes up to n ropes (any kind) from what is at hand; how many it took.
+func _consume_ropes(ch: Character, cell: Vector2i, n: int) -> int:
+	var taken := 0
+	for id: String in ROPES:
+		var k := mini(n - taken, _available(ch, cell, id))
+		if k > 0 and _consume(ch, cell, id, k):
+			taken += k
+	return taken
+
+
+## Lashes what is at hand into the deck: logs and ropes, up to what it needs.
+func _raft_deck(ch: Character, cell: Vector2i) -> void:
+	var raft := world.object_at(cell)
+	if raft == null or raft.type != "raft":
+		return
+	var logs := mini(World.RAFT_LOGS - int(raft.data.logs), _available(ch, cell, "logs"))
+	if logs > 0 and _consume(ch, cell, "logs", logs):
+		raft.data.logs = int(raft.data.logs) + logs
+	raft.data.ropes = int(raft.data.ropes) + _consume_ropes(ch, cell, maxi(0, World.RAFT_ROPES - int(raft.data.ropes)))
+	world.update_raft_look(raft)
+	if world.raft_part(raft, "deck"):
+		world.message.emit("The deck is done: %d logs lashed tight. It floats." % World.RAFT_LOGS)
+	else:
+		world.message.emit("The deck: %d of %d logs, %d of %d ropes." % [mini(int(raft.data.logs), World.RAFT_LOGS), World.RAFT_LOGS, mini(int(raft.data.ropes), World.RAFT_ROPES), World.RAFT_ROPES])
+
+
+## Pushing off: at high tide with the wind off the shore the raft clears the reef and the voyage
+## decides the ending; otherwise the surf throws it onto the reef.
+func _set_sail(ch: Character, cell: Vector2i) -> void:
+	var raft := world.object_at(cell)
+	if raft == null or raft.type != "raft":
+		return
+	if world.tide_level() < RAFT_HIGH_TIDE or not Weather.offshore:
+		raft.data.logs = maxi(0, int(raft.data.logs) - RAFT_WRECK_LOGS)
+		raft.data.ropes = maxi(0, int(raft.data.ropes) - RAFT_WRECK_ROPES)
+		world.update_raft_look(raft)
+		ch.body.add_condition("wound")
+		var why := "the wind drove it back" if not Weather.offshore else "the tide was too low to clear the reef"
+		world.observed.emit("Wrecked on the reef", "The surf caught the raft and threw it onto the reef: %s. Logs and rope tore loose, and you washed ashore bruised. The raft can be mended." % why)
+		return
+	var days := world.raft_supplies(raft)
+	var ending := "raft_barely"
+	if days.water < 1.0:
+		ending = "raft_lucky" if _rng.randf() < RAFT_NO_WATER_LUCK else "raft_lost"
+	elif days.water >= World.RAFT_WATER_DAYS and days.food >= World.RAFT_FOOD_DAYS:
+		ending = "raft_well"
+	world.sailed.emit(ending)
 
 
 ## Lays what is at hand into the sign: stones first, then logs, until it is done.
