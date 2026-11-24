@@ -15,6 +15,10 @@ const STATE_NAMES := {"unknown": State.UNKNOWN, "idea": State.IDEA, "theory": St
 var states := {}
 ## The island's codex entries seen so far: {id: true}.
 var seen := {}
+## The real stories found (data/codex.json stories): {id: true}.
+var stories := {}
+## A real story opened in the codex.
+signal story_found(id: String)
 
 
 func state(id: String) -> State:
@@ -41,8 +45,16 @@ func knows_action(action: String) -> bool:
 	return id.is_empty() or knows(id)
 
 
-## Opens whatever the character's situation now triggers.
+## Opens whatever the character's situation now triggers: technologies, and real stories.
 func check(ch: Character, world: World) -> void:
+	for id: String in Data.codex.get("stories", {}):
+		if stories.has(id):
+			continue
+		for alternative: Array in Data.codex.stories[id].when:
+			if alternative.all(func(c: String) -> bool: return _holds(c, ch, world)):
+				stories[id] = true
+				story_found.emit(id)
+				break
 	for id: String in Data.discoveries:
 		if state(id) >= State.THEORY:
 			continue
@@ -65,7 +77,7 @@ func notice(keys: Array) -> void:
 
 
 func to_save() -> Dictionary:
-	return {states = states, seen = seen}
+	return {states = states, seen = seen, stories = stories}
 
 
 func from_save(data: Dictionary) -> void:
@@ -77,6 +89,9 @@ func from_save(data: Dictionary) -> void:
 		states[id] = int(saved[id])
 	for id: String in data.get("seen", {}):
 		seen[id] = true
+	stories.clear()
+	for id: String in data.get("stories", {}):
+		stories[id] = true
 
 
 ## One trigger condition: "hold:<item or rope>", "near:<object>", "feet_worn" (barefoot, or
@@ -95,6 +110,8 @@ func _holds(condition: String, ch: Character, world: World) -> bool:
 			return world.has_object_of(parts[1])
 		"raft":
 			return world.raft_has(parts[1])
+		"day":
+			return GameClock.day() >= int(parts[1])
 		"sailed":
 			return false
 		"hold":

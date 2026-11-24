@@ -2611,6 +2611,7 @@ func _set_sail(ch: Character, cell: Vector2i) -> void:
 	var raft := world.object_at(cell)
 	if raft == null or raft.type != "raft":
 		return
+	ch.note("set_sail")
 	if world.tide_level() < RAFT_HIGH_TIDE or not Weather.offshore:
 		raft.data.logs = maxi(0, int(raft.data.logs) - RAFT_WRECK_LOGS)
 		raft.data.ropes = maxi(0, int(raft.data.ropes) - RAFT_WRECK_ROPES)
@@ -2633,6 +2634,8 @@ func _make_bolder(ch: Character, cell: Vector2i) -> void:
 	var sign := world.object_at(cell)
 	if sign == null or sign.type != "sand_drawing":
 		return
+	if sign.data.shape in ["sos", "help"]:
+		ch.note("bolder_words")
 	var need := World.SIGN_FULL - world.sign_fill(sign)
 	var stones := mini(need, _available(ch, cell, "stones"))
 	if stones > 0 and _consume(ch, cell, "stones", stones):

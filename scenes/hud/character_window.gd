@@ -725,7 +725,12 @@ func _build_codex() -> void:
 	var any := false
 	for topic: String in Data.codex.topics:
 		var entries := []
-		if topic == "island":
+		if topic == "stories":
+			for id: String in Data.codex.stories:
+				if k.stories.has(id):
+					var e: Dictionary = Data.codex.stories[id]
+					entries.append({id = id, name = e.name, state = "", texts = [e.text], reality = ""})
+		elif topic == "island":
 			for id: String in Data.codex.island:
 				if k.seen.has(id):
 					var e: Dictionary = Data.codex.island[id]

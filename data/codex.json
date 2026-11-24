@@ -1,5 +1,5 @@
 {
-	"_about": "Codex entries beyond technologies (docs/design/discoveries.md). The island's nature and places, added when first observed. from: what on a hex reveals it (object:<type>, terrain:<terrain>, resource:<kind>). Technologies take their reality text from data/discoveries.json.",
+	"_about": "Codex entries beyond technologies (docs/design/discoveries.md). The island's nature and places, added when first observed. from: what on a hex reveals it (object:<type>, terrain:<terrain>, resource:<kind>). Technologies take their reality text from data/discoveries.json. stories: real castaways and voyages (docs/design/story.md#real-stories-in-the-codex), each opening when one of its \"when\" alternatives holds (conditions as in discoveries.json).",
 	"topics": {
 		"fire": "Fire",
 		"water": "Water",
@@ -7,7 +7,8 @@
 		"tools": "Tools",
 		"shelter": "Shelter",
 		"clothing": "Clothing",
-		"island": "The island"
+		"island": "The island",
+		"stories": "Real stories"
 	},
 	"island": {
 		"palm": {
@@ -236,6 +237,62 @@
 			],
 			"text": "From the top of the mountain you see far across the island.",
 			"reality": "Castaways and explorers have always climbed the highest point first: to see the land, find water, and watch the sea for ships."
+		}
+	},
+	"stories": {
+		"selkirk": {
+			"name": "Alexander Selkirk",
+			"when": [
+				[
+					"day:11"
+				]
+			],
+			"text": "In 1704 the Scottish sailor Alexander Selkirk quarrelled with his captain about their leaky ship and asked to be put ashore on an empty island off Chile. The ship later sank. He lived there alone for more than four years, on goats, fish and wild turnips, in two huts he built himself, until a passing English ship took him off in 1709. His story is thought to have inspired Robinson Crusoe, and the island now carries that name."
+		},
+		"pikelot": {
+			"name": "The Pikelot rescues",
+			"when": [
+				[
+					"done:bolder_words:1"
+				]
+			],
+			"text": "Pikelot is a tiny uninhabited atoll in Micronesia. In 2020 three sailors stranded there after their boat ran out of fuel wrote a huge SOS on the beach; a search plane spotted it, and they were picked up. In 2024 three more men, stuck there with a damaged boat, laid out HELP in palm leaves on the sand. A Navy plane saw it, and they were home within days."
+		},
+		"kon_tiki": {
+			"name": "Kon-Tiki",
+			"when": [
+				[
+					"raft:deck"
+				]
+			],
+			"text": "In 1947 the Norwegian Thor Heyerdahl and five companions sailed from Peru on Kon-Tiki, a raft of nine balsa logs lashed together with rope, with a square sail and a long steering oar. After 101 days and about 7,000 km of open Pacific they ran onto a reef in the Tuamotu Islands, and waded ashore."
+		},
+		"poon_lim": {
+			"name": "Poon Lim",
+			"when": [
+				[
+					"caught:fishing:10"
+				]
+			],
+			"text": "In 1942 Poon Lim, a steward on a British merchant ship, survived its sinking in the Atlantic and drifted alone on a small wooden raft for 133 days. He made a fish hook from a nail, caught fish and seabirds, and drank rain caught in the canvas of a life jacket, until fishermen found him off Brazil."
+		},
+		"callahan": {
+			"name": "Steven Callahan",
+			"when": [
+				[
+					"built:rain_catcher"
+				]
+			],
+			"text": "In 1982 the American sailor Steven Callahan lost his small sailboat in the Atlantic and spent 76 days in an inflatable life raft. He made fresh water with solar stills and caught rain, speared fish from the raft, and drifted about 3,000 km to the Caribbean, where fishermen found him."
+		},
+		"alvarenga": {
+			"name": "José Salvador Alvarenga",
+			"when": [
+				[
+					"done:set_sail:1"
+				]
+			],
+			"text": "In 2012 a storm drove the fisherman José Salvador Alvarenga and his young companion out to sea from Mexico in an open boat. He drifted for about 14 months across the whole Pacific, living on fish, turtles, birds and rain, until he washed ashore on an atoll in the Marshall Islands in 2014."
 		}
 	}
 }
