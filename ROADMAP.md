@@ -136,7 +136,7 @@ Done 2026-10-16 ([design](docs/design/discoveries.md)). Its numbers are first gu
 - [x] The days as tally marks on the Codex's first line (a tap: "12 days on the island"); text screens and an end screen per ending (days, a few numbers, New game); the bold rescue learned only the next morning ([endings](docs/design/endings.md))
 - [x] Debug tools in debug builds: skip to day N, a storm now, turn the wind, a plane pass now, give items
 
-### Build order (proposed 2026-11-23)
+### Build order (proposed 2026-11-23; steps 1–12 built 2026-11-24, waiting for the play-test)
 1. Debug tools
 2. The fire in three stages (fire → campfire → bonfire) and green-leaf smoke
 3. The story bits: the opening black screen, the phone's messages, the football in the suitcase, the days as tally marks in the Codex
@@ -148,7 +148,7 @@ Done 2026-10-16 ([design](docs/design/discoveries.md)). Its numbers are first gu
 9. The raft: pandanus leaves and the sail, the raft site and its parts, supplies in days, the raft quest, setting sail, the reef, the voyage endings
 10. The raised hut
 11. The real stories in the codex
-12. Balancing: full playthroughs
+12. Balancing: full playthroughs (first check done by simulation, see [endings](docs/design/endings.md#first-check-m5-step-12-2026-11-24-what-the-numbers-add-up-to); the real tuning comes from playing)
 
 ### Ending 1: the bold rescue (hidden, quick, luck)
 Agreed 2026-11-22 ([endings](docs/design/endings.md)): search days 1–5, the plane heard by day (a card); the fire in three stages (fire → campfire → bonfire), green leaves for smoke; drawings in the sand (SOS, HELP, shapes) made bolder with stones or logs trip by trip; chances by time of day.

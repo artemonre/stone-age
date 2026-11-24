@@ -100,6 +100,26 @@ days on the island."
 After everything is built: full playthroughs to tune the numbers. **Debug tools**, only in debug
 builds: skip to day N, a storm now, turn the wind, a plane pass now, give items.
 
+### First check (M5 step 12, 2026-11-24): what the numbers add up to
+
+Checked by simulation and arithmetic; the real tuning waits for full playthroughs on the phone.
+
+- **Search passes**: about 6–7 in all (one or two a day, two at least 2 hours apart).
+- **A sign in stones** (SOS or HELP) finished on day 1, above the tide line: about 80% to be
+  seen over the search days (25% a pass); 2 of 4 simulated runs ended in a rescue. Finished on
+  day 3: about 55%. On the strip the high tide covers it loses its boldness at the first flood
+  (30% scattered), so it must be topped up or built higher up. To watch in the play-test: it may
+  be too easy once found (30 stones is about a day of gathering).
+- **A bonfire with smoke** lit when the plane is heard: 55–85% on that pass. It needs a campfire
+  fed to the full, 3 logs and 3 fresh leaves ready, and 10 minutes: the pass lasts 30.
+- **The raft**: the island has enough of everything. Pandanus leaves: 16 at once on the two
+  trees (the sail takes 12), more as they grow back. Water for 10 days: the four sealed bottles
+  (6 days) and about 9 coconuts, or the metal roof (4 days of rain) and fewer coconuts. Food for
+  7 days: about 7 coconuts or 7 smoked fish (coconuts count for both).
+- **The wind** blows off the shore about 30% of the time, in spells of 12–30 hours, about every
+  three days; high tide comes twice a day, so a chance to leave comes every few days.
+- **The raised hut**: about 5 logs, 10 branches, 4 ropes and 20 leaves; the upgrade is cheaper.
+
 ## Ending 2: the raft escape (guided)
 
 Agreed 2026-11-22. The quests show the way (see Quests).

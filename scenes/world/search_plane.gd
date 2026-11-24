@@ -13,6 +13,8 @@ const PASS_MINUTES := 30.0
 const PASS_FROM := 7.0
 const PASS_TO := 18.0
 const FIRST_DAY_FROM := 9.0
+## Two passes on one day are at least this far apart.
+const MIN_HOURS_APART := 2.0
 ## The chances per pass (endings.md#the-chances): morning, midday and afternoon (sun glare),
 ## the last 2 hours before sunset.
 const CHANCES := {
@@ -85,8 +87,14 @@ func _plan(day: int) -> void:
 	planned_day = day
 	var from := FIRST_DAY_FROM if day == 1 else PASS_FROM
 	var day_start := float(day - 1) * GameClock.MINUTES_PER_DAY
-	for i in _rng.randi_range(1, 2):
-		passes.append({start = day_start + _rng.randf_range(from, PASS_TO) * 60.0, heard = false})
+	var starts: Array[float] = [_rng.randf_range(from, PASS_TO)]
+	if _rng.randf() < 0.5:
+		# A second pass, never on top of the first.
+		var second := _rng.randf_range(from, PASS_TO)
+		if absf(second - starts[0]) >= MIN_HOURS_APART:
+			starts.append(second)
+	for hour: float in starts:
+		passes.append({start = day_start + hour * 60.0, heard = false})
 
 
 ## Each signal on the island gets one roll per pass, at the moment it is first there.
