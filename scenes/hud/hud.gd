@@ -56,6 +56,9 @@ var _card_list: CardList
 var _quest_lines: VBoxContainer
 var _story: StoryScreen
 var _end: EndScreen
+## Points at the hex a quest step is about when it is off-screen.
+var quest_arrow: QuestArrow
+var _tutorial_button: Button
 var _event_action := Callable()
 ## Continue / Stop for an interruption; the inventory can be opened meanwhile (it hides the
 ## question, and doing anything there counts as Stop).
@@ -123,6 +126,18 @@ func _ready() -> void:
 	%Restart.pressed.connect(func() -> void:
 		close_settings()
 		restart_pressed.emit())
+	# The tutorial again, from the next new game (docs/design/tutorial.md).
+	_tutorial_button = Button.new()
+	%Restart.add_sibling(_tutorial_button)
+	%Restart.get_parent().move_child(_tutorial_button, %Restart.get_index())
+	_tutorial_button.text = "Show the tutorial again"
+	_style_button(_tutorial_button)
+	_tutorial_button.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	_tutorial_button.pressed.connect(func() -> void:
+		Prefs.set_value("tutorial_seen", false)
+		close_settings()
+		_update_controls()
+		show_message("The tutorial will show in the next new game."))
 	%EventOk.pressed.connect(_on_event_ok_pressed)
 	_update_controls()
 	var timer := Timer.new()
@@ -232,6 +247,13 @@ func setup(character: Character, world: World) -> void:
 	_end = EndScreen.new()
 	_end.setup(self)
 	add_child(_end)
+	quest_arrow = QuestArrow.new()
+	quest_arrow.setup(self)
+	add_child(quest_arrow)
+	# Under the panels, menus and windows.
+	move_child(quest_arrow, 0)
+	_story.move_to_front()
+	_end.move_to_front()
 	column.add_child(_build_top)
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -997,6 +1019,9 @@ func _update_controls() -> void:
 	_model.text = "Time: real-time" if real_time else "Time: action-time"
 	_pause.visible = real_time
 	_pause.text = "Resume" if GameClock.paused else "Pause"
+	if _tutorial_button:
+		# Only once the tutorial has been seen.
+		_tutorial_button.visible = bool(Prefs.get_value("tutorial_seen", false))
 
 
 func _on_model_pressed() -> void:

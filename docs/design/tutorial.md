@@ -1,7 +1,7 @@
 # The tutorial (M5)
 
-Status: **rework agreed 2026-11-25, not built.** The first version (M5 step 5, 2026-11-23) is
-what's in `data/quests.json` now; it is replaced by the steps below. Moved from M7 into M5 on
+Status: **rework built 2026-11-25** (agreed the same day); the steps are data in
+`data/quests.json`. It replaced the first version (M5 step 5, 2026-11-23). Moved from M7 into M5 on
 2026-11-22.
 
 The first quest line, on the quest system ([endings](endings.md#quests)). It is onboarding: it
@@ -82,10 +82,11 @@ Texts are drafts, to be polished.
 
 ## Only on the first playthrough
 
-- A **"tutorial seen"** flag in the app's own preferences, apart from the saved game: New game
-  doesn't reset it, so later games start without the tutorial.
-- **Show the tutorial again**: a switch in the settings that clears the flag (for the next new
-  game).
+- A **"tutorial seen"** flag in the app's own preferences (`user://prefs.cfg`), apart from the
+  saved game: New game doesn't reset it, so later games start without the tutorial. It is set
+  when the tutorial is **finished** (a game lost halfway shows it again).
+- **Show the tutorial again**: a button in the settings (shown once the tutorial has been seen)
+  that clears the flag, for the next new game.
 - **Open**: when the raft quest starts in a game without the tutorial (it starts when the
   tutorial ends). Options: at once after the opening lines; after the first lean-to; the morning
-  of day 2. To be decided while play-testing.
+  of day 2. To be decided while play-testing. **For now it starts at once.**

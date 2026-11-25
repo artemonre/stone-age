@@ -112,6 +112,11 @@ func _holds(condition: String, ch: Character, world: World) -> bool:
 			return world.raft_has(parts[1])
 		"day":
 			return GameClock.day() >= int(parts[1])
+		"has":
+			return ch.inventory.count(parts[1]) >= int(parts[2])
+		"at_target":
+			var t: Variant = ch.quests.targets.get(parts[1])
+			return t != null and ch.cell == Vector2i(int(t[0]), int(t[1]))
 		"sailed":
 			return false
 		"hold":

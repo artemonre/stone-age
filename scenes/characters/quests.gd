@@ -19,6 +19,8 @@ var active: Array = []
 var done: Array = []
 var _done_steps := {}
 var _opened := {}
+## The hexes highlights point at, picked once: {"quest/step" or "quest/step/part": [x, y]}.
+var targets := {}
 
 
 func start(id: String) -> void:
@@ -54,6 +56,23 @@ func open_steps() -> Array:
 			if is_step_open(quest, step):
 				result.append({quest = quest, step = step})
 	return result
+
+
+## What the first open step (or its first part not done) wants highlighted: {key, spec}, or {}.
+func current_highlight() -> Dictionary:
+	for entry: Dictionary in open_steps():
+		var step: Dictionary = entry.step
+		var key: String = entry.quest + "/" + step.id
+		var parts: Array = step.get("parts", [])
+		for i in parts.size():
+			if not is_part_done(entry.quest, step.id, i):
+				if parts[i].has("highlight"):
+					return {key = "%s/%d" % [key, i], spec = parts[i].highlight}
+				break
+		if step.has("highlight"):
+			return {key = key, spec = step.highlight}
+		return {}
+	return {}
 
 
 ## Marks what now holds as done; opens and finishes in turn.
@@ -112,7 +131,7 @@ func _any_holds(alternatives: Array, ch: Character, world: World) -> bool:
 
 
 func to_save() -> Dictionary:
-	return {active = active, done = done, steps = _done_steps.keys(), opened = _opened.keys()}
+	return {active = active, done = done, steps = _done_steps.keys(), opened = _opened.keys(), targets = targets}
 
 
 func from_save(data: Dictionary) -> void:
@@ -124,3 +143,4 @@ func from_save(data: Dictionary) -> void:
 	_opened.clear()
 	for key: String in data.get("opened", []):
 		_opened[key] = true
+	targets = data.get("targets", {})

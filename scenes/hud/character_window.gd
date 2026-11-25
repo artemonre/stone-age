@@ -210,6 +210,8 @@ func open(tab: String, cell: Vector2i) -> void:
 	_selected = {}
 	show()
 	GameClock.hold("window")
+	if tab in TABS:
+		_character.note("opened_character")
 	_show_tab(tab)
 
 
@@ -248,6 +250,8 @@ func _process(delta: float) -> void:
 
 func _show_tab(tab: String) -> void:
 	_tab = tab
+	if tab == "quests":
+		_character.note("opened_quests")
 	_selected = {}
 	_popup.hide()
 	for t: String in _tab_buttons:

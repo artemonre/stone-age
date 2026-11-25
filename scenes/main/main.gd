@@ -83,6 +83,8 @@ func _ready() -> void:
 	quests.step_done.connect(func(quest: String, step: String) -> void:
 		_hud.show_message("Done: %s." % _quest_step(quest, step).name, "quests"))
 	quests.finished.connect(func(quest: String) -> void:
+		if quest == "tutorial":
+			Prefs.set_value("tutorial_seen", true)
 		_hud.show_message("Done: %s." % Data.quests[quest].name, "quests"))
 	if _world.new_game:
 		_hud.show_story(Data.story.intro, func() -> void: _start_quests())
@@ -125,12 +127,21 @@ func _autosave_tick(minutes: float) -> void:
 		save()
 
 
-## The quests that start with a new game.
+## The quests that start with a new game. The tutorial only until it has been finished once
+## (docs/design/tutorial.md#only-on-the-first-playthrough); without it, the quests that follow
+## it start at once (for now: when the raft quest starts then is still open).
 func _start_quests() -> void:
 	var player := _world.player
+	var skip_tutorial := bool(Prefs.get_value("tutorial_seen", false))
 	for quest: String in Data.quests:
-		if Data.quests[quest].get("start", "") == "new_game":
-			player.quests.start(quest)
+		if Data.quests[quest].get("start", "") != "new_game":
+			continue
+		if quest == "tutorial" and skip_tutorial:
+			for next: String in Data.quests:
+				if Data.quests[next].get("start", "") == "after:tutorial":
+					player.quests.start(next)
+			continue
+		player.quests.start(quest)
 	player.quests.check(player, _world)
 
 
@@ -216,6 +227,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not _dragging and event.position.distance_to(_press_position) > TAP_SLOP:
 			_dragging = true
 			_close_action_menu()
+			_note_once("moved_camera")
 		if _dragging:
 			_camera.position -= event.relative / _camera.zoom
 			_clamp_camera()
@@ -243,9 +255,11 @@ func _on_finger_drag(event: InputEventScreenDrag) -> void:
 	if ratio > PINCH_STEP:
 		_set_zoom(_zoom + ZOOM_STEP)
 		_pinch_done = true
+		_note_once("zoomed")
 	elif ratio < 1.0 / PINCH_STEP:
 		_set_zoom(_zoom - ZOOM_STEP)
 		_pinch_done = true
+		_note_once("zoomed")
 
 
 func _on_mouse_button(event: InputEventMouseButton) -> void:
@@ -254,8 +268,10 @@ func _on_mouse_button(event: InputEventMouseButton) -> void:
 	match event.button_index:
 		MOUSE_BUTTON_WHEEL_UP:
 			_set_zoom(_zoom + ZOOM_STEP)
+			_note_once("zoomed")
 		MOUSE_BUTTON_WHEEL_DOWN:
 			_set_zoom(_zoom - ZOOM_STEP)
+			_note_once("zoomed")
 		MOUSE_BUTTON_LEFT:
 			if event.pressed:
 				_pressed = true
@@ -270,8 +286,71 @@ func _on_mouse_button(event: InputEventMouseButton) -> void:
 				_tap(event.position)
 
 
+## A count for the tutorial, the first time only (moving the map, zooming, menus).
+func _note_once(counter: String) -> void:
+	var player := _world.player
+	if player and not player.practice.has(counter):
+		player.note(counter)
+
+
+## The hex the current quest step is about: a ring on it, an arrow at the edge when it is
+## off-screen. The hex is picked once per step (or part) and kept while it still fits.
+func _update_quest_marker() -> void:
+	var player := _world.player
+	var h := player.quests.current_highlight()
+	if h.is_empty() or _ended:
+		_world.hide_quest_marker()
+		_hud.quest_arrow.hide()
+		return
+	var saved: Variant = player.quests.targets.get(h.key)
+	var cell := Vector2i(-9999, -9999)
+	if saved != null:
+		cell = Vector2i(int(saved[0]), int(saved[1]))
+		if h.spec != "walk" and not _fits(h.spec, cell):
+			cell = Vector2i(-9999, -9999)
+	if cell.x == -9999:
+		cell = _find_target(h.spec)
+		if cell.x == -9999:
+			_world.hide_quest_marker()
+			_hud.quest_arrow.hide()
+			return
+		player.quests.targets[h.key] = [cell.x, cell.y]
+	_world.show_quest_marker(cell)
+	_hud.quest_arrow.point_to(get_viewport().get_canvas_transform() * _world.cell_to_position(cell))
+
+
+## A hex for a highlight: "walk" (3–4 steps away, on land), "object:<type>", "terrain:<a|b>",
+## "crabs", "fire".
+func _find_target(spec: String) -> Vector2i:
+	var player := _world.player
+	if spec == "walk":
+		var from := player.cell
+		return _world.nearest_cell(from, func(c: Vector2i) -> bool:
+			var d := _world.hex_distance(from, c)
+			if d < 3 or d > 4 or not _world.is_passable(c) or _world.terrain_at(c) in ["shallow", "reef"]:
+				return false
+			var path := _world.find_path(from, c)
+			return not path.is_empty() and path.size() <= 6)
+	return _world.nearest_cell(player.cell, func(c: Vector2i) -> bool: return _fits(spec, c))
+
+
+func _fits(spec: String, cell: Vector2i) -> bool:
+	var obj := _world.object_at(cell)
+	if spec.begins_with("object:"):
+		return obj != null and obj.type == spec.substr(7)
+	if spec.begins_with("terrain:"):
+		return obj == null and _world.terrain_at(cell) in spec.substr(8).split("|")
+	match spec:
+		"crabs":
+			return _world.resource_max(cell, "crabs") > 0
+		"fire":
+			return obj != null and obj.type == "fireplace"
+	return false
+
+
 ## A long press opens the hex's menu as soon as the finger has been held long enough.
 func _process(_delta: float) -> void:
+	_update_quest_marker()
 	if not _build_id.is_empty():
 		return
 	if _pressed and not _dragging and not _multi_touch and not _long_fired 			and Time.get_ticks_msec() - _press_time >= LONG_PRESS * 1000.0:
@@ -300,6 +379,9 @@ func _tap(screen_position: Vector2, long_press := false) -> void:
 	var own := cell == player.next_cell()
 	_fog_walk = {}
 	if long_press:
+		_note_once("full_menu")
+		if own:
+			_note_once("self_menu")
 		# Out of sight nothing is known for sure about a hex: what it was, and Walk.
 		if not own and not _world.in_sight(cell):
 			var walk: Array[String] = [WALK_HERE]
@@ -326,6 +408,7 @@ func _tap(screen_position: Vector2, long_press := false) -> void:
 		if _mark_action.is_empty():
 			var all := _world.rules.self_actions(player)
 			all.append_array(_world.rules.cell_actions(cell))
+			_note_once("self_menu")
 			_show_action_menu(cell, _without_observe(all), "You")
 		return
 	# Any other hex: walk onto it, or as close as possible to one that can't be walked onto; into

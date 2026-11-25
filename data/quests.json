@@ -1,5 +1,5 @@
 {
-	"_about": "Quests (docs/design/endings.md#quests, tutorial.md). start: new_game, or after:<quest>. intro: a card when it starts. Each step: id, name, thought (the castaway's), hint, after (steps it waits for), when (alternatives, each a list of conditions that must all hold, as in discoveries.json), or parts ({label, when}, done one by one), opens (discoveries it makes known when it opens), done (a message when done). status: a line of live numbers in the Quests tab (raft_supplies). Conditions: raft:<deck|sail|oar|roof|supplies>, hold:<item>, hold_water, knows:<discovery>, made:<discovery>, built:<object>, done:<counter>:<n> (opened_crate, opened_suitcase, looked_body, lit_fire, ate_island...).",
+	"_about": "Quests (docs/design/endings.md#quests, tutorial.md). start: new_game, or after:<quest>. intro: a card when it starts. Each step: id, name, thought (what to do; in the tutorial the exact instruction), hint (an example or the reason), after (steps it waits for), when (alternatives, each a list of conditions that must all hold, as in discoveries.json), or parts ({label, when, highlight}, done one by one), opens (discoveries it makes known when it opens), highlight (the hex it is about: walk, object:<type>, terrain:<a|b>, crabs, fire), status: a line of live numbers in the Quests tab (raft_supplies). Conditions: at_target:<quest/step> (on the highlighted hex), has:<item>:<n>, raft:<deck|sail|oar|roof|supplies>, hold:<item>, hold_water, knows:<discovery>, made:<discovery>, built:<object>, done:<counter>:<n> (moved_camera, zoomed, opened_crate, full_menu, self_menu, opened_character, opened_quests, lit_fire, did_<action> for every action done...).",
 	"tutorial": {
 		"name": "The first day",
 		"start": "new_game",
@@ -7,23 +7,66 @@
 			{
 				"id": "look",
 				"name": "Look around",
-				"thought": "Maybe something useful survived the crash.",
-				"hint": "Open the crate and the suitcase on the beach.",
+				"thought": "Drag the map to look around. Pinch to zoom in and out.",
+				"hint": "Somewhere here, things from the plane washed up.",
+				"parts": [
+					{
+						"label": "Drag the map",
+						"when": [
+							[
+								"done:moved_camera:1"
+							]
+						]
+					},
+					{
+						"label": "Zoom in or out",
+						"when": [
+							[
+								"done:zoomed:1"
+							]
+						]
+					}
+				]
+			},
+			{
+				"id": "walk",
+				"name": "Walk",
+				"after": [
+					"look"
+				],
+				"highlight": "walk",
+				"thought": "Tap a hex once and you walk towards it. Walk to the highlighted hex.",
+				"hint": "The hex you tap stays marked while you go.",
 				"when": [
 					[
-						"done:opened_crate:1",
-						"done:opened_suitcase:1"
+						"at_target:tutorial/walk"
 					]
 				]
 			},
 			{
-				"id": "water",
-				"name": "Keep your water",
+				"id": "main_action",
+				"name": "The main action",
 				"after": [
-					"look"
+					"walk"
 				],
-				"thought": "Keep the water I have: there's no vending machine around, and who knows when I'll find drinkable water here.",
-				"hint": "Thirst kills faster than anything. Keep some water with you at all times.",
+				"highlight": "object:crate",
+				"thought": "Many hexes have a main action. The first tap shows it, the second tap does it.",
+				"hint": "The crate's main action is to look inside. Try it and see what survived the crash.",
+				"when": [
+					[
+						"done:opened_crate:1"
+					]
+				]
+			},
+			{
+				"id": "take",
+				"name": "Take what's useful",
+				"after": [
+					"main_action"
+				],
+				"highlight": "object:crate",
+				"thought": "Tap an item to see what you can do with it. Take a water bottle and the snacks.",
+				"hint": "Things lying on a hex, or in a crate, are taken from its window.",
 				"when": [
 					[
 						"hold_water"
@@ -31,75 +74,248 @@
 				]
 			},
 			{
-				"id": "body",
-				"name": "How am I?",
+				"id": "more_actions",
+				"name": "More actions",
 				"after": [
-					"water"
+					"take"
 				],
-				"thought": "How am I, actually? Thirsty, hungry, tired, cold, hurt?",
-				"hint": "The bars at the top show what the body needs. Tap them, or open Character, for the details.",
-				"when": [
-					[
-						"done:looked_body:1"
-					]
+				"highlight": "crabs",
+				"thought": "Every hex has more actions. Press and hold a hex to see them all.",
+				"hint": "For example, observe a beach hex: there may be small crabs to eat.",
+				"parts": [
+					{
+						"label": "Press and hold the highlighted hex",
+						"when": [
+							[
+								"done:full_menu:1"
+							]
+						]
+					},
+					{
+						"label": "Observe",
+						"when": [
+							[
+								"done:did_observe:1"
+							]
+						]
+					}
 				]
 			},
 			{
-				"id": "fire",
-				"name": "Fire",
+				"id": "body",
+				"name": "Your body",
+				"after": [
+					"more_actions"
+				],
+				"thought": "Your needs are at the top of the screen. Tap them, or the Character button below, for the details. Your current tasks are under the bars: the Quests tab has the details and the hints for each (a tap on a task opens it too).",
+				"hint": "The blue bar is thirst. Not enough water kills faster than almost anything: drink to fill it. The same with food and hunger. The crate's supplies won't last.",
+				"parts": [
+					{
+						"label": "Open the character window",
+						"when": [
+							[
+								"done:opened_character:1"
+							]
+						]
+					},
+					{
+						"label": "Open the Quests tab",
+						"when": [
+							[
+								"done:opened_quests:1"
+							]
+						]
+					}
+				]
+			},
+			{
+				"id": "self",
+				"name": "You yourself",
 				"after": [
 					"body"
 				],
-				"thought": "There's no stove here either. Fire gives warmth and light, cooks food and makes water safe.",
-				"hint": "Raw fish and unboiled water can make you sick. Fire makes them safe. Clear a spot (Build), then light a fire with tinder and branches.",
-				"when": [
-					[
-						"done:lit_fire:1"
-					]
+				"thought": "Tap your character for actions on yourself: rest, sleep, gather what's underfoot.",
+				"hint": "Everything takes time and strength. Rest when the purple bar runs low.",
+				"parts": [
+					{
+						"label": "Tap yourself",
+						"when": [
+							[
+								"done:self_menu:1"
+							]
+						]
+					},
+					{
+						"label": "Rest a little",
+						"when": [
+							[
+								"done:did_rest:1"
+							],
+							[
+								"done:did_sleep:1"
+							]
+						]
+					}
 				]
 			},
 			{
-				"id": "tools",
-				"name": "Something that cuts",
+				"id": "fire_gather",
+				"name": "Fire: gather",
 				"after": [
-					"fire"
+					"self"
 				],
-				"thought": "Bare hands won't get me far. Something that cuts would be a start.",
-				"hint": "Strike a stone with another stone: the flake that breaks off is sharp.",
-				"when": [
-					[
-						"made:sharp_edge"
-					],
-					[
-						"hold:sharp_stone"
-					],
-					[
-						"hold:aluminium_shard"
-					]
+				"thought": "Fire comes first: it's the most important thing you can have here. It warms, gives light, cooks food and makes water safe. It needs no tools, just dry tinder and branches.",
+				"hint": "Stand on dry grass and tap yourself to gather tinder. Dead branches lie under the trees.",
+				"parts": [
+					{
+						"label": "Tinder from dry grass",
+						"highlight": "terrain:grass|grass_dark",
+						"when": [
+							[
+								"hold:tinder"
+							],
+							[
+								"built:fireplace"
+							]
+						]
+					},
+					{
+						"label": "2 branches from under a tree",
+						"highlight": "object:tree",
+						"when": [
+							[
+								"has:branches:2"
+							],
+							[
+								"built:fireplace"
+							]
+						]
+					}
 				]
 			},
 			{
-				"id": "food",
-				"name": "Food from the island",
+				"id": "fire_build",
+				"name": "Fire: build and light",
 				"after": [
-					"tools"
+					"fire_gather"
 				],
-				"thought": "The snacks from the crate won't last, and there's no shop around the corner. I have to find food here.",
-				"hint": "Coconuts on the palms, crabs on the shore, fish in the shallows: the island feeds those who look.",
-				"when": [
-					[
-						"done:ate_island:1"
-					]
+				"thought": "Things you build are in the Build window (the button at the bottom right). Build a fire, light it, then feed it.",
+				"hint": "Clear a spot on open ground. Lighting takes tinder and 2 branches; more branches or firewood keep it going.",
+				"parts": [
+					{
+						"label": "Build → Fire, and place it",
+						"when": [
+							[
+								"built:fireplace"
+							]
+						]
+					},
+					{
+						"label": "Light it",
+						"highlight": "fire",
+						"when": [
+							[
+								"done:lit_fire:1"
+							]
+						]
+					},
+					{
+						"label": "Feed it",
+						"highlight": "fire",
+						"when": [
+							[
+								"done:did_add_branches:1"
+							],
+							[
+								"done:did_add_firewood:1"
+							]
+						]
+					}
+				]
+			},
+			{
+				"id": "make",
+				"name": "Make",
+				"after": [
+					"fire_build"
+				],
+				"thought": "The Make tab shows what you can make from what you know and carry. What you learn goes into the Codex.",
+				"hint": "Strike a stone with another stone: the flake that breaks off is sharp. Stones lie on rocky ground.",
+				"parts": [
+					{
+						"label": "Get 2 stones",
+						"highlight": "object:rock",
+						"when": [
+							[
+								"has:stones:2"
+							],
+							[
+								"made:sharp_edge"
+							],
+							[
+								"hold:sharp_stone"
+							]
+						]
+					},
+					{
+						"label": "Make a sharp stone",
+						"when": [
+							[
+								"made:sharp_edge"
+							],
+							[
+								"hold:sharp_stone"
+							]
+						]
+					}
+				]
+			},
+			{
+				"id": "cook",
+				"name": "Cook",
+				"after": [
+					"make"
+				],
+				"thought": "A lit fire's main action is smart: it cooks if you carry raw food, and boils water if you carry some.",
+				"hint": "Crabs live on the beach: catch them from the hex's menu. Eat when you are hungry.",
+				"parts": [
+					{
+						"label": "Catch crabs or fish",
+						"highlight": "crabs",
+						"when": [
+							[
+								"done:did_catch_crabs:1"
+							],
+							[
+								"done:did_spear_fish:1"
+							],
+							[
+								"done:did_scoop_fish:1"
+							],
+							[
+								"done:did_cook:1"
+							]
+						]
+					},
+					{
+						"label": "Cook them on the fire",
+						"highlight": "fire",
+						"when": [
+							[
+								"done:did_cook:1"
+							]
+						]
+					}
 				]
 			},
 			{
 				"id": "shelter",
 				"name": "A shelter",
 				"after": [
-					"food"
+					"cook"
 				],
 				"thought": "Next, a shelter: now and then it rains, sometimes it pours, and the midday sun is merciless.",
-				"hint": "A lean-to needs a log as its ridge: chop a tree with a stone axe, or find one washed up.",
+				"hint": "A lean-to needs a log as its ridge. Make a stone axe (Make tab), then chop a tree: its main action, with the axe in hand. Build the lean-to next to a tree or a cliff (Build window).",
 				"parts": [
 					{
 						"label": "A stone axe",
@@ -114,6 +330,7 @@
 					},
 					{
 						"label": "A log",
+						"highlight": "object:tree",
 						"when": [
 							[
 								"hold:logs"

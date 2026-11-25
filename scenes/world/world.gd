@@ -1301,6 +1301,47 @@ func hide_marker() -> void:
 	_marker.hide()
 
 
+## The hex a quest step is about: a pulsing golden ring (docs/design/tutorial.md).
+const QUEST_MARKER := preload("res://art/placeholder/quest_marker.png")
+var _quest_marker: Sprite2D
+var _quest_pulse: Tween
+
+
+func show_quest_marker(cell: Vector2i) -> void:
+	if _quest_marker == null:
+		_quest_marker = Sprite2D.new()
+		_quest_marker.texture = QUEST_MARKER
+		_quest_marker.centered = _marker.centered
+		_quest_marker.offset = _marker.offset
+		_quest_marker.z_index = _marker.z_index
+		_quest_marker.z_as_relative = _marker.z_as_relative
+		_marker.add_sibling(_quest_marker)
+		_quest_pulse = create_tween().set_loops()
+		_quest_pulse.tween_property(_quest_marker, "modulate", Color(1, 1, 1, 1.0), 0.6)
+		_quest_pulse.tween_property(_quest_marker, "modulate", Color(1, 1, 1, 0.35), 0.6)
+	_quest_marker.position = cell_to_position(cell)
+	_quest_marker.show()
+
+
+func hide_quest_marker() -> void:
+	if _quest_marker:
+		_quest_marker.hide()
+
+
+## The nearest seen hex (by steps) to `from` matching the filter, or (-9999, -9999).
+func nearest_cell(from: Vector2i, filter: Callable) -> Vector2i:
+	var best := Vector2i(-9999, -9999)
+	var best_d := 1 << 30
+	for cell: Vector2i in _terrain:
+		if not is_seen(cell) or not filter.call(cell):
+			continue
+		var d := hex_distance(from, cell)
+		if d < best_d:
+			best_d = d
+			best = cell
+	return best
+
+
 ## The marked hex's main action, as a thought bubble over the hex (docs/design/ui.md, step 4).
 func show_main_icon(cell: Vector2i, icon: String) -> void:
 	if _main_icon == null:

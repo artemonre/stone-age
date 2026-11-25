@@ -370,7 +370,7 @@ func _finish() -> void:
 	else:
 		_world.rules.finish(self, task)
 		stats_changed.emit()
-		_check_knowledge()
+		note("did_" + str(task.id))
 	if _queue.is_empty():
 		task_changed.emit("")
 
