@@ -18,7 +18,6 @@ const COG_SVG := '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
 ## Close: an X, drawn smooth by vector_icon().
 const CLOSE_SVG := '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path stroke="#3a2a1c" stroke-width="2.6" stroke-linecap="round" d="M 6 6 L 18 18 M 18 6 L 6 18"/></svg>'
 ## The quest steps shown under the bars, at most.
-const QUEST_LINES := 2
 ## Lines in the message log at the bottom of the screen.
 const MESSAGE_LINES := 3
 ## Desktop monitors report a low dpi; keep the HUD readable there when testing.
@@ -54,6 +53,14 @@ var _window: CharacterWindow
 var _settings_box: AnchorBox
 var _card_list: CardList
 var _quest_lines: VBoxContainer
+## The quest step on the main screen: name, what to do, the checklist (on a paper strip).
+var _quest_panel: PanelContainer
+## Holds the panel: as tall as the panel when there is room, shorter (scrolling) on a crowded
+## small screen, so the HUD never grows past the screen.
+var _quest_scroll: ScrollContainer
+var _quest_shown := ""
+## Hex, FPS and version, small, in the clock's row.
+var _tech: Label
 var _story: StoryScreen
 var _end: EndScreen
 ## Points at the hex a quest step is about when it is off-screen.
@@ -140,6 +147,18 @@ func _ready() -> void:
 		show_message("The tutorial will show in the next new game."))
 	%EventOk.pressed.connect(_on_event_ok_pressed)
 	_update_controls()
+	# Hex, FPS and version: small, in the clock's row (errors stay below the bars, in red).
+	_tech = Label.new()
+	_tech.add_theme_font_size_override("font_size", px(10))
+	_tech.modulate = Color(1, 1, 1, 0.7)
+	_tech.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# On a narrow screen it gives way to the clock (trimmed, never pushing the clock).
+	_tech.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_tech.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tech.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_tech.clip_text = true
+	_tech.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_clock.add_sibling(_tech)
 	var timer := Timer.new()
 	timer.wait_time = 0.5
 	timer.autostart = true
@@ -156,12 +175,28 @@ func setup(character: Character, world: World) -> void:
 		_bars[need] = _make_bar(need if need != "water" else "drink", NEED_COLORS.get(need, Color.WHITE), _needs)
 	character.stats_changed.connect(_update_bars)
 	# The quest steps open now, under the bars; a tap opens the Quests tab.
+	_quest_panel = PanelContainer.new()
+	var strip := panel_style()
+	strip.bg_color = Color(Palette.PAPER, 0.85)
+	strip.set_border_width_all(px(1))
+	strip.set_corner_radius_all(px(6))
+	strip.set_content_margin_all(px(6))
+	_quest_panel.add_theme_stylebox_override("panel", strip)
+	_quest_panel.theme = paper_theme
+	_quest_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_quest_lines = VBoxContainer.new()
-	_quest_lines.mouse_filter = Control.MOUSE_FILTER_STOP
-	_quest_lines.gui_input.connect(func(event: InputEvent) -> void:
+	_quest_lines.add_theme_constant_override("separation", px(2))
+	_quest_lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_quest_panel.add_child(_quest_lines)
+	_quest_panel.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
 			open_window("quests", _character.cell))
-	_needs.add_sibling(_quest_lines)
+	_quest_scroll = ScrollContainer.new()
+	_quest_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_quest_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_quest_scroll.add_child(_quest_panel)
+	_quest_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_needs.add_sibling(_quest_scroll)
 	# A tap on the bars opens the Body tab (the details of what the body needs).
 	for bars: Control in [_health_row, _needs]:
 		bars.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -185,9 +220,10 @@ func setup(character: Character, world: World) -> void:
 	spacer.add_sibling(_window)
 	_window.hide()
 	_window.visibility_changed.connect(func() -> void:
-		for part: Control in [spacer, _needs, _task, _debug]:
+		for part: Control in [spacer, _needs, _task]:
 			part.visible = not _window.visible
-		_quest_lines.visible = not _window.visible and not _character.quests.open_steps().is_empty())
+		_debug.visible = not _window.visible and not _debug.text.is_empty()
+		_quest_scroll.visible = not _window.visible and not _character.quests.open_steps().is_empty())
 	_window.task_requested.connect(task_requested.emit)
 	_choices = HBoxContainer.new()
 	_choices.add_theme_constant_override("separation", px(8))
@@ -722,19 +758,39 @@ func is_menu_open() -> bool:
 
 
 ## The quest steps open now, in short, under the bars.
+## The first open quest step in full on the main screen: its name, what to do and its
+## checklist; "+N more" when others are open too. Rebuilt only when something in it changed.
 func update_quest_lines() -> void:
-	for child in _quest_lines.get_children():
-		_quest_lines.remove_child(child)
-		child.queue_free()
-	var steps := _character.quests.open_steps()
-	for i in mini(QUEST_LINES, steps.size()):
-		var line := Label.new()
-		line.text = "▸ " + steps[i].step.name + ("  …" if i == QUEST_LINES - 1 and steps.size() > QUEST_LINES else "")
-		line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		line.add_theme_font_size_override("font_size", px(13))
-		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_quest_lines.add_child(line)
-	_quest_lines.visible = not steps.is_empty()
+	var quests := _character.quests
+	var steps := quests.open_steps()
+	var lines: Array = []
+	if not steps.is_empty():
+		var quest: String = steps[0].quest
+		var step: Dictionary = steps[0].step
+		lines.append(["▸ " + step.name, 14, Palette.TITLE])
+		if not str(step.get("thought", "")).is_empty():
+			lines.append([step.thought, 13, Palette.INK])
+		var parts: Array = step.get("parts", [])
+		for i in parts.size():
+			var done := quests.is_part_done(quest, step.id, i)
+			lines.append([("✓  " if done else "○  ") + parts[i].label, 12, Palette.INK_SOFT if done else Palette.INK])
+		if steps.size() > 1:
+			lines.append(["+%d more" % (steps.size() - 1), 12, Palette.INK_SOFT])
+	var shown := str(lines)
+	if shown != _quest_shown:
+		_quest_shown = shown
+		for child in _quest_lines.get_children():
+			_quest_lines.remove_child(child)
+			child.queue_free()
+		for l: Array in lines:
+			var label := Label.new()
+			label.text = l[0]
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			label.add_theme_font_size_override("font_size", px(l[1]))
+			label.add_theme_color_override("font_color", l[2])
+			label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_quest_lines.add_child(label)
+	_quest_scroll.visible = not steps.is_empty() and not (_window and _window.visible)
 
 
 ## Text on black, a page at a time; `done` runs after the last page.
@@ -856,6 +912,18 @@ func _on_event_ok_pressed() -> void:
 
 func _process(delta: float) -> void:
 	_update_clock()
+	_fit_quest_panel()
+
+
+## The quest panel takes its full height if the screen has room for it, else what is left.
+func _fit_quest_panel() -> void:
+	if not _quest_scroll or not _quest_scroll.visible:
+		return
+	var others := _margin.get_combined_minimum_size().y - _quest_scroll.custom_minimum_size.y
+	var room := get_viewport().get_visible_rect().size.y - others
+	var height := clampf(_quest_panel.get_combined_minimum_size().y, 0.0, maxf(room, 0.0))
+	if not is_equal_approx(height, _quest_scroll.custom_minimum_size.y):
+		_quest_scroll.custom_minimum_size.y = height
 
 
 func _apply_scale(dp: float) -> void:
@@ -888,14 +956,14 @@ func _apply_scale(dp: float) -> void:
 	# The bottom bar: text only, the three buttons sharing the width.
 	for button: Button in [%CharacterButton, %InventoryButton, %MakeButton]:
 		button.custom_minimum_size.x = 0
-	_clock.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	# Settings: just a cog.
 	var settings: Button = %Settings
 	settings.text = ""
 	settings.icon = vector_icon(COG_SVG, 24.0)
 	settings.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	settings.tooltip_text = "Settings"
-	_clock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# The clock keeps its whole width; the tech line next to it takes the rest (and trims).
+	_clock.size_flags_horizontal = Control.SIZE_FILL
 	_model.custom_minimum_size.x = px(160)
 
 
@@ -1003,15 +1071,19 @@ func _part_of_day() -> String:
 
 
 func _update_debug() -> void:
-	_debug.text = "hex %d,%d   ·   %d FPS   ·   v%s" % [
-		_hex.x, _hex.y, Engine.get_frames_per_second(),
-		ProjectSettings.get_setting("application/config/version")]
+	if _tech:
+		_tech.text = "hex %d,%d · %d FPS · v%s" % [
+			_hex.x, _hex.y, Engine.get_frames_per_second(),
+			ProjectSettings.get_setting("application/config/version")]
 	# Errors show here in red, so they can be read on a phone without a computer.
 	var errors := Errors.last()
-	if not errors.is_empty():
-		_debug.text += "\n" + "\n".join(errors)
-		_debug.add_theme_color_override("font_color", Palette.BAD.lightened(0.4))
+	_debug.text = "\n".join(errors)
+	_debug.visible = not errors.is_empty() and not (_window and _window.visible)
+	_debug.add_theme_color_override("font_color", Palette.BAD.lightened(0.4))
 	_debug.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# The checklist follows what is done (parts don't send signals).
+	if _quest_lines:
+		update_quest_lines()
 
 
 func _update_controls() -> void:

@@ -35,7 +35,7 @@
 					"look"
 				],
 				"highlight": "walk",
-				"thought": "Tap a hex once and you walk towards it. Walk to the highlighted hex.",
+				"thought": "Tap the marked hex once to walk there.",
 				"hint": "The hex you tap stays marked while you go.",
 				"when": [
 					[
@@ -50,7 +50,7 @@
 					"walk"
 				],
 				"highlight": "object:crate",
-				"thought": "Many hexes have a main action. The first tap shows it, the second tap does it.",
+				"thought": "On the crate: the first tap shows its main action, the second does it.",
 				"hint": "The crate's main action is to look inside. Try it and see what survived the crash.",
 				"when": [
 					[
@@ -65,7 +65,7 @@
 					"main_action"
 				],
 				"highlight": "object:crate",
-				"thought": "Tap an item to see what you can do with it. Take a water bottle and the snacks.",
+				"thought": "Tap items to use them. Take a water bottle and the snacks.",
 				"hint": "Things lying on a hex, or in a crate, are taken from its window.",
 				"when": [
 					[
@@ -80,7 +80,7 @@
 					"take"
 				],
 				"highlight": "crabs",
-				"thought": "Every hex has more actions. Press and hold a hex to see them all.",
+				"thought": "Press and hold a hex to see all its actions.",
 				"hint": "For example, observe a beach hex: there may be small crabs to eat.",
 				"parts": [
 					{
@@ -107,8 +107,8 @@
 				"after": [
 					"more_actions"
 				],
-				"thought": "Your needs are at the top of the screen. Tap them, or the Character button below, for the details. Your current tasks are under the bars: the Quests tab has the details and the hints for each (a tap on a task opens it too).",
-				"hint": "The blue bar is thirst. Not enough water kills faster than almost anything: drink to fill it. The same with food and hunger. The crate's supplies won't last.",
+				"thought": "Tap the bars, or Character below, for details. Then open the Quests tab.",
+				"hint": "The Quests tab has the hints for each task (a tap on this panel opens it too). The blue bar is thirst. Not enough water kills faster than almost anything: drink to fill it. The same with food and hunger. The crate's supplies won't last.",
 				"parts": [
 					{
 						"label": "Open the character window",
@@ -134,7 +134,7 @@
 				"after": [
 					"body"
 				],
-				"thought": "Tap your character for actions on yourself: rest, sleep, gather what's underfoot.",
+				"thought": "Tap yourself for actions on yourself: rest, sleep, gather.",
 				"hint": "Everything takes time and strength. Rest when the purple bar runs low.",
 				"parts": [
 					{
@@ -164,8 +164,8 @@
 				"after": [
 					"self"
 				],
-				"thought": "Fire comes first: it's the most important thing you can have here. It warms, gives light, cooks food and makes water safe. It needs no tools, just dry tinder and branches.",
-				"hint": "Stand on dry grass and tap yourself to gather tinder. Dead branches lie under the trees.",
+				"thought": "Fire comes first. Gather dry tinder and branches.",
+				"hint": "Fire is the most important thing here: it warms, gives light, cooks food and makes water safe, and needs no tools. Stand on dry grass and tap yourself to gather tinder. Dead branches lie under the trees.",
 				"parts": [
 					{
 						"label": "Tinder from dry grass",
@@ -199,7 +199,7 @@
 				"after": [
 					"fire_gather"
 				],
-				"thought": "Things you build are in the Build window (the button at the bottom right). Build a fire, light it, then feed it.",
+				"thought": "Open Build (bottom right), build a fire, light it, feed it.",
 				"hint": "Clear a spot on open ground. Lighting takes tinder and 2 branches; more branches or firewood keep it going.",
 				"parts": [
 					{
@@ -239,8 +239,8 @@
 				"after": [
 					"fire_build"
 				],
-				"thought": "The Make tab shows what you can make from what you know and carry. What you learn goes into the Codex.",
-				"hint": "Strike a stone with another stone: the flake that breaks off is sharp. Stones lie on rocky ground.",
+				"thought": "Make a sharp stone in the Make tab.",
+				"hint": "The Make tab shows what you can make from what you know and carry; what you learn goes into the Codex. Strike a stone with another stone: the flake that breaks off is sharp. Stones lie on rocky ground.",
 				"parts": [
 					{
 						"label": "Get 2 stones",
@@ -276,8 +276,8 @@
 				"after": [
 					"make"
 				],
-				"thought": "A lit fire's main action is smart: it cooks if you carry raw food, and boils water if you carry some.",
-				"hint": "Crabs live on the beach: catch them from the hex's menu. Eat when you are hungry.",
+				"thought": "Catch some food and cook it on the fire.",
+				"hint": "A lit fire's main action cooks raw food you carry, or boils water. Crabs live on the beach: catch them from the hex's menu. Eat when you are hungry.",
 				"parts": [
 					{
 						"label": "Catch crabs or fish",
@@ -314,8 +314,8 @@
 				"after": [
 					"cook"
 				],
-				"thought": "Next, a shelter: now and then it rains, sometimes it pours, and the midday sun is merciless.",
-				"hint": "A lean-to needs a log as its ridge. Make a stone axe (Make tab), then chop a tree: its main action, with the axe in hand. Build the lean-to next to a tree or a cliff (Build window).",
+				"thought": "Build a lean-to: it needs a stone axe and a log.",
+				"hint": "Rain comes, sometimes it pours, and the midday sun is merciless. The log is the ridge. Make a stone axe (Make tab), then chop a tree: its main action, with the axe in hand. Build the lean-to next to a tree or a cliff (Build window).",
 				"parts": [
 					{
 						"label": "A stone axe",
@@ -366,8 +366,8 @@
 				"opens": [
 					"raft"
 				],
-				"thought": "Logs float. Enough of them lashed together would carry me.",
-				"hint": "Lay out a raft site on the beach right by the sea (Build), then lash logs to it with rope, trip by trip: about 8 logs and 6 ropes.",
+				"thought": "Build a raft deck from logs and rope.",
+				"hint": "Logs float. Lay out a raft site on the beach right by the sea (Build), then lash logs to it with rope, trip by trip: about 8 logs and 6 ropes.",
 				"when": [
 					[
 						"raft:deck"
@@ -383,8 +383,8 @@
 				"opens": [
 					"pandanus_sail"
 				],
-				"thought": "Drifting won't get me far. I need to catch the wind.",
-				"hint": "Pandanus leaves are long and tough: woven into a mat, they'd catch the wind. A log makes the mast.",
+				"thought": "Weave a sail and raise it on a mast.",
+				"hint": "Drifting won't get you far. Pandanus leaves are long and tough: woven into a mat, they'd catch the wind. A log makes the mast.",
 				"when": [
 					[
 						"raft:sail"
@@ -397,8 +397,8 @@
 				"after": [
 					"deck"
 				],
-				"thought": "Weeks under the open sun would kill me faster than thirst.",
-				"hint": "Palm leaves on a frame of branches, or the aluminium sheet: the metal one would catch rain at sea, too.",
+				"thought": "Put a roof over the raft.",
+				"hint": "Weeks under the open sun would kill faster than thirst. Palm leaves on a frame of branches, or the aluminium sheet: the metal one would catch rain at sea, too.",
 				"when": [
 					[
 						"raft:roof"
@@ -411,8 +411,8 @@
 				"after": [
 					"deck"
 				],
-				"thought": "Something to steer with, or the sea decides where I go.",
-				"hint": "A branch and some split wood, lashed with rope.",
+				"thought": "Make an oar to steer with.",
+				"hint": "Without one the sea decides where you go. A branch and some split wood, lashed with rope.",
 				"when": [
 					[
 						"raft:oar"
@@ -426,8 +426,8 @@
 					"deck"
 				],
 				"status": "raft_supplies",
-				"thought": "You'd never make it without water.",
-				"hint": "Put water and food into the raft: filled bottles, whole coconuts, smoked fish, pandanus fruit. A spear on board helps a little.",
+				"thought": "Load water and food into the raft.",
+				"hint": "You'd never make it without them: filled bottles, whole coconuts, smoked fish, pandanus fruit. A spear on board helps a little.",
 				"when": [
 					[
 						"raft:supplies"
@@ -443,8 +443,8 @@
 					"oar",
 					"supplies"
 				],
-				"thought": "The wind blows onto the island. I need it to blow out to sea, and a high tide to clear the reef.",
-				"hint": "Observe the sea for the wind and the tide. When both are right, Set sail on the raft.",
+				"thought": "Set sail with a wind out to sea and a high tide.",
+				"hint": "The wind usually blows onto the island; the high tide clears the reef. Observe the sea for the wind and the tide. When both are right, Set sail on the raft.",
 				"when": [
 					[
 						"sailed"

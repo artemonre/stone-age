@@ -10,9 +10,14 @@ says **exactly what to do**. It never mentions signals or the plane (the bold re
 
 ## How a step looks
 
-- **Name** (shown under the bars on the main screen) and **text**: what to do, plainly.
-- **Extra text**: an example or the reason ("For example, …").
+- **Name** and **text**: what to do, plainly, in **about two lines** on a small phone (long
+  explanations go into the extra text).
+- **Extra text**: an example or the reason ("For example, …"). Only in the Quests tab.
 - **Checklist**: the exact actions as parts (✓/○), when a step has more than one.
+- **On the main screen** (added 2026-11-26), under the bars on a light paper strip: the first
+  open step's name, text and checklist, and "+N more" when other steps are open too. A tap opens
+  the Quests tab. On a crowded small screen the strip gets only the room left and scrolls. The
+  hex, FPS and version line moved up next to the clock (errors still show in red under the bars).
 - **Highlight**: the hex the step is about gets a **pulsing ring**, with a small **arrow at the
   screen's edge** when it is off-screen. The step names its target in the data ("the crate", "a
   beach hex with crabs"); the game picks the actual hex.
@@ -78,7 +83,9 @@ says **exactly what to do**. It never mentions signals or the plane (the bold re
     As before: ○ a stone axe ○ a log ○ the lean-to, each with an exact hint ("chop a tree: its
     main action, with the axe in hand").
 
-Texts are drafts, to be polished.
+Texts are drafts, to be polished. The step texts in `data/quests.json` were shortened to about
+two lines on 2026-11-26 (the reasons moved into the extra text), and the raft quest's texts became
+plain instructions too, as they show on the main screen.
 
 ## Only on the first playthrough
 
